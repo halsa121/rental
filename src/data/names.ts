@@ -1,0 +1,4 @@
+export const SURNAMES = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ', 'Võ', 'Đặng', 'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương', 'Lý'];
+export const MALE_NAMES = ['Văn Hùng', 'Minh Khang', 'Quốc Bảo', 'Đức Anh', 'Gia Huy', 'Thanh Tùng', 'Hoàng Nam', 'Tuấn Kiệt', 'Văn Đạt', 'Anh Dũng', 'Hữu Phước', 'Nhật Minh', 'Trọng Nghĩa', 'Quang Vinh', 'Bá Lộc', 'Công Sơn'];
+export const FEMALE_NAMES = ['Thị Lan', 'Ngọc Anh', 'Thu Hà', 'Phương Linh', 'Khánh Vy', 'Thanh Trúc', 'Mỹ Duyên', 'Hồng Nhung', 'Bích Ngọc', 'Diễm Quỳnh', 'Tường Vi', 'Kim Chi', 'Bảo Trân', 'Yến Nhi', 'Thùy Dương', 'Gia Hân'];
+export const TRAITS = ['Gọn gàng', 'Thích yên tĩnh', 'Hay thức khuya', 'Mê nấu ăn', 'Hòa đồng', 'Tiết kiệm', 'Bừa bộn', 'Yêu cây cối', 'Đi làm ca đêm', 'Bán hàng online', 'Nuôi mộng lớn', 'Kỹ tính'];
