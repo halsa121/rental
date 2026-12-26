@@ -11,7 +11,7 @@ import {
 import { happinessFactors, laundryQueue, laundryUsers, makeBill, trashPct, vehicleCount } from '../engine/economy';
 import { repairRoom } from '../engine/events';
 import { relationsOf } from '../engine/lifecycle';
-import { adultsIn, residents, roomOf, signContract, startAd } from '../engine/tenants';
+import { residents, roomOf, signContract, startAd } from '../engine/tenants';
 import { WEEKS_PER_MONTH } from '../engine/time';
 import type { Applicant, Branch, GameState, Person, Room } from '../engine/types';
 import type { Selection } from '../renderer/scene';
@@ -19,6 +19,7 @@ import { store } from '../store/gameState';
 import { Avatar, Bar, Modal, Stat, dong, money } from './common';
 
 type Select = (s: Selection | null) => void;
+export type Locate = (personId: string | null, roomId: string) => void;
 
 function Upgrade({ levels, level, cost, onUpgrade, title }: { levels: Level[]; level: number; cost: number; onUpgrade: () => void; title: string }) {
   const { money: cash } = store.game!;
@@ -47,7 +48,7 @@ function Upgrade({ levels, level, cost, onUpgrade, title }: { levels: Level[]; l
   );
 }
 
-function PersonRow({ p, onSelect, note }: { p: Person; onSelect: Select; note?: string }) {
+export function PersonRow({ p, onSelect, note }: { p: Person; onSelect: Select; note?: string }) {
   return (
     <button className="flex w-full items-center gap-2 border border-line bg-paper p-1 text-left hover:bg-[#fff2cf]" onClick={() => onSelect({ type: 'person', id: p.id })}>
       <Avatar person={p} />
@@ -211,7 +212,7 @@ function RoomPanel({ s, b, roomId, onSelect }: { s: GameState; b: Branch; roomId
   );
 }
 
-function PersonPanel({ s, personId, onSelect }: { s: GameState; personId: string; onSelect: Select }) {
+function PersonPanel({ s, personId, onSelect, onLocate }: { s: GameState; personId: string; onSelect: Select; onLocate?: Locate }) {
   const p = s.people[personId];
   if (!p) return <p>Người này không còn trong khu trọ.</p>;
   const home = roomOf(s, p.id);
@@ -219,7 +220,7 @@ function PersonPanel({ s, personId, onSelect }: { s: GameState; personId: string
   return (
     <div className="space-y-3">
       <div className="flex gap-3">
-        <Avatar person={p} scale={2.5} />
+        <Avatar person={p} size={104} animate />
         <div>
           <h3 className="h">{p.name}</h3>
           <p>{p.age} tuổi · {p.gender === 'm' ? 'Nam' : 'Nữ'}</p>
@@ -232,9 +233,12 @@ function PersonPanel({ s, personId, onSelect }: { s: GameState; personId: string
       <div><Stat label="Hài lòng" value={`${p.happiness}/100`} /><Bar value={p.happiness} /></div>
       <div><Stat label="Sức khỏe" value={`${p.health}/100`} /><Bar value={p.health} /></div>
       {home && (
-        <button className="btn w-full" onClick={() => onSelect({ type: 'room', id: home.room.id, floorNo: home.floorNo })}>
-          Xem phòng {home.room.code}
-        </button>
+        <div className="grid grid-cols-2 gap-2">
+          <button className="btn" onClick={() => onLocate?.(p.id, home.room.id)}>Tìm trên bản đồ</button>
+          <button className="btn" onClick={() => onSelect({ type: 'room', id: home.room.id, floorNo: home.floorNo })}>
+            Xem phòng {home.room.code}
+          </button>
+        </div>
       )}
       <section className="space-y-1">
         <h4 className="font-bold">Mối quan hệ</h4>
@@ -312,14 +316,12 @@ export function ElevatorBox({ s, b }: { s: GameState; b: Branch }) {
   );
 }
 
-export function Inspector({ s, selection, onSelect }: { s: GameState; selection: Selection; onSelect: Select }) {
+export function Inspector({ s, selection, onSelect, onLocate }: { s: GameState; selection: Selection; onSelect: Select; onLocate?: Locate }) {
   const b = s.branches[s.active];
   if (selection.type === 'room') return <RoomPanel key={selection.id} s={s} b={b} roomId={selection.id!} onSelect={onSelect} />;
-  if (selection.type === 'person') return <PersonPanel s={s} personId={selection.id!} onSelect={onSelect} />;
+  if (selection.type === 'person') return <PersonPanel s={s} personId={selection.id!} onSelect={onSelect} onLocate={onLocate} />;
   if (selection.type === 'laundry') return <LaundryPanel s={s} b={b} floorNo={selection.floorNo!} />;
   if (selection.type === 'gate' || selection.type === 'parking' || selection.type === 'trash') return <GroundPanel s={s} b={b} part={selection.type} />;
   if (selection.type === 'elevator') return <ElevatorBox s={s} b={b} />;
   return null;
 }
-
-export const headcount = (s: GameState, b: Branch) => b.floors.reduce((a, f) => a + f.rooms.reduce((n, r) => n + adultsIn(s, r).length, 0), 0);

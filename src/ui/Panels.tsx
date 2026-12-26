@@ -1,8 +1,8 @@
-/** Các tab: Tổng quan, Xây dựng, Sổ sách, Chi nhánh, Thử nghiệm */
+/** Các bảng: Tổng quan, Sổ sách, Chi nhánh, Thử nghiệm và hộp chọn mặt bằng sàn */
 import { useState } from 'react';
-import { AMENITIES, FLOOR_ORDER, FLOOR_TYPES, MAX_FLOORS, ROOM_GRADES, UNIT_CELLS, type FloorTypeId } from '../data/config';
+import { FLOOR_ORDER, FLOOR_TYPES, MAX_FLOORS, ROOM_GRADES, UNIT_CELLS, type FloorTypeId } from '../data/config';
 import { CITIES, LOCATIONS, locationById } from '../data/locations';
-import { buildAmenity, buildFloor, builtRooms, floorBuildCost, makeBranch, occupancy, vacantRooms } from '../engine/building';
+import { buildFloor, builtRooms, floorBuildCost, makeBranch, occupancy, vacantRooms } from '../engine/building';
 import { rollEvent } from '../engine/events';
 import { advanceWeek } from '../engine/sim';
 import { formatDate, dateOf } from '../engine/time';
@@ -10,7 +10,6 @@ import type { Branch, GameState } from '../engine/types';
 import type { Scene, Selection } from '../renderer/scene';
 import { fillDemoTower, store } from '../store/gameState';
 import { Bar, Modal, Stat, dong, money } from './common';
-import { ElevatorBox } from './Inspector';
 import { LocationCard } from './Setup';
 
 type Select = (s: Selection | null) => void;
@@ -54,7 +53,7 @@ export function Overview({ s, b, onSelect }: { s: GameState; b: Branch; onSelect
   );
 }
 
-function MiniPlan({ type }: { type: FloorTypeId }) {
+export function MiniPlan({ type }: { type: FloorTypeId }) {
   const t = FLOOR_TYPES[type];
   return (
     <div className="flex h-12 w-full border-2 border-ink text-center text-[10px] leading-tight">
@@ -74,7 +73,7 @@ function MiniPlan({ type }: { type: FloorTypeId }) {
   );
 }
 
-export function FloorDialog({ s, b, onClose }: { s: GameState; b: Branch; onClose: () => void }) {
+export function FloorDialog({ s, b, onClose, onBuilt }: { s: GameState; b: Branch; onClose: () => void; onBuilt?: () => void }) {
   return (
     <Modal title={`Xây tầng ${b.floors.length + 1}`} onClose={onClose} wide>
       <p className="mb-3">Càng ít phòng càng đắt. Tầng càng cao, móng và kết cấu càng tốn. Nhãn trên sơ đồ cho biết phòng giặt chung hay giặt riêng.</p>
@@ -87,7 +86,11 @@ export function FloorDialog({ s, b, onClose }: { s: GameState; b: Branch; onClos
               <div className="row"><h3 className="h">{t.name}</h3><span className="num font-bold">x{t.buildCoef}</span></div>
               <MiniPlan type={id} />
               <p className="flex-1">{t.blurb}</p>
-              <button className="btn btn-primary" disabled={s.money < cost || b.floors.length >= MAX_FLOORS} onClick={() => store.act((st) => buildFloor(st, b, id), `Đã xây xong tầng ${b.floors.length + 1}.`) && onClose()}>
+              <button className="btn btn-primary" disabled={s.money < cost || b.floors.length >= MAX_FLOORS} onClick={() => {
+                if (!store.act((st) => buildFloor(st, b, id), `Đã xây xong tầng ${b.floors.length + 1}.`)) return;
+                onClose();
+                onBuilt?.();
+              }}>
                 Xây · {money(cost)}
               </button>
             </div>
@@ -95,36 +98,6 @@ export function FloorDialog({ s, b, onClose }: { s: GameState; b: Branch; onClos
         })}
       </div>
     </Modal>
-  );
-}
-
-export function BuildPanel({ s, b }: { s: GameState; b: Branch }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="space-y-4">
-      <section className="space-y-2">
-        <h3 className="h">Thêm tầng</h3>
-        <p>Đang có {b.floors.length}/{MAX_FLOORS} tầng phòng. Chọn một trong 5 mặt bằng.</p>
-        <button className="btn btn-primary w-full" disabled={b.floors.length >= MAX_FLOORS} onClick={() => setOpen(true)}>Xem 5 mặt bằng sàn</button>
-      </section>
-      <ElevatorBox s={s} b={b} />
-      <section className="space-y-2">
-        <h3 className="h">Tiện ích quanh trọ</h3>
-        {AMENITIES.map((a) => {
-          const own = b.amenities.includes(a.id);
-          return (
-            <div key={a.id} className="border border-line bg-paper p-2">
-              <div className="row"><b>{a.name}</b><span className="label">{a.income ? `thu ${money(a.income)}/tháng` : 'không thu phí'}</span></div>
-              <p className="label">{a.blurb} Nhu cầu thuê +{a.demand}, giá thuê +{Math.round(a.rentBonus * 100)}%.</p>
-              {own ? <p className="font-medium text-moss">Đã xây</p> : (
-                <button className="btn mt-1 w-full" disabled={s.money < a.cost} onClick={() => store.act((st) => buildAmenity(st, b, a.id), `Đã mở ${a.name}.`)}>Xây · {money(a.cost)}</button>
-              )}
-            </div>
-          );
-        })}
-      </section>
-      {open && <FloorDialog s={s} b={b} onClose={() => setOpen(false)} />}
-    </div>
   );
 }
 

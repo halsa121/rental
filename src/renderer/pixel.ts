@@ -121,4 +121,58 @@ export function cached(key: string, w: number, h: number, draw: (c: Ctx) => void
   return cv;
 }
 
+/** Chữ nhật bo góc */
+export function rrect(c: Ctx, x: number, y: number, w: number, h: number, color: string, r = 3) {
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+  r = Math.max(0, Math.min(r, Math.floor(Math.min(w, h) / 2)));
+  c.fillStyle = color;
+  for (let j = 0; j < r; j++) {
+    const inset = r - Math.round(Math.sqrt(r * r - (r - j - 0.5) ** 2));
+    c.fillRect(x + inset, y + j, w - inset * 2, 1);
+    c.fillRect(x + inset, y + h - 1 - j, w - inset * 2, 1);
+  }
+  if (h > r * 2) c.fillRect(x, y + r, w, h - r * 2);
+}
+
+/** Tấm bo góc: viền nâu, sáng cạnh trên, tối cạnh dưới phải */
+export function panel(c: Ctx, x: number, y: number, w: number, h: number, r: Ramp, rad = 3) {
+  rrect(c, x, y, w, h, r.o, rad);
+  rrect(c, x + 1, y + 1, w - 2, h - 2, r.m, rad - 1);
+  if (w > 6 && h > 5) {
+    rect(c, x + rad, y + 1, w - rad * 2, 2, r.l);
+    rect(c, x + rad, y + h - 3, w - rad * 2, 2, r.d);
+    rect(c, x + w - 3, y + rad, 2, h - rad * 2, r.d);
+  }
+}
+
+/** Khối 3/4: (x, y) góc trái chân mặt trước, d sâu mặt trên, h cao mặt trước */
+export function block(c: Ctx, x: number, y: number, w: number, d: number, h: number, r: Ramp, rad = 3, top: string = r.l) {
+  x = Math.round(x); y = Math.round(y);
+  const ty = y - h - d;
+  rrect(c, x, ty, w, d + h, r.o, rad);
+  rrect(c, x + 1, ty + 1, w - 2, d + h - 2, r.m, rad - 1);
+  if (d > 1) {
+    rrect(c, x + 1, ty + 1, w - 2, d, top, rad - 1);
+    rect(c, x + 1, y - h - 1, w - 2, 1, r.d);
+    rect(c, x + 2, y - h, w - 4, 1, r.l);
+  }
+  rect(c, x + w - 4, y - h + 1, 3, h - rad - 1, r.d);
+  rect(c, x + rad, y - 3, w - rad * 2, 2, r.d);
+}
+
+/** Elip có viền và điểm sáng */
+export function oval(c: Ctx, cx: number, cy: number, rx: number, ry: number, r: Ramp) {
+  ellipse(c, cx, cy, rx + 1, ry + 1, r.o);
+  ellipse(c, cx, cy, rx, ry, r.m);
+  if (rx > 3 && ry > 2) ellipse(c, cx - rx * 0.25, cy - ry * 0.3, Math.round(rx * 0.55), Math.round(ry * 0.45), r.l);
+}
+
+/** Đường dày */
+export function stroke(c: Ctx, x0: number, y0: number, x1: number, y1: number, color: string, t = 2) {
+  for (let i = 0; i < t; i++) {
+    if (Math.abs(x1 - x0) > Math.abs(y1 - y0)) line(c, x0, y0 + i, x1, y1 + i, color);
+    else line(c, x0 + i, y0, x1 + i, y1, color);
+  }
+}
+
 export { INK };

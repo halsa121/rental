@@ -1,10 +1,11 @@
 /** Cư dân đi lại, sinh hoạt: ngủ, nấu ăn, giặt phơi, đi làm, đổ rác, nhận hàng */
-import { ROOM_GRADES, TILE, WASHERS_AT_LEVEL } from '../data/config';
+import { ROOM_GRADES, WASHERS_AT_LEVEL } from '../data/config';
 import { allRooms } from '../engine/building';
 import type { Branch, GameState, Person, Room } from '../engine/types';
 import { laundryLayout, STAIR_W } from './cutaway/laundry';
-import { GATE_U, FENCE_V, TRASH_X, parkingSlot } from './cutaway/ground';
-import { roomLayout, type Spot } from './cutaway/room';
+import { FENCE_V, GATE_U, G_WIDTH, LANE_V, ROAD_V, TRASH_X, parkingSlot } from './cutaway/ground';
+import { CELL, DEPTH } from './geom';
+import { mapV, roomLayout, type Spot } from './cutaway/room';
 import { ageBand, type Carry, type Look } from './sprites';
 import { BX, roomX } from './world';
 
@@ -51,6 +52,10 @@ export interface Home {
   W: number;
 }
 
+const HALL_V = DEPTH + 36; // đường đi ở hành lang
+const ROOM_V = 140; // sát cửa phía trong phòng
+const OFF_X = BX + G_WIDTH + 70; // ngoài khung hình
+
 const rnd = Math.random;
 const choose = <T>(a: T[]) => a[Math.floor(rnd() * a.length)];
 
@@ -63,7 +68,7 @@ export class Actors {
   day = 1;
 
   get gateNeeded() {
-    return this.list.some((a) => !a.away && a.floor === 0 && a.v > FENCE_V - 30 && a.v < FENCE_V + 14 && a.x > BX + GATE_U.from - 14 && a.x < BX + GATE_U.to + 14);
+    return this.list.some((a) => !a.away && a.floor === 0 && a.v > FENCE_V - 60 && a.v < FENCE_V + 28 && a.x > BX + GATE_U.from - 28 && a.x < BX + GATE_U.to + 28);
   }
 
   private homeOf(b: Branch, roomId: string, occupied: boolean): Home | undefined {
@@ -74,7 +79,7 @@ export class Actors {
       const room = floor.rooms[i];
       const cells = floor.rooms.map((r) => ROOM_GRADES[r.grade].cells);
       const layout = roomLayout({ grade: room.grade, level: room.level, occupied, rainy: false, seed: i });
-      return { floorNo: f + 1, room, x: roomX(b, f + 1, i, cells), spots: layout.spots, W: ROOM_GRADES[room.grade].cells * TILE };
+      return { floorNo: f + 1, room, x: roomX(b, f + 1, i, cells), spots: layout.spots, W: ROOM_GRADES[room.grade].cells * CELL };
     }
     return undefined;
   }
@@ -112,7 +117,7 @@ export class Actors {
           a.queue = [];
           a.floor = home.floorNo;
           a.x = home.x + home.W * 0.45;
-          a.v = 88;
+          a.v = 140;
           a.away = false;
           a.lift = 0;
         }
@@ -124,21 +129,21 @@ export class Actors {
   private leaveRoom(a: Actor): Step[] {
     const h = a.home!;
     const door = h.x + h.W * 0.45;
-    const inRoom = a.floor === h.floorNo && a.x >= h.x && a.x < h.x + h.W && a.v < 100;
-    return inRoom ? [{ t: 'walk', x: door, v: 94 }, { t: 'walk', x: door, v: 112 }] : [];
+    const inRoom = a.floor === h.floorNo && a.x >= h.x && a.x < h.x + h.W && a.v < DEPTH;
+    return inRoom ? [{ t: 'walk', x: door, v: ROOM_V }, { t: 'walk', x: door, v: HALL_V }] : [];
   }
   private enterRoom(a: Actor, u: number, v: number, lift = 0): Step[] {
     const h = a.home!;
     const door = h.x + h.W * 0.45;
     return [
-      { t: 'walk', x: door, v: 112 },
-      { t: 'walk', x: door, v: 92 },
-      { t: 'walk', x: h.x + u, v: Math.min(92, v + (lift ? 8 : 0)) },
+      { t: 'walk', x: door, v: HALL_V },
+      { t: 'walk', x: door, v: ROOM_V - 4 },
+      { t: 'walk', x: h.x + u, v: Math.min(ROOM_V, v + (lift ? 16 : 0)) },
       ...(lift ? [{ t: 'walk', x: h.x + u, v, lift } as Step] : []),
     ];
   }
   private toFloor(to: number): Step[] {
-    return [{ t: 'walk', x: BX + STAIR_W / 2, v: 112 }, { t: 'floor', to }, { t: 'walk', x: BX + STAIR_W + 14, v: 112 }];
+    return [{ t: 'walk', x: BX + STAIR_W / 2, v: HALL_V }, { t: 'floor', to }, { t: 'walk', x: BX + STAIR_W + 28, v: HALL_V }];
   }
   private goSpot(a: Actor, kind: Spot['kind']): Spot | undefined {
     const spots = a.home!.spots.filter((s) => s.kind === kind);
@@ -147,61 +152,61 @@ export class Actors {
   /** Đi tới một điểm trong phòng, tự về phòng nếu đang ở ngoài */
   private inRoom(a: Actor, s: Spot): Step[] {
     const h = a.home!;
-    const here = a.floor === h.floorNo && a.x >= h.x && a.x < h.x + h.W && a.v < 100;
-    const down: Step[] = a.lift ? [{ t: 'walk', x: a.x, v: Math.min(92, a.v + 8), lift: 0 }] : [];
-    if (here) return [...down, { t: 'walk', x: h.x + s.u, v: Math.min(92, s.v) }, ...(s.lift ? [{ t: 'walk', x: h.x + s.u, v: s.v, lift: s.lift } as Step] : [])];
+    const here = a.floor === h.floorNo && a.x >= h.x && a.x < h.x + h.W && a.v < DEPTH;
+    const down: Step[] = a.lift ? [{ t: 'walk', x: a.x, v: Math.min(ROOM_V, a.v + 16), lift: 0 }] : [];
+    if (here) return [...down, { t: 'walk', x: h.x + s.u, v: Math.min(ROOM_V, s.v) }, ...(s.lift ? [{ t: 'walk', x: h.x + s.u, v: s.v, lift: s.lift } as Step] : [])];
     return [...down, ...(a.floor !== h.floorNo ? this.toFloor(h.floorNo) : []), ...this.enterRoom(a, s.u, s.v, s.lift ?? 0)];
   }
 
   private gatePause(a: Actor, gateLevel: number): Step[] {
     const late = this.hour >= 23 || this.hour < 5;
-    const x = BX + (gateLevel >= 4 ? GATE_U.to - 11 : (GATE_U.from + GATE_U.to) / 2);
+    const x = BX + (gateLevel >= 4 ? GATE_U.to - 22 : (GATE_U.from + GATE_U.to) / 2);
     if (!late) return [];
     return gateLevel >= 6
-      ? [{ t: 'walk', x, v: FENCE_V + 16 }, { t: 'wait', s: 0.8, bubble: 'ok', face: 'up' }]
-      : [{ t: 'walk', x, v: FENCE_V + 16 }, { t: 'wait', s: 1.2, bubble: 'bell', face: 'up' }, { t: 'wait', s: 4, bubble: 'worry', face: 'down' }];
+      ? [{ t: 'walk', x, v: FENCE_V + 32 }, { t: 'wait', s: 0.8, bubble: 'ok', face: 'up' }]
+      : [{ t: 'walk', x, v: FENCE_V + 32 }, { t: 'wait', s: 1.2, bubble: 'bell', face: 'up' }, { t: 'wait', s: 4, bubble: 'worry', face: 'down' }];
   }
 
   // ------------- hoạt cảnh -------------
   goOut(a: Actor, rainy: boolean) {
     const slot = parkingSlot(this.slotIndex(a));
-    const gx = BX + (GATE_U.from + GATE_U.to) / 2 - 10;
+    const gx = BX + (GATE_U.from + GATE_U.to) / 2 - 20;
     a.queue = [
       ...this.leaveRoom(a),
       ...this.toFloor(0),
-      { t: 'walk', x: BX + slot.u, v: 68 },
-      { t: 'walk', x: BX + slot.u, v: Math.min(112, slot.v) },
+      { t: 'walk', x: BX + slot.u, v: LANE_V },
+      { t: 'walk', x: BX + slot.u, v: slot.v },
       { t: 'wait', s: 0.5, face: 'up' },
       { t: 'set', bike: true, raincoat: rainy },
-      { t: 'walk', x: BX + slot.u, v: 68 },
-      { t: 'walk', x: gx, v: 70 },
-      { t: 'walk', x: gx, v: FENCE_V + 16 },
-      { t: 'walk', x: gx, v: 188 },
-      { t: 'walk', x: BX + 700, v: 190 },
+      { t: 'walk', x: BX + slot.u, v: LANE_V },
+      { t: 'walk', x: gx, v: LANE_V },
+      { t: 'walk', x: gx, v: FENCE_V + 32 },
+      { t: 'walk', x: gx, v: ROAD_V },
+      { t: 'walk', x: OFF_X, v: ROAD_V },
       { t: 'set', away: true, raincoat: false },
     ];
   }
 
   comeHome(a: Actor, gateLevel: number, rainy: boolean) {
     const slot = parkingSlot(this.slotIndex(a));
-    const gx = BX + (GATE_U.from + GATE_U.to) / 2 - 10;
+    const gx = BX + (GATE_U.from + GATE_U.to) / 2 - 20;
     a.floor = 0;
-    a.x = BX + 700;
-    a.v = 190;
+    a.x = OFF_X;
+    a.v = ROAD_V;
     a.away = false;
     a.bike = true;
     if (rainy) a.look = { ...a.look, outfit: 'raincoat' };
     a.queue = [
-      { t: 'walk', x: gx, v: 188 },
+      { t: 'walk', x: gx, v: ROAD_V },
       ...this.gatePause(a, gateLevel),
-      { t: 'walk', x: gx, v: FENCE_V + 16 },
-      { t: 'walk', x: gx, v: 70 },
-      { t: 'walk', x: BX + slot.u, v: 68 },
-      { t: 'walk', x: BX + slot.u, v: Math.min(112, slot.v) },
+      { t: 'walk', x: gx, v: FENCE_V + 32 },
+      { t: 'walk', x: gx, v: LANE_V },
+      { t: 'walk', x: BX + slot.u, v: LANE_V },
+      { t: 'walk', x: BX + slot.u, v: slot.v },
       { t: 'set', bike: false, raincoat: false },
-      { t: 'walk', x: BX + slot.u, v: 68 },
+      { t: 'walk', x: BX + slot.u, v: LANE_V },
       ...this.toFloor(a.home!.floorNo),
-      ...this.enterRoom(a, a.home!.W * 0.45, 76),
+      ...this.enterRoom(a, a.home!.W * 0.45, 120),
     ];
   }
 
@@ -213,7 +218,7 @@ export class Actors {
       a.queue = [
         ...this.inRoom(a, s),
         { t: 'wait', s: 4, face: 'up' },
-        { t: 'walk', x: h.x + s.u - 6, v: s.v + 4 },
+        { t: 'walk', x: h.x + s.u - 12, v: s.v + 8 },
         { t: 'wait', s: 3, face: 'up', bubble: 'ok' },
       ];
       return;
@@ -226,53 +231,53 @@ export class Actors {
     a.queue = [
       { t: 'set', carry: 'basket' },
       ...this.leaveRoom(a),
-      { t: 'walk', x: BX + 92, v: 108 },
+      { t: 'walk', x: BX + 184, v: DEPTH + 26 },
       { t: 'queue', floor: h.floorNo, washers },
-      { t: 'walk', x: BX + 50 + rnd() * 30, v: 34 },
+      { t: 'walk', x: BX + 100 + rnd() * 60, v: mapV(36) },
       { t: 'wait', s: level >= 3 ? 5 : 9, face: 'up', washing: h.floorNo },
       { t: 'walk', x: BX + rack.u, v: rack.v },
       { t: 'wait', s: 3, face: 'up' },
       { t: 'set', carry: 'none' },
-      { t: 'walk', x: BX + 92, v: 108 },
-      ...this.enterRoom(a, h.W * 0.45, 76),
+      { t: 'walk', x: BX + 184, v: DEPTH + 26 },
+      ...this.enterRoom(a, h.W * 0.45, 120),
     ];
   }
 
   takeTrash(a: Actor, trashLevel: number) {
-    const x = BX + TRASH_X + 30 + rnd() * 40;
+    const x = BX + TRASH_X + 60 + rnd() * 80;
     a.queue = [
       { t: 'set', carry: 'bag' },
       ...this.leaveRoom(a),
       ...this.toFloor(0),
-      { t: 'walk', x: BX + 110, v: 70 },
-      { t: 'walk', x: BX + TRASH_X - 14, v: 92 },
-      { t: 'walk', x, v: trashLevel >= 2 ? 58 : 80 },
+      { t: 'walk', x: BX + 220, v: LANE_V },
+      { t: 'walk', x: BX + TRASH_X - 30, v: 180 },
+      { t: 'walk', x, v: trashLevel >= 2 ? 118 : 160 },
       { t: 'wait', s: 1.4, face: 'up' },
       { t: 'set', carry: 'none' },
-      { t: 'walk', x: BX + TRASH_X - 14, v: 92 },
-      { t: 'walk', x: BX + 110, v: 70 },
+      { t: 'walk', x: BX + TRASH_X - 30, v: 180 },
+      { t: 'walk', x: BX + 220, v: LANE_V },
       ...this.toFloor(a.home!.floorNo),
-      ...this.enterRoom(a, a.home!.W * 0.45, 76),
+      ...this.enterRoom(a, a.home!.W * 0.45, 120),
     ];
   }
 
   shipper(b: Branch) {
-    const gx = BX + GATE_U.to - 12;
-    const v: Actor = this.visitor('shipper', BX + 720, 190);
+    const gx = BX + GATE_U.to - 24;
+    const v: Actor = this.visitor('shipper', OFF_X, ROAD_V);
     const resident = choose(this.list.filter((a) => !a.visitor && !a.away && a.look.age === 'adult'));
     const shelf = b.ground.gate >= 7;
     v.bike = true;
     v.queue = [
-      { t: 'walk', x: BX + GATE_U.to + 70, v: 188 },
+      { t: 'walk', x: BX + GATE_U.to + 140, v: ROAD_V },
       { t: 'set', bike: false, carry: 'box' },
-      { t: 'walk', x: shelf ? BX + GATE_U.to + 62 : gx, v: FENCE_V + 16 },
+      { t: 'walk', x: shelf ? BX + GATE_U.to + 124 : gx, v: FENCE_V + 32 },
       { t: 'wait', s: 1.4, bubble: 'bell', face: 'up' },
       ...(shelf ? [] : [{ t: 'wait', s: resident ? 9 : 4, bubble: 'queue', face: 'up' } as Step]),
       { t: 'set', carry: 'none' },
       { t: 'wait', s: 0.8, bubble: 'ok' },
-      { t: 'walk', x: BX + GATE_U.to + 70, v: 188 },
+      { t: 'walk', x: BX + GATE_U.to + 140, v: ROAD_V },
       { t: 'set', bike: true },
-      { t: 'walk', x: BX + 720, v: 190 },
+      { t: 'walk', x: OFF_X, v: ROAD_V },
       { t: 'set', run: () => (v.done = true) },
     ];
     this.list.push(v);
@@ -280,12 +285,12 @@ export class Actors {
       resident.queue = [
         ...this.leaveRoom(resident),
         ...this.toFloor(0),
-        { t: 'walk', x: gx - 6, v: 100 },
-        { t: 'walk', x: gx - 6, v: FENCE_V - 8 },
+        { t: 'walk', x: gx - 12, v: 210 },
+        { t: 'walk', x: gx - 12, v: FENCE_V - 16 },
         { t: 'wait', s: 1.5 },
         { t: 'set', carry: 'box' },
         ...this.toFloor(resident.home!.floorNo),
-        ...this.enterRoom(resident, resident.home!.W * 0.45, 76),
+        ...this.enterRoom(resident, resident.home!.W * 0.45, 120),
         { t: 'set', carry: 'none' },
       ];
     }
@@ -293,15 +298,15 @@ export class Actors {
 
   collectTrash(clear: () => void) {
     if (this.list.some((a) => a.visitor === 'collector')) return;
-    const v = this.visitor('collector', BX + 740, 190);
+    const v = this.visitor('collector', OFF_X, ROAD_V);
     v.queue = [
-      { t: 'walk', x: BX + TRASH_X + 64, v: 188 },
-      { t: 'walk', x: BX + TRASH_X + 64, v: 78 },
+      { t: 'walk', x: BX + TRASH_X + 128, v: ROAD_V },
+      { t: 'walk', x: BX + TRASH_X + 128, v: 156 },
       { t: 'wait', s: 2.5, face: 'up' },
       { t: 'set', carry: 'bag', run: clear },
       { t: 'wait', s: 1, bubble: 'ok' },
-      { t: 'walk', x: BX + TRASH_X + 64, v: 188 },
-      { t: 'walk', x: BX + 740, v: 190 },
+      { t: 'walk', x: BX + TRASH_X + 128, v: ROAD_V },
+      { t: 'walk', x: OFF_X, v: ROAD_V },
       { t: 'set', run: () => (v.done = true) },
     ];
     this.list.push(v);
@@ -360,8 +365,8 @@ export class Actors {
     const kind = choose<Spot['kind']>(age === 'child' ? ['idle', 'door', 'sofa', 'idle'] : ['kitchen', 'desk', 'sofa', 'wc', 'idle', 'desk']);
     const spot = this.goSpot(a, kind) ?? this.goSpot(a, 'idle') ?? this.goSpot(a, 'desk');
     if (!spot) return;
-    const u = spot.kind === 'idle' || spot.kind === 'door' ? Math.max(16, Math.min(a.home.W - 16, spot.u + (rnd() - 0.5) * 30)) : spot.u;
-    const v = spot.kind === 'door' ? 90 : spot.v;
+    const u = spot.kind === 'idle' || spot.kind === 'door' ? Math.max(32, Math.min(a.home.W - 32, spot.u + (rnd() - 0.5) * 60)) : spot.u;
+    const v = spot.kind === 'door' ? ROOM_V : spot.v;
     a.queue = [
       ...this.inRoom(a, { ...spot, u, v }),
       {
@@ -378,7 +383,7 @@ export class Actors {
       this.hour -= 24;
       this.day++;
     }
-    const speed = 46 * dt;
+    const speed = 96 * dt;
     for (const a of this.list) {
       a.anim += dt * 7;
       a.t -= dt;
@@ -396,7 +401,7 @@ export class Actors {
       if (step.t === 'walk') {
         a.bubble = null;
         a.washing = -1;
-        const lift = step.lift ?? (a.floor > 0 && step.v > 96 ? 0 : a.lift);
+        const lift = step.lift ?? (a.floor > 0 && step.v > DEPTH - 20 ? 0 : a.lift);
         const dx = step.x - a.x;
         const dv = step.v - a.v;
         const dl = lift - a.lift;

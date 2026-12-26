@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { Person } from '../engine/types';
-import { ageBand, characterFrame } from '../renderer/sprites';
+import { PORTRAIT, moodOf, portraitFrame } from '../renderer/portrait';
+import { ageBand } from '../renderer/sprites';
 
 export const money = (n: number) => {
   const a = Math.abs(n);
@@ -11,18 +12,39 @@ export const money = (n: number) => {
 };
 export const dong = (n: number) => `${Math.round(n).toLocaleString('vi-VN')} đ`;
 
-export function Avatar({ person, scale = 1 }: { person: Person; scale?: number }) {
+/** Chân dung pixel của một cư dân. animate: chớp mắt */
+export function Avatar({ person, size = 40, animate = false }: { person: Person; size?: number; animate?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const age = ageBand(person.age);
+  const mood = moodOf(person.happiness);
   useEffect(() => {
     const c = ref.current!.getContext('2d')!;
-    c.clearRect(0, 0, 32, 36);
-    const img = characterFrame({ seed: person.seed, female: person.gender === 'f', age, outfit: 'casual' }, 'down', 0);
-    const oy = age === 'baby' ? 30 : age === 'child' ? 12 : age === 'teen' ? 6 : 2;
-    c.drawImage(img, 8, oy, 32, 36, 0, 0, 32, 36);
-  }, [person.seed, person.gender, age]);
+    const look = { seed: person.seed, female: person.gender === 'f', age, outfit: person.job === 'Shipper' ? ('shipper' as const) : ('casual' as const) };
+    const paint = (blink: boolean) => {
+      c.clearRect(0, 0, PORTRAIT, PORTRAIT);
+      c.drawImage(portraitFrame(look, mood, blink), 0, 0);
+    };
+    paint(false);
+    if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let off: number | undefined;
+    const timer = window.setInterval(() => {
+      paint(true);
+      off = window.setTimeout(() => paint(false), 160);
+    }, 3200);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(off);
+    };
+  }, [person.seed, person.gender, person.job, age, mood, animate]);
   return (
-    <canvas ref={ref} width={32} height={36} aria-hidden="true" className="shrink-0 border-2 border-ink bg-[#d3dfdb]" style={{ width: 32 * scale + 4, height: 36 * scale + 4, opacity: person.alive ? 1 : 0.45 }} />
+    <canvas
+      ref={ref}
+      width={PORTRAIT}
+      height={PORTRAIT}
+      aria-hidden="true"
+      className="shrink-0 rounded-md border-2 border-ink bg-[#cfe3d8]"
+      style={{ width: size, height: size, opacity: person.alive ? 1 : 0.45, imageRendering: size < PORTRAIT ? 'auto' : 'pixelated' }}
+    />
   );
 }
 

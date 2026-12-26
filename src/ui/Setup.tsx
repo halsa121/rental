@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CITIES, GROUP_NAMES, LOCATIONS, demandWord, locationById, type Group } from '../data/locations';
 import { Scene } from '../renderer/scene';
-import { floorTop } from '../renderer/world';
+import { WORLD_W, floorTop } from '../renderer/world';
 import { fillDemoTower, newGame } from '../store/gameState';
 import { Stat, dong, money } from './common';
 
@@ -50,14 +50,15 @@ function Preview() {
       const cv = ref.current;
       if (!cv) return;
       const c = cv.getContext('2d')!;
-      c.imageSmoothingEnabled = false;
+      c.imageSmoothingQuality = 'high';
       const sy = floorTop(3, 5) - 20;
-      c.drawImage(world, 0, sy, cv.width, cv.height, 0, 0, cv.width, cv.height);
+      const sh = (cv.height * WORLD_W) / cv.width;
+      c.drawImage(world, 0, sy, WORLD_W, sh, 0, 0, cv.width, cv.height);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, []);
-  return <canvas ref={ref} width={752} height={440} className="w-full border-2 border-ink" aria-label="Xem trước xóm trọ đang sinh hoạt" />;
+  return <canvas ref={ref} width={1110} height={650} className="w-full rounded-lg border-2 border-ink" aria-label="Xem trước xóm trọ đang sinh hoạt" />;
 }
 
 export function Setup({ onPick }: { onPick: (id: string) => void }) {

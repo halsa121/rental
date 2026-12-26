@@ -23,10 +23,19 @@ function split(ch: string): { base: string; marks: number[] } {
 
 export const textWidth = (text: string) => [...text.toUpperCase().normalize('NFC')].length * 4 - 1;
 
-export function text(c: Ctx, str: string, x: number, y: number, color: string) {
+export function text(ctx: Ctx, str: string, px: number, py: number, color: string, scale = 1) {
+  // vẽ ở tỉ lệ 1 rồi phóng theo scale để giữ nét vuông
+  ctx.save();
+  ctx.translate(Math.round(px), Math.round(py));
+  ctx.scale(scale, scale);
+  glyphs(ctx, str, color);
+  ctx.restore();
+}
+
+function glyphs(c: Ctx, str: string, color: string) {
   c.fillStyle = color;
-  let cx = Math.round(x);
-  y = Math.round(y);
+  let cx = 0;
+  const y = 0;
   for (const ch of str.toUpperCase().normalize('NFC')) {
     const { base, marks } = split(ch);
     const g = G[base] ?? G[' '];
