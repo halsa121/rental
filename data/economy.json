@@ -22,7 +22,7 @@
     "laundry": { "base": 3000000, "growth": 1.25 },
     "floor": { "base": 90000000, "growth": 1.25, "rooms": 2 },
     "elevator": { "base": 80000000, "perFloor": 20000000, "upkeep": 500000, "upkeepPerFloor": 150000 },
-    "lot": { "cost": 250000000 }
+    "newProperty": { "paperwork": 60000000, "growth": 1.6 }
   },
   "maintenance": { "perRoom": 40000, "perUnit": 40000, "rentShare": 0.03 },
   "acceptance": {
@@ -56,6 +56,7 @@
     "climbPerFloor": 3,
     "familyNearby": 4,
     "wetLaundry": 5,
+    "amenityMax": 15,
     "eventRange": [-20, 10],
     "complainBelow": 45,
     "complainEveryWeeks": 8,

@@ -1,5 +1,5 @@
-import { economy, findArea, findTrait, floors, type RoomSize } from '../data';
-import type { Building, Floor, Person, Place, Prices, Room } from './state';
+import { economy, findAmenity, findArea, findTrait, floors, type RoomSize } from '../data';
+import type { Building, Floor, Person, Place, Prices, Property, Room } from './state';
 
 const { pricing, utilities } = economy;
 type RoomShape = Pick<Room, 'size' | 'level'>;
@@ -13,13 +13,16 @@ export function levelFactor(size: RoomSize, level: number): number {
 /** Số tầng phải leo bộ quá mức bình thường; có thang máy thì bằng 0. */
 export const climbFloors = (building: Building, floor: Floor): number => (building.hasElevator ? 0 : Math.max(0, floor.level - pricing.highFloor.from + 1));
 
+/** Các tiện ích làm phòng có giá thêm bao nhiêu phần. */
+export const amenityBonus = ({ amenities }: Property): number => Object.entries(amenities).reduce((sum, [id, level]) => sum + findAmenity(id).levels[level - 1]!.rentBonus, 0);
+
 /** Giá thuê hợp lý theo mặt bằng khu vực. Công thức ở PLAN.md mục 5.1. */
 export function fairRent({ property, building, floor }: Place, room: RoomShape): number {
   const { units, hasPrivateLaundry } = floors.roomSizes[room.size];
   const laundry = hasPrivateLaundry ? 1 + pricing.privateLaundry : 1 + ((floor.laundryLevel ?? 1) - 1) * pricing.sharedLaundryPerLevel;
   const height = 1 - climbFloors(building, floor) * pricing.highFloor.penalty;
   const { area } = findArea(property.regionId, property.areaId);
-  return area.baseRent * units * levelFactor(room.size, room.level) * laundry * height;
+  return area.baseRent * units * levelFactor(room.size, room.level) * laundry * height * (1 + amenityBonus(property));
 }
 
 /** Giá niêm yết mặc định: thuê đúng mặt bằng, điện nước theo giá phổ biến. */
@@ -56,6 +59,11 @@ export function listedRatio(place: Place, room: RoomShape, prices: Prices): numb
   const kwh = utilities.electricity.kwhPerPerson * (1 + (room.level - 1) * utilities.electricity.perLevel);
   const fair = { ...usualPrices(place, room), rent: fairRent(place, room) };
   return monthlyCost(prices, 1, kwh) / monthlyCost(fair, 1, kwh);
+}
+
+/** Giá cao hơn mặt bằng thì nơi nhiều nhà trọ khách thấy đắt hơn, nơi ít nhà trọ thì bớt để ý. Giá rẻ thì đâu cũng như nhau. */
+export function feltRatio({ regionId, areaId }: Property, ratio: number): number {
+  return ratio <= 1 ? ratio : 1 + (ratio - 1) * (0.5 + findArea(regionId, areaId).area.competition);
 }
 
 /** Xác suất khách bình thường nhận thuê ở tỉ lệ giá `ratio`. */

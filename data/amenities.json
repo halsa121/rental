@@ -1,0 +1,81 @@
+[
+  {
+    "id": "tap-hoa",
+    "name": "Tạp hoá",
+    "place": "tret",
+    "note": "Khách mua mì gói, nước ngọt, thẻ điện thoại ngay dưới nhà. Gần chợ hay siêu thị thì ít người ngoài ghé.",
+    "audience": "all",
+    "near": {
+      "cho": 0.8,
+      "sieu-thi": 0.6
+    },
+    "levels": [
+      { "name": "Quầy tạp hoá", "cost": 35000000, "upkeep": 1500000, "perPerson": 70000, "passers": 900000, "mood": 2, "rentBonus": 0.005 },
+      { "name": "Tiệm tạp hoá", "cost": 60000000, "upkeep": 3000000, "perPerson": 115000, "passers": 2200000, "mood": 3, "rentBonus": 0.01 },
+      { "name": "Siêu thị mini", "cost": 120000000, "upkeep": 6000000, "perPerson": 170000, "passers": 4600000, "mood": 4, "rentBonus": 0.015 }
+    ]
+  },
+  {
+    "id": "giat-ui",
+    "name": "Giặt ủi",
+    "place": "tret",
+    "note": "Phòng giặt ở khu chung bớt phải chờ. Từ cấp 2 có máy sấy nên mưa cũng không sợ ướt đồ.",
+    "audience": "sharedLaundry",
+    "near": {
+      "truong": 1.2,
+      "kcn": 1.1
+    },
+    "levels": [
+      { "name": "Máy giặt tự động", "cost": 30000000, "upkeep": 1200000, "perPerson": 50000, "passers": 800000, "mood": 3, "rentBonus": 0.003 },
+      { "name": "Tiệm giặt sấy", "cost": 55000000, "upkeep": 2500000, "perPerson": 90000, "passers": 1700000, "mood": 5, "rentBonus": 0.006 },
+      { "name": "Tiệm giặt ủi lấy liền", "cost": 100000000, "upkeep": 4600000, "perPerson": 130000, "passers": 3400000, "mood": 6, "rentBonus": 0.01 }
+    ]
+  },
+  {
+    "id": "quan-an",
+    "name": "Quán ăn",
+    "place": "tret",
+    "note": "Nấu cơm cho cả xóm. Gần trường hay khu công nghiệp thì đông người ngoài tới ăn.",
+    "audience": "all",
+    "near": {
+      "truong": 1.3,
+      "kcn": 1.3,
+      "cho": 0.9
+    },
+    "levels": [
+      { "name": "Quán cơm bình dân", "cost": 45000000, "upkeep": 2600000, "perPerson": 90000, "passers": 1600000, "mood": 2, "rentBonus": 0.005 },
+      { "name": "Quán ăn", "cost": 80000000, "upkeep": 5000000, "perPerson": 145000, "passers": 3500000, "mood": 3, "rentBonus": 0.01 },
+      { "name": "Quán ăn gia đình", "cost": 150000000, "upkeep": 9200000, "perPerson": 210000, "passers": 6600000, "mood": 4, "rentBonus": 0.015 }
+    ]
+  },
+  {
+    "id": "bai-xe",
+    "name": "Bãi xe",
+    "place": "tret",
+    "note": "Có người trông, nhận giữ xe ngoài. Từ cấp 2 có camera nên không lo mất xe.",
+    "audience": "all",
+    "near": {
+      "ben-xe": 1.4,
+      "benh-vien": 1.4,
+      "sieu-thi": 1.2
+    },
+    "levels": [
+      { "name": "Bãi xe có người trông", "cost": 25000000, "upkeep": 1000000, "perPerson": 40000, "passers": 900000, "mood": 1, "rentBonus": 0.003 },
+      { "name": "Bãi xe có camera", "cost": 45000000, "upkeep": 1700000, "perPerson": 60000, "passers": 1900000, "mood": 2, "rentBonus": 0.006 },
+      { "name": "Bãi xe thẻ từ", "cost": 90000000, "upkeep": 2900000, "perPerson": 85000, "passers": 3300000, "mood": 3, "rentBonus": 0.01 }
+    ]
+  },
+  {
+    "id": "san-choi",
+    "name": "Sân chơi",
+    "place": "san",
+    "note": "Không thu tiền, nhưng cả xóm vui hơn và phòng có giá hơn. Nhà có con nhỏ thích nhất.",
+    "audience": "children",
+    "near": {},
+    "levels": [
+      { "name": "Góc chơi trẻ em", "cost": 20000000, "upkeep": 300000, "perPerson": 0, "passers": 0, "mood": 4, "rentBonus": 0.008 },
+      { "name": "Sân chơi", "cost": 40000000, "upkeep": 600000, "perPerson": 0, "passers": 0, "mood": 6, "rentBonus": 0.014 },
+      { "name": "Sân chơi và máy tập", "cost": 80000000, "upkeep": 1000000, "perPerson": 0, "passers": 0, "mood": 8, "rentBonus": 0.02 }
+    ]
+  }
+]

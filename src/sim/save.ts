@@ -99,11 +99,13 @@ const stateSchema: z.ZodType<GameState> = z.strictObject({
       weather: weatherSchema,
       modifiers: z.array(z.strictObject({ eventId: z.string(), roomIds: z.array(int).nullable(), mood: z.number(), demand: z.number().positive(), scene: sceneSchema.nullable(), endWeek: int })),
       eventWeeks: z.record(z.string(), int),
+      amenities: z.record(z.string(), int.positive()),
+      manager: z.strictObject({ kindId: z.string(), sign: z.boolean(), adId: z.string().nullable(), events: z.boolean() }).nullable(),
     }),
   ),
   people: z.record(z.string().regex(/^\d+$/), personSchema),
   ledger: z
-    .array(z.strictObject({ month: money, opening: int, income: z.partialRecord(z.enum(INCOME_LINES), money), expense: z.partialRecord(z.enum(EXPENSE_LINES), money) }))
+    .array(z.strictObject({ month: money, opening: int, income: z.partialRecord(z.enum(INCOME_LINES), money), expense: z.partialRecord(z.enum(EXPENSE_LINES), money), shares: z.record(z.string().regex(/^\d+$/), z.strictObject({ income: money, expense: money, building: money })) }))
     .min(1),
   finance: z.strictObject({
     negativeMonths: money,
@@ -113,7 +115,7 @@ const stateSchema: z.ZodType<GameState> = z.strictObject({
   }),
   pending: z.array(z.strictObject({ eventId: z.string(), propertyId: int, side: z.enum(SIDES).nullable(), roomId: int.nullable(), personId: int.nullable() })),
   habits: z.record(z.string(), money),
-  news: z.array(z.strictObject({ week: int, tone: z.enum(['good', 'bad', 'plain']), text: z.string(), stop: z.enum(['visitors', 'money', 'event']).nullable() })),
+  news: z.array(z.strictObject({ week: int, propertyId: int.nullable(), tone: z.enum(['good', 'bad', 'plain']), text: z.string(), stop: z.enum(['visitors', 'money', 'event']).nullable() })),
 });
 
 /** Trước bản 5, khu trọ chỉ có một toà nên tầng và thang máy nằm thẳng trong khu trọ. */
@@ -143,7 +145,7 @@ const migrations: Record<number, (old: Record<string, unknown>) => Record<string
       applicants: [],
       floors: property.floors.map((floor: Floor) => ({
         ...floor,
-        slots: floor.slots.map((room) => room && { ...room, listed: usualPrices({ property: { ...property, buildings: [] }, building: { side: 'giua', floors: property.floors, hasElevator: property.hasElevator }, floor }, room), contract: null }),
+        slots: floor.slots.map((room) => room && { ...room, listed: usualPrices({ property: { ...property, buildings: [], amenities: {} }, building: { side: 'giua', floors: property.floors, hasElevator: property.hasElevator }, floor }, room), contract: null }),
       })),
     })),
     people: [],
@@ -180,6 +182,19 @@ const migrations: Record<number, (old: Record<string, unknown>) => Record<string
     pending: [],
     habits: {},
   }),
+  // Bản 7 chỉ có một khu trọ, chưa có tiện ích và quản lý.
+  7: (old) => {
+    const [first] = old['properties'] as { id: number }[], sum = (lines: Record<string, number>, skip: string) => Object.entries(lines).reduce((total, [line, amount]) => (line === skip ? total : total + amount), 0);
+    return {
+      ...old,
+      properties: (old['properties'] as object[]).map((property) => ({ ...property, amenities: {}, manager: null })),
+      ledger: (old['ledger'] as { income: Record<string, number>; expense: Record<string, number> }[]).map((month) => {
+        const share = { income: sum(month.income, 'loan'), expense: sum(month.expense, 'loanRepayment'), building: month.expense['building'] ?? 0 };
+        return { ...month, shares: share.income || share.expense ? { [first!.id]: share } : {} };
+      }),
+      news: (old['news'] as object[]).map((news) => ({ ...news, propertyId: null })),
+    };
+  },
   // Bản 4 chỉ có một toà nhà.
   4: (old) => ({
     ...old,

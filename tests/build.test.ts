@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BUILDERS, play } from '../scripts/bot';
-import { economy, floors, floorTypeList, type FloorType } from '../src/data';
+import { floors, floorTypeList, type FloorType } from '../src/data';
 import { withDebugTower } from '../src/debug';
-import { canAddFloor, elevatorCost, elevatorUpkeep, floorCost, laundryCost, roomCost, upgradeCost } from '../src/sim/building';
+import { canAddFloor, elevatorCost, elevatorUpkeep, floorCost, laundryCost, lotCost, roomCost, upgradeCost } from '../src/sim/building';
 import { execute, type Command } from '../src/sim/commands';
 import { offerChance, sizeFrom, unsuited } from '../src/sim/contracts';
 import { findProblems } from '../src/sim/invariants';
@@ -30,17 +30,17 @@ const RICH = 1_000_000_000_000;
 
 describe('giá xây', () => {
   it('phòng to đắt hơn, cấp cao đắt hơn, sàn ít phòng đắt hơn, tầng cao đắt dần', () => {
-    expect(roomCost('nho')).toBe(15_000_000);
-    expect(roomCost('ratNho')).toBeLessThan(roomCost('nho'));
-    expect(upgradeCost('nho', 1)).toBe(7_000_000);
-    const rising = (list: number[]) => list.every((n, i) => i === 0 || n > list[i - 1]!);
-    expect(rising((['nho', 'nhoRong', 'vua', 'toVua', 'lon'] as const).map(roomCost))).toBe(true);
-    for (const cost of [(l: number) => upgradeCost('lon', l), laundryCost]) expect(rising([1, 2, 3, 4, 5, 6, 7, 8, 9].map(cost))).toBe(true);
     const state = start(RICH), property = state.properties[0]!;
-    expect(rising(types.map((type) => floorCost(property.buildings[0]!, type)))).toBe(true);
-    const first = floorCost(property.buildings[0]!, '6');
+    expect(roomCost(property, 'nho')).toBe(15_000_000);
+    expect(roomCost(property, 'ratNho')).toBeLessThan(roomCost(property, 'nho'));
+    expect(upgradeCost(property, 'nho', 1)).toBe(7_000_000);
+    const rising = (list: number[]) => list.every((n, i) => i === 0 || n > list[i - 1]!);
+    expect(rising((['nho', 'nhoRong', 'vua', 'toVua', 'lon'] as const).map((size) => roomCost(property, size)))).toBe(true);
+    for (const cost of [(l: number) => upgradeCost(property, 'lon', l), (l: number) => laundryCost(property, l)]) expect(rising([1, 2, 3, 4, 5, 6, 7, 8, 9].map(cost))).toBe(true);
+    expect(rising(types.map((type) => floorCost(property, property.buildings[0]!, type)))).toBe(true);
+    const first = floorCost(property, property.buildings[0]!, '6');
     run(state, { type: 'buildFloor', propertyId: property.id, side: 'giua', floorType: '6' });
-    const growth = floorCost(property.buildings[0]!, '6') / first;
+    const growth = floorCost(property, property.buildings[0]!, '6') / first;
     expect(growth).toBeGreaterThanOrEqual(1.25);
     expect(growth).toBeLessThanOrEqual(1.35);
   });
@@ -110,7 +110,7 @@ describe('mở toà bên cạnh', () => {
     const state = start(RICH), property = state.properties[0]!, { id } = property;
     refuse(state, { type: 'buildFloor', propertyId: id, side: 'phai', floorType: '6' }, /chưa có toà nhà/);
     run(state, { type: 'buyLot', propertyId: id, side: 'phai' });
-    expect(state.cash).toBe(RICH - economy.building.lot.cost);
+    expect(state.cash).toBe(RICH - lotCost(property));
     refuse(state, { type: 'buyLot', propertyId: id, side: 'phai' }, /đã là của bạn/);
     refuse(state, { type: 'buyLot', propertyId: id, side: 'giua' }, /đã là của bạn/);
     refuse(state, { type: 'buildElevator', propertyId: id, side: 'phai' }, /xây tầng ở trước/);
@@ -130,7 +130,7 @@ describe('mở toà bên cạnh', () => {
 describe('thang máy và khu giặt', () => {
   it('thang máy làm tầng cao có giá hơn, tốn bảo trì mỗi tháng, chỉ lắp một lần', () => {
     const state = withDebugTower(start(RICH)), property = state.properties[0]!, building = property.buildings[0]!, high = building.floors.at(-1)!, low = building.floors[0]!;
-    const rents = () => [high, low].map((floor) => fairRent({ property, building, floor }, floor.slots[0]!)) as [number, number], before = rents(), cost = elevatorCost(building);
+    const rents = () => [high, low].map((floor) => fairRent({ property, building, floor }, floor.slots[0]!)) as [number, number], before = rents(), cost = elevatorCost(property, building);
     run(state, { type: 'buildElevator', propertyId: property.id, side: 'giua' });
     expect(state.cash).toBe(RICH - cost);
     expect(rents()[0]).toBeGreaterThan(before[0]);
@@ -156,9 +156,9 @@ describe('thang máy và khu giặt', () => {
   });
 
   it('khu giặt chung càng cao cấp thì càng ít phải chờ', () => {
-    const floor = structuredClone(withDebugTower(start()).properties[0]!.buildings[0]!.floors[1]!);
+    const property = withDebugTower(start()).properties[0]!, floor = structuredClone(property.buildings[0]!.floors[1]!);
     for (const room of floor.slots) room!.contract = {} as never;
-    expect(floors.sharedLaundry.serves.map((_, i) => laundryQueue({ ...floor, laundryLevel: i + 1 }))).toEqual([4, 4, 3, 3, 2, 1, 0, 0, 0, 0]);
+    expect(floors.sharedLaundry.serves.map((_, i) => laundryQueue(property, { ...floor, laundryLevel: i + 1 }))).toEqual([4, 4, 3, 3, 2, 1, 0, 0, 0, 0]);
   });
 
   it('khách đòi phòng rộng thì phòng nhỏ không vừa', () => {

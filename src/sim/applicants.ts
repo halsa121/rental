@@ -3,7 +3,7 @@ import { ageOf, dateOf, WEEKS_PER_YEAR } from './clock';
 import { roomBlocker, unsuited } from './contracts';
 import { eventDemand } from './events';
 import { createPerson, sendAway } from './people';
-import { acceptance, listedRatio } from './pricing';
+import { acceptance, feltRatio, listedRatio } from './pricing';
 import { chance, pickWeighted, poisson, randomInt } from './rng';
 import { addNews, roomsOf, splitHousehold, takeId, type Applicant, type GameState, type Person, type Property, type RoomSpot } from './state';
 
@@ -19,7 +19,7 @@ export function openRooms(state: GameState, property: Property): RoomSpot[] {
 export function priceInterest(state: GameState, property: Property): number {
   const open = openRooms(state, property);
   if (open.length === 0) return rules.interestWhenFull;
-  const total = open.reduce((sum, spot) => sum + Math.min(1.25, acceptance(listedRatio(spot, spot.room, spot.room.listed)) / acceptance(1)), 0);
+  const total = open.reduce((sum, spot) => sum + Math.min(1.25, acceptance(feltRatio(property, listedRatio(spot, spot.room, spot.room.listed))) / acceptance(1)), 0);
   return total / open.length;
 }
 
@@ -51,14 +51,15 @@ function segmentWeights(property: Property, channelId: string): [Segment, number
 /** Khách thôi không hỏi phòng nữa. */
 export function dismiss(state: GameState, property: Property, applicant: Applicant): void {
   property.applicants = property.applicants.filter((a) => a !== applicant);
-  if (sendAway(state, applicant.people)) addNews(state, 'plain', `${applicant.people[0]!.name} không thuê được phòng nên đã dọn đi nơi khác.`);
+  if (sendAway(state, applicant.people)) addNews(state, property, 'plain', `${applicant.people[0]!.name} không thuê được phòng nên đã dọn đi nơi khác.`);
 }
 
 /** Khách cũ rời đi, tin hết hạn, khách mới tới. */
 export function updateApplicants(state: GameState, property: Property): void {
   for (const applicant of property.applicants.filter(({ leaveWeek }) => leaveWeek <= state.week)) dismiss(state, property, applicant);
 
-  const interest = priceInterest(state, property);
+  /** Đã giao quản lý duyệt khách thì không gọi chủ trọ. */
+  const trusted = property.manager?.sign ?? false, interest = priceInterest(state, property);
   const pull = monthDemand(property, state.week) * (0.5 + property.reputation / 100) * interest * eventDemand(property);
   const running = [...ads.filter((ad) => ad.weeks === 0).map((ad) => ({ channelId: ad.id, endWeek: Infinity, visits: 0 })), ...property.ads];
   let arrived = 0, suited = false;
@@ -86,11 +87,11 @@ export function updateApplicants(state: GameState, property: Property): void {
   if (over.length > 0) {
     // Không còn tin, không còn khách mà phòng vẫn trống: để người chơi quyết định tiếp
     const idle = property.ads.length === 0 && property.applicants.length === 0 && roomsOf(property).some(({ room }) => !room.contract);
-    addNews(state, 'plain', `Hết hạn quảng cáo: ${over.map((ad) => findAd(ad.channelId).name.toLowerCase()).join(', ')}.`, idle ? 'visitors' : null);
+    addNews(state, property, 'plain', `Hết hạn quảng cáo: ${over.map((ad) => findAd(ad.channelId).name.toLowerCase()).join(', ')}.`, idle && !trusted ? 'visitors' : null);
   }
   if (arrived > 0) {
     const text = arrived === 1 ? 'Có một khách tới hỏi phòng.' : `Có ${arrived} khách tới hỏi phòng.`;
-    addNews(state, 'plain', text, suited ? 'visitors' : null);
+    addNews(state, property, 'plain', text, suited && !trusted ? 'visitors' : null);
   }
 }
 
@@ -131,8 +132,8 @@ const hasChild = (kind: HouseholdKind): boolean => kind === 'singleParent' || ki
 
 function createHousehold(state: GameState, property: Property, segment: Segment, kind: HouseholdKind): Person[] {
   const used = new Set([...Object.values(state.people).filter((p) => p.status === 'dangO'), ...property.applicants.flatMap((a) => a.people)].map((p) => p.look));
-  const add = (want: Parameters<typeof createPerson>[3]): Person => { const person = createPerson(state, STREAM, used, want); used.add(person.look); return person; };
-  const [minAge, maxAge] = segment.age;
+  const add = (want: Parameters<typeof createPerson>[3]): Person => { const person = createPerson(state, STREAM, used, want); person.income = Math.round((person.income * wage) / 100_000) * 100_000; used.add(person.look); return person; };
+  const { area: { wage } } = findArea(property.regionId, property.areaId), [minAge, maxAge] = segment.age;
   // Ít nhất 22 tuổi mới có con đi cùng
   const first = add({ age: randomInt(state.rng, STREAM, hasChild(kind) ? Math.max(22, minAge) : minAge, maxAge), segment });
   const people = [first];

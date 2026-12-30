@@ -283,17 +283,17 @@ describe('hợp đồng', () => {
 });
 
 describe('phá sản', () => {
-  const broke = (cash: number) => { const state = start(); book(state, 'ads', state.cash - cash); return state; };
+  const broke = (cash: number) => { const state = start(); book(state, state.properties[0]!, 'ads', state.cash - cash); return state; };
 
   it('âm tiền 3 lần chốt tháng liên tiếp thì thua, có lãi lại thì đếm từ đầu', () => {
     const state = broke(-1_000_000);
     closeMonth(state);
     closeMonth(state);
     expect(state.finance).toMatchObject({ negativeMonths: 2, status: 'playing' });
-    book(state, 'rent', 2_000_000);
+    book(state, state.properties[0]!, 'rent', 2_000_000);
     closeMonth(state);
     expect(state.finance.negativeMonths).toBe(0);
-    book(state, 'ads', 5_000_000);
+    book(state, state.properties[0]!, 'ads', 5_000_000);
     for (let i = 0; i < 3; i++) closeMonth(state);
     expect(state.finance.status).toBe('bankrupt');
     const frozen = structuredClone(state);

@@ -2,7 +2,7 @@ import { economy, findArea, floors, hasSharedLaundry, type FloorType, type Gende
 import { usualPrices } from './pricing';
 import { createRng, type RngState } from './rng';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 /** Giá một phòng: thuê mỗi tháng, điện mỗi kWh, nước mỗi m³, dịch vụ mỗi người mỗi tháng. */
 export interface Prices {
@@ -105,6 +105,21 @@ export interface Property {
   modifiers: Modifier[];
   /** Lần gần nhất mỗi sự kiện xảy ra. */
   eventWeeks: Record<string, number>;
+  /** Cấp của các tiện ích đã xây, theo mã trong amenities.json. */
+  amenities: Record<string, number>;
+  /** null là tự trông. */
+  manager: Manager | null;
+}
+
+/** Người quản lý và những việc đã giao. */
+export interface Manager {
+  kindId: string;
+  /** Duyệt khách, ký theo giá niêm yết. */
+  sign: boolean;
+  /** Còn phòng trống mà hết tin thì đăng kênh này. null là không đăng. */
+  adId: string | null;
+  /** Tự xử lý sự kiện. */
+  events: boolean;
 }
 
 /** Dư âm của một sự kiện, có tác dụng tới trước `endWeek`. */
@@ -188,8 +203,8 @@ export interface Applicant {
   offersLeft: number;
 }
 
-export const INCOME_LINES = ['rent', 'electricity', 'water', 'service', 'debtCollected', 'depositKept', 'eventIncome', 'loan'] as const;
-export const EXPENSE_LINES = ['landRent', 'electricityCost', 'waterCost', 'serviceCost', 'maintenance', 'elevator', 'building', 'ads', 'events', 'compensation', 'loanRepayment'] as const;
+export const INCOME_LINES = ['rent', 'electricity', 'water', 'service', 'debtCollected', 'depositKept', 'eventIncome', 'amenityIncome', 'loan'] as const;
+export const EXPENSE_LINES = ['landRent', 'electricityCost', 'waterCost', 'serviceCost', 'maintenance', 'elevator', 'building', 'ads', 'events', 'amenities', 'managers', 'compensation', 'loanRepayment'] as const;
 export type IncomeLine = (typeof INCOME_LINES)[number];
 export type ExpenseLine = (typeof EXPENSE_LINES)[number];
 
@@ -200,10 +215,21 @@ export interface LedgerMonth {
   opening: number;
   income: Partial<Record<IncomeLine, number>>;
   expense: Partial<Record<ExpenseLine, number>>;
+  /** Phần của từng khu trọ, theo mã. Cộng lại bằng cả sổ, trừ khoản vay gia đình. */
+  shares: Record<number, LedgerShare>;
+}
+
+/** `building` là phần xây dựng nằm trong `expense`. */
+export interface LedgerShare {
+  income: number;
+  expense: number;
+  building: number;
 }
 
 export interface News {
   week: number;
+  /** Chuyện của khu trọ nào, null là chuyện chung. */
+  propertyId: number | null;
   tone: 'good' | 'bad' | 'plain';
   text: string;
   /** Tin cần dừng game để người chơi xử lý. */
@@ -258,17 +284,23 @@ export function newGame(options: NewGameOptions): GameState {
     nextId: 1,
     properties: [],
     people: {},
-    ledger: [{ month: 0, opening: economy.startCash, income: {}, expense: {} }],
+    ledger: [{ month: 0, opening: economy.startCash, income: {}, expense: {}, shares: {} }],
     finance: newFinance(),
     pending: [],
     habits: {},
     news: [],
   };
+  addProperty(state, options);
+  return state;
+}
+
+/** Khu trọ mới có sẵn một toà với tầng ở đầu tiên. */
+export function addProperty(state: GameState, { regionId, areaId, name = 'Khu trọ của tôi' }: Omit<NewGameOptions, 'seed'>): Property {
   const property: Property = {
     id: takeId(state),
-    regionId: options.regionId,
-    areaId: options.areaId,
-    name: options.name ?? 'Khu trọ của tôi',
+    regionId,
+    areaId,
+    name,
     buildings: [],
     reputation: economy.reputation.start,
     ads: [],
@@ -276,12 +308,14 @@ export function newGame(options: NewGameOptions): GameState {
     weather: 'dep',
     modifiers: [],
     eventWeeks: {},
+    amenities: {},
+    manager: null,
   };
   const building: Building = { side: 'giua', floors: [], hasElevator: false };
   property.buildings.push(building);
   building.floors.push(createFloor(state, { property, building }, 2, floors.start.floorType, floors.start.rooms));
   state.properties.push(property);
-  return state;
+  return property;
 }
 
 export const newFinance = (): Finance => ({ negativeMonths: 0, loan: null, loanUsed: false, status: 'playing' });
@@ -346,9 +380,9 @@ export function splitHousehold(people: readonly Person[]): { adults: Person[]; c
   return { adults: people.filter((p) => !isChild(p)), children: people.filter(isChild) };
 }
 
-const MAX_NEWS = 40;
-export function addNews(state: GameState, tone: News['tone'], text: string, stop: News['stop'] = null): void {
-  state.news.push({ week: state.week, tone, text, stop });
+const MAX_NEWS = 60;
+export function addNews(state: GameState, property: Property | null, tone: News['tone'], text: string, stop: News['stop'] = null): void {
+  state.news.push({ week: state.week, propertyId: property?.id ?? null, tone, text, stop });
   if (state.news.length > MAX_NEWS) state.news.splice(0, state.news.length - MAX_NEWS);
 }
 

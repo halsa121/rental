@@ -6,6 +6,7 @@ import { billRoom, checkExpiry, checkUnhappy, liveOneWeek, roomUpkeep } from './
 import { expireModifiers, rollEvents } from './events';
 import { forgetStrangers, liveLives } from './lifecycle';
 import { book, closeMonth } from './ledger';
+import { manage, payStaff } from './manager';
 import { changeWeather } from './weather';
 import { averageMood } from './satisfaction';
 import { roomsOf, tenantsOf, type GameState, type Property } from './state';
@@ -34,16 +35,17 @@ export function tick(state: GameState): void {
     for (const property of state.properties) {
       for (const spot of roomsOf(property)) {
         if (spot.room.contract) billRoom(state, spot, spot.room.contract);
-        else book(state, 'maintenance', roomUpkeep(state, spot.room));
+        else book(state, property, 'maintenance', roomUpkeep(state, spot.room));
       }
-      book(state, 'elevator', property.buildings.reduce((sum, building) => sum + elevatorUpkeep(building), 0));
-      book(state, 'landRent', findArea(property.regionId, property.areaId).area.landRent * property.buildings.length);
+      book(state, property, 'elevator', property.buildings.reduce((sum, building) => sum + elevatorUpkeep(building), 0));
+      book(state, property, 'landRent', findArea(property.regionId, property.areaId).area.landRent * property.buildings.length);
+      payStaff(state, property);
     }
     closeMonth(state);
     forgetStrangers(state);
   }
   state.week += 1;
-  // 3. Tuần mới: thời tiết, chuyện đời của khách thuê, hết hạn hợp đồng, khách tới hỏi phòng, sự kiện
+  // 3. Tuần mới: thời tiết, chuyện đời của khách thuê, hết hạn hợp đồng, khách tới hỏi phòng, quản lý làm việc, sự kiện
   for (const property of state.properties) {
     changeWeather(state, property);
     expireModifiers(state, property);
@@ -53,6 +55,7 @@ export function tick(state: GameState): void {
     for (const spot of roomsOf(property)) if (spot.room.contract) checkExpiry(state, spot, spot.room.contract);
     if (isBankrupt(state)) continue;
     updateApplicants(state, property);
+    manage(state, property);
     rollEvents(state, property);
   }
 }

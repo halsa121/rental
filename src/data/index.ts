@@ -1,16 +1,18 @@
 import { z } from 'zod';
 import adsJson from '../../data/ads.json';
+import amenitiesJson from '../../data/amenities.json';
 import economyJson from '../../data/economy.json';
 import eventsJson from '../../data/events.json';
 import floorsJson from '../../data/floors.json';
 import jobsJson from '../../data/jobs.json';
 import lifeJson from '../../data/life.json';
 import looksJson from '../../data/looks.json';
+import managersJson from '../../data/managers.json';
 import namesJson from '../../data/names.json';
+import provincesJson from '../../data/provinces.json';
 import seasonsJson from '../../data/seasons.json';
 import timeJson from '../../data/time.json';
 import traitsJson from '../../data/traits.json';
-import tpHcmJson from '../../data/regions/tp-hcm.json';
 
 const positiveInt = z.number().int().positive();
 
@@ -64,8 +66,8 @@ const economySchema = z.strictObject({
     floor: z.strictObject({ base: positiveInt, growth: z.number().min(1), rooms: positiveInt.min(2) }),
     /** Tính theo số tầng ở. Xây thêm tầng sau này phải trả thêm `perFloor`. */
     elevator: z.strictObject({ base: positiveInt, perFloor: money, upkeep: money, upkeepPerFloor: money }),
-    /** Sang lô đất bên cạnh, san nền và xây tầng trệt. Tiền thuê đất hằng tháng tính thêm như lô đầu. */
-    lot: z.strictObject({ cost: positiveInt }),
+    /** Mở khu trọ ở khu vực khác: tiền giấy tờ, và mỗi khu sau đắt hơn khu trước mấy lần. */
+    newProperty: z.strictObject({ paperwork: money, growth: z.number().min(1) }),
   }),
   maintenance: z.strictObject({ perRoom: money, perUnit: money, rentShare: share }),
   /** Xác suất nhận thuê = 1 / (1 + e^(steepness × (r − middle))). Các khoản còn lại cộng vào r. */
@@ -103,6 +105,8 @@ const economySchema = z.strictObject({
     climbPerFloor: z.number(),
     /** Đồ phơi ở khu giặt chung chưa có mái bị mưa làm ướt. */
     wetLaundry: z.number(),
+    /** Khu giặt chung và các tiện ích cộng lại chỉ làm vui thêm tới mức này. */
+    amenityMax: z.number(),
     /** Tổng các chuyện vui buồn do sự kiện chỉ được nằm trong khoảng này. */
     eventRange: range,
     /** Có bố mẹ, con cái, người yêu ở phòng khác trong khu trọ. */
@@ -287,6 +291,8 @@ const eventSchema = z.strictObject({
   }).optional(),
   /** Xảy ra ở một toà nhà. */
   building: z.strictObject({ elevator: z.boolean().optional() }).optional(),
+  /** Không xảy ra khi khu trọ có tiện ích này từ cấp này. */
+  unless: z.strictObject({ amenity: z.string(), level: positiveInt }).optional(),
   /** Ghi vào tiểu sử người gặp chuyện. */
   memory: z.string().optional(),
   choices: z.array(choiceSchema).min(2).max(3),
@@ -360,9 +366,55 @@ const floorsSchema = z
     }
   });
 
-const regionSchema = z.strictObject({
+/** Những nơi đáng kể gần khu trọ. */
+export const nearbySchema = z.enum(['truong', 'cho', 'sieu-thi', 'benh-vien', 'ben-xe', 'kcn']);
+export type NearbyId = z.infer<typeof nearbySchema>;
+
+/** 34 đơn vị cấp tỉnh. `at` là hàng và cột trên bản đồ ô vuông ở màn chọn khu vực. */
+const provinceSchema = z.strictObject({ id: z.string(), name: z.string(), city: z.boolean(), area: climateSchema, at: z.tuple([positiveInt, positiveInt]) });
+export type Province = z.infer<typeof provinceSchema>;
+
+/** Tiện ích xây trong khu trọ. `place`: `tret` là tầng trệt toà A, `san` là ngoài sân. */
+const amenitySchema = z.strictObject({
   id: z.string(),
   name: z.string(),
+  place: z.enum(['tret', 'san']),
+  note: z.string(),
+  /** Ai vui nhờ tiện ích này: mọi phòng, phòng có trẻ em, hay phòng giặt ở khu chung. */
+  audience: z.enum(['all', 'children', 'sharedLaundry']),
+  /** Gần nơi nào thì khách ngoài đông lên hay vắng đi mấy lần. */
+  near: z.partialRecord(nearbySchema, z.number().positive()),
+  levels: z.array(z.strictObject({
+    name: z.string(), cost: positiveInt,
+    /** Tiền hàng, tiền công mỗi tháng. */
+    upkeep: money,
+    /** Thu mỗi tháng từ mỗi người ở trọ, và từ khách ngoài. */
+    perPerson: money, passers: money,
+    mood: z.number().nonnegative(),
+    /** Cộng vào giá thuê hợp lý của mọi phòng. */
+    rentBonus: share,
+  })).min(1),
+});
+export type Amenity = z.infer<typeof amenitySchema>;
+
+/** Người quản lý thuê về trông một khu trọ. */
+const managerSchema = z.strictObject({
+  id: z.string(), name: z.string(), note: z.string(), look: z.string(),
+  wage: money,
+  /** Phần tiền phòng thu được phải chia. */
+  revenueShare: share,
+  /** Mỗi tuần mời được mấy nhóm khách. */
+  perWeek: positiveInt,
+  /** Trừ vào tỉ lệ giá khi khách cân nhắc. */
+  charm: share,
+  /** Có biết xử lý sự kiện không. */
+  events: z.boolean(),
+});
+export type ManagerKind = z.infer<typeof managerSchema>;
+
+/** Một tỉnh/thành đã mở. Tên lấy ở provinces.json. */
+const regionSchema = z.strictObject({
+  id: z.string(),
   climate: climateSchema,
   /** Hệ số dùng điện theo tháng, mùa nóng cao hơn. */
   electricityByMonth: byMonth,
@@ -371,11 +423,21 @@ const regionSchema = z.strictObject({
       z.strictObject({
         id: z.string(),
         name: z.string(),
+        note: z.string(),
         maxLivingFloors: positiveInt,
         /** Giá thuê phổ biến của Phòng Nhỏ cấp 1. */
         baseRent: positiveInt,
         /** Tiền thuê đất chủ trọ trả mỗi tháng cho mỗi lô, dù có khách hay không. */
         landRent: money,
+        /** Giá một lô đất. */
+        landCost: positiveInt,
+        /** Nhân vào mọi khoản xây dựng, nâng cấp. */
+        buildCost: z.number().positive(),
+        /** 0,5 là bình thường. Càng cao thì khách càng dễ bỏ đi khi giá hơn mặt bằng. */
+        competition: share,
+        /** Nhân vào thu nhập của khách trong vùng. */
+        wage: z.number().positive(),
+        nearby: z.array(nearbySchema),
         demand: z.number().positive(),
         demandByMonth: byMonth,
         /** `capacity`: càng gần số hộ này thì nhóm đó càng khó kiếm thêm. */
@@ -384,7 +446,7 @@ const regionSchema = z.strictObject({
     )
     .min(1),
 });
-export type Region = z.infer<typeof regionSchema>;
+export type Region = z.infer<typeof regionSchema> & { name: string };
 export type Area = Region['areas'][number];
 
 export const economy = economySchema.parse(economyJson);
@@ -398,7 +460,15 @@ export const life = lifeSchema.parse(lifeJson);
 export const seasons = seasonsSchema.parse(seasonsJson);
 export const events = z.array(eventSchema).min(1).parse(eventsJson);
 export const looks = z.array(lookSchema).min(1).parse(looksJson);
-export const regions: Region[] = [regionSchema.parse(tpHcmJson)];
+export const provinces = z.array(provinceSchema).length(34).parse(provincesJson);
+export const amenities = z.array(amenitySchema).min(1).parse(amenitiesJson);
+export const managers = z.array(managerSchema).min(1).parse(managersJson);
+/** Thêm một file vào data/regions là mở thêm một tỉnh, thêm một mục vào `areas` là mở thêm một khu vực. */
+export const regions: Region[] = Object.values(import.meta.glob<unknown>('../../data/regions/*.json', { eager: true, import: 'default' })).map((json) => {
+  const region = regionSchema.parse(json), province = provinces.find(({ id }) => id === region.id);
+  if (!province) throw new Error(`Không có tỉnh ${region.id}`);
+  return { ...region, name: province.name };
+});
 
 /** Các kiểu sàn từ rẻ tới đắt. Không dùng thứ tự khoá: khoá dạng số luôn bị đẩy lên trước. */
 export const floorTypeList = (Object.keys(floors.floorTypes) as FloorType[]).sort((a, b) => floors.floorTypes[a].buildFactor - floors.floorTypes[b].buildFactor);
@@ -436,10 +506,16 @@ export const findTrait = byId(traits, 'tính cách');
 export const findJob = byId<{ id: string; name: string }>([...segments.flatMap((segment) => segment.jobs), life.retire.job], 'nghề');
 export const findLook = byId(looks, 'bộ hình');
 export const findEvent = byId(events, 'sự kiện');
+export const findAmenity = byId(amenities, 'tiện ích');
+export const findManager = byId(managers, 'kiểu quản lý');
 
 [life.newlywedSegment, ...life.study.graduateSegments, ...life.study.workSegments].forEach(findSegment);
 findJob(life.study.jobId);
 // Tuổi nào cũng phải có hình
 for (const gender of genderSchema.options) for (let age = 0; age <= 120; age++) if (!looks.some((look) => look.gender === gender && age >= look.ages[0] && age <= look.ages[1])) throw new Error(`Thiếu hình ${gender} ${age} tuổi`);
+for (const { look } of managers) findLook(look);
+for (const { unless } of events) if (unless && unless.level > findAmenity(unless.amenity).levels.length) throw new Error(`Tiện ích ${unless.amenity} không có cấp ${unless.level}`);
+for (const { areas } of regions) byId(areas, 'khu vực');
+if (new Set(provinces.map(({ at }) => at.join())).size !== provinces.length) throw new Error('Hai tỉnh nằm chung một ô trên bản đồ');
 // Mã nhóm khách nằm ở nhiều file nên phải khớp nhau.
 for (const ids of [...ads.map((ad) => ad.segments), ...regions.flatMap((r) => r.areas.map((a) => a.segments))]) Object.keys(ids).forEach(findSegment);

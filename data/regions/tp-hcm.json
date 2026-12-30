@@ -1,23 +1,72 @@
 {
   "id": "tp-hcm",
-  "name": "TP. Hồ Chí Minh",
   "climate": "nam",
   "electricityByMonth": [0.95, 1, 1.25, 1.4, 1.35, 1.1, 1, 1, 1, 0.95, 0.95, 0.9],
   "areas": [
     {
       "id": "lang-dai-hoc-thu-duc",
       "name": "Làng đại học Thủ Đức",
+      "note": "Sinh viên chiếm một nửa, đông nhất mùa nhập học tháng 8 và 9. Hợp để bắt đầu.",
       "maxLivingFloors": 8,
       "baseRent": 1800000,
       "landRent": 2000000,
+      "landCost": 250000000,
+      "buildCost": 1,
       "demand": 1,
+      "competition": 0.5,
+      "wage": 1,
       "demandByMonth": [0.8, 1.1, 1.2, 1, 0.9, 0.8, 1, 1.5, 1.7, 1.3, 1, 0.7],
+      "nearby": ["truong", "cho", "ben-xe"],
       "segments": {
         "sinh-vien": { "weight": 0.5, "capacity": 22 },
         "cong-nhan": { "weight": 0.18, "capacity": 14 },
         "van-phong": { "weight": 0.12, "capacity": 14 },
         "gia-dinh": { "weight": 0.08, "capacity": 14 },
         "tu-do": { "weight": 0.12, "capacity": 10 }
+      }
+    },
+    {
+      "id": "kcn-song-than",
+      "name": "Khu công nghiệp Sóng Thần",
+      "note": "Công nhân đông, nhiều cặp vợ chồng trẻ. Giá thuê thấp nhưng phòng ít khi trống, đất và nhân công rẻ.",
+      "maxLivingFloors": 8,
+      "baseRent": 1500000,
+      "landRent": 1400000,
+      "landCost": 180000000,
+      "buildCost": 0.93,
+      "demand": 1.1,
+      "competition": 0.45,
+      "wage": 1,
+      "demandByMonth": [0.7, 1.6, 1.5, 1.1, 1, 1, 1, 1, 1, 1, 0.9, 0.7],
+      "nearby": ["kcn", "cho", "ben-xe"],
+      "segments": {
+        "sinh-vien": { "weight": 0.04, "capacity": 8 },
+        "cong-nhan": { "weight": 0.6, "capacity": 32 },
+        "van-phong": { "weight": 0.07, "capacity": 8 },
+        "gia-dinh": { "weight": 0.19, "capacity": 20 },
+        "tu-do": { "weight": 0.1, "capacity": 10 }
+      }
+    },
+    {
+      "id": "binh-thanh",
+      "name": "Bình Thạnh",
+      "note": "Sát trung tâm, văn phòng và gia đình trẻ trả giá cao. Vốn nặng và phải giữ giá sát mặt bằng.",
+      "maxLivingFloors": 8,
+      "baseRent": 2500000,
+      "landRent": 3400000,
+      "landCost": 400000000,
+      "buildCost": 1.15,
+      "demand": 1.1,
+      "competition": 0.8,
+      "wage": 1.18,
+      "demandByMonth": [0.8, 1.3, 1.3, 1.1, 1, 1, 1.1, 1.1, 1.1, 1, 0.9, 0.7],
+      "nearby": ["truong", "cho", "sieu-thi", "benh-vien"],
+      "segments": {
+        "sinh-vien": { "weight": 0.2, "capacity": 14 },
+        "cong-nhan": { "weight": 0.06, "capacity": 8 },
+        "van-phong": { "weight": 0.42, "capacity": 24 },
+        "gia-dinh": { "weight": 0.2, "capacity": 20 },
+        "tu-do": { "weight": 0.12, "capacity": 12 }
       }
     }
   ]

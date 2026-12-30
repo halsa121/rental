@@ -99,10 +99,10 @@ const at = (homes: Homes, person: Person): string => { const home = homes.get(pe
 const isKin = (a: Person, b: Person): boolean => relativesOf(a).includes(b.id) || a.parentIds.some((id) => b.parentIds.includes(id));
 
 function fallInLove(state: GameState, person: Person, homes: Homes): void {
-  const { age: [low, high], maxGap, neighbour } = life.love, age = ageOf(person.birthWeek, state.week);
+  const { age: [low, high], maxGap, neighbour } = life.love, age = ageOf(person.birthWeek, state.week), { property } = homes.get(person.id)!;
   const near = residents(state).filter((other) => {
     const years = ageOf(other.birthWeek, state.week);
-    return other.gender !== person.gender && !other.partner && years >= low && years <= high && Math.abs(years - age) <= maxGap && homes.get(other.id) !== homes.get(person.id) && !isKin(person, other);
+    return other.gender !== person.gender && !other.partner && years >= low && years <= high && Math.abs(years - age) <= maxGap && homes.get(other.id)?.property === property && homes.get(other.id) !== homes.get(person.id) && !isKin(person, other);
   });
   let other: Person;
   if (near.length && chance(state.rng, STREAM, neighbour)) other = pick(state.rng, STREAM, near);
@@ -117,7 +117,7 @@ function fallInLove(state: GameState, person: Person, homes: Homes): void {
     remember(state, a, `Bắt đầu yêu ${b.name}.`);
   }
   cheer([person, other], life.mood.love);
-  addNews(state, 'good', `${person.name}${at(homes, person)} và ${other.name}${at(homes, other)} đang hẹn hò.`);
+  addNews(state, property, 'good', `${person.name}${at(homes, person)} và ${other.name}${at(homes, other)} đang hẹn hò.`);
 }
 
 function ready(state: GameState, a: Person, b: Person): boolean {
@@ -125,14 +125,14 @@ function ready(state: GameState, a: Person, b: Person): boolean {
 }
 
 function marry(state: GameState, a: Person, b: Person, homes: Homes): void {
-  const homeA = homes.get(a.id), homeB = homes.get(b.id);
+  const homeA = homes.get(a.id), homeB = homes.get(b.id), { property } = (homeA ?? homeB)!;
   const couple = `${a.name}${at(homes, a)} và ${b.name}${at(homes, b)} đã cưới`;
   for (const [x, y] of [[a, b], [b, a]] as const) {
     x.partner = { id: y.id, married: true, since: state.week };
     remember(state, x, `Kết hôn với ${y.name}.`);
   }
   cheer([a, b], life.mood.marry);
-  if (homeA === homeB) return addNews(state, 'good', `${couple}.`);
+  if (homeA === homeB) return addNews(state, property, 'good', `${couple}.`);
 
   // Con riêng đang ở cùng thì đi theo
   const family = [a, b].flatMap((parent) => [parent, ...household(state, homes.get(parent.id)).filter((p) => p.parentIds.includes(parent.id))]);
@@ -143,9 +143,8 @@ function marry(state: GameState, a: Person, b: Person, homes: Homes): void {
     const joining = family.filter((p) => homes.get(p.id) !== host);
     leaveRooms(state, joining, homes);
     for (const p of joining) { settleIn(state, p, host.number); host.room.contract!.tenantIds.push(p.id); }
-    return addNews(state, 'good', `${couple}, về ở chung phòng ${host.number}.`);
+    return addNews(state, property, 'good', `${couple}, về ở chung phòng ${host.number}.`);
   }
-  const { property } = (homeA ?? homeB)!;
   leaveRooms(state, family, homes);
   askForRoom(state, property, family, life.newlywedSegment, couple);
 }
@@ -168,7 +167,7 @@ function askForRoom(state: GameState, property: Property, people: Person[], segm
   if (!roomsOf(property).some(({ room }) => !roomBlocker(room, applicant))) {
     for (const person of people) state.people[person.id] = person;
     depart(state, people);
-    return addNews(state, 'plain', `${what}, dọn đi vì khu trọ không còn phòng trống nào hợp.`);
+    return addNews(state, property, 'plain', `${what}, dọn đi vì khu trọ không còn phòng trống nào hợp.`);
   }
   for (const person of people) {
     delete state.people[person.id];
@@ -176,7 +175,7 @@ function askForRoom(state: GameState, property: Property, people: Person[], segm
     person.leftWeek = null;
   }
   property.applicants.unshift(applicant);
-  addNews(state, 'good', `${what}, muốn thuê một phòng trong khu trọ.`, 'visitors');
+  addNews(state, property, 'good', `${what}, muốn thuê một phòng trong khu trọ.`, property.manager?.sign ? null : 'visitors');
 }
 
 // ---- Con cái --------------------------------------------------------------
@@ -184,7 +183,7 @@ function askForRoom(state: GameState, property: Property, people: Person[], segm
 function haveChild(state: GameState, mother: Person, father: Person, homes: Homes, luck: (odds: number) => boolean): void {
   const { motherAge: [low, high], gapWeeks } = life.birth, age = ageOf(mother.birthWeek, state.week);
   if (age < low || age > high || !luck(ODDS.birth)) return;
-  const home = homes.get(mother.id)!, { room, number } = home, contract = room.contract!;
+  const home = homes.get(mother.id)!, { property, room, number } = home, contract = room.contract!;
   const { children } = splitHousehold(household(state, home));
   const recent = mother.childIds.some((id) => state.week - (state.people[id]?.birthWeek ?? -Infinity) < gapWeeks);
   if (homes.get(father.id) !== home || recent || children.length >= floors.roomSizes[room.size].maxChildren) return;
@@ -202,17 +201,17 @@ function haveChild(state: GameState, mother: Person, father: Person, homes: Home
   }
   contract.tenantIds.push(child.id);
   cheer(parents, life.mood.birth);
-  addNews(state, 'good', `Phòng ${number} có em bé mới sinh: ${child.name}.`);
+  addNews(state, property, 'good', `Phòng ${number} có em bé mới sinh: ${child.name}.`);
 }
 
 function leaveHome(state: GameState, person: Person, home: RoomSpot): void {
-  const what = `${person.name}, con nhà phòng ${home.number}, đã lớn`;
+  const { property } = home, what = `${person.name}, con nhà phòng ${home.number}, đã lớn`;
   leaveRooms(state, [person], new Map([[person.id, home]]));
   remember(state, person, 'Ra ở riêng.');
   const segment = segments.find(({ jobs }) => jobs.some(({ id }) => id === person.jobId)) ?? segments[0]!;
-  if (chance(state.rng, STREAM, life.leaveHome.rentNearby)) return askForRoom(state, home.property, [person], segment.id, what);
+  if (chance(state.rng, STREAM, life.leaveHome.rentNearby)) return askForRoom(state, property, [person], segment.id, what);
   depart(state, [person]);
-  addNews(state, 'plain', `${what}, dọn ra ở riêng.`);
+  addNews(state, property, 'plain', `${what}, dọn ra ở riêng.`);
 }
 
 // ---- Rời phòng và qua đời -------------------------------------------------
@@ -238,14 +237,14 @@ function keepOrClose(state: GameState, home: RoomSpot, contract: Contract): void
 }
 
 function passAway(state: GameState, person: Person, home: RoomSpot): void {
-  const age = ageOf(person.birthWeek, state.week), family = new Set(relativesOf(person));
+  const { property } = home, age = ageOf(person.birthWeek, state.week), family = new Set(relativesOf(person));
   if (person.partner && !person.partner.married) breakUp(state, person, 'Chia xa');
   else if (person.partner) { const widowed = state.people[person.partner.id]; if (widowed && widowed.status !== 'daMat') remember(state, widowed, `${person.gender === 'nam' ? 'Chồng' : 'Vợ'} là ${person.name} qua đời.`); }
   person.status = 'daMat';
   person.leftWeek = state.week;
   remember(state, person, `Qua đời, thọ ${age} tuổi.`);
   cheer(residents(state).filter((p) => family.has(p.id)), life.mood.grief);
-  addNews(state, 'bad', `${person.name} ở phòng ${home.number} qua đời, thọ ${age} tuổi.`);
+  addNews(state, property, 'bad', `${person.name} ở phòng ${home.number} qua đời, thọ ${age} tuổi.`);
   leaveRooms(state, [person], new Map([[person.id, home]]));
 }
 

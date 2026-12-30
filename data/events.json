@@ -168,7 +168,7 @@
     ]
   },
   {
-    "id": "mat-xe", "group": "an-ninh", "title": "Mất xe", "text": "Sáng ra, chỗ để xe của {ten} phòng {phong} trống trơn.", "weeklyChance": 0.008, "cooldownWeeks": 30, "room": {},
+    "id": "mat-xe", "group": "an-ninh", "title": "Mất xe", "text": "Sáng ra, chỗ để xe của {ten} phòng {phong} trống trơn.", "weeklyChance": 0.008, "cooldownWeeks": 30, "room": {}, "unless": {"amenity": "bai-xe", "level": 2},
     "choices": [
       {"label": "Đền một phần tiền xe", "result": "{ten} nguôi ngoai phần nào.", "effects": [{"type": "cash", "value": -0.8, "per": "rent"}, {"type": "joy", "scope": "room", "value": 2}]},
       {"label": "Lắp camera và khoá cổng", "result": "Camera quay cả ngày lẫn đêm.", "effects": [{"type": "cash", "value": -900000, "per": "building"}, {"type": "joy", "scope": "room", "value": -6}, {"type": "mood", "scope": "all", "value": 4, "weeks": 12}, {"type": "reputation", "value": 1}]},

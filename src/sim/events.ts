@@ -1,4 +1,4 @@
-import { economy, findEvent, events, floors, life, maxAdults, segments, type Effect, type EventChoice, type GameEvent, type SimpleEffect } from '../data';
+import { economy, findEvent, findManager, events, floors, life, maxAdults, segments, type Effect, type EventChoice, type GameEvent, type SimpleEffect } from '../data';
 import { ageOf, dateOf } from './clock';
 import { settleAndLeave } from './contracts';
 import { book } from './ledger';
@@ -51,6 +51,7 @@ export function targetsOf(state: GameState, property: Property, event: GameEvent
   const rooms = occupied(property), { weekOfYear, month } = dateOf(state.week);
   const people = rooms.reduce((sum, { contract }) => sum + contract.tenantIds.length, 0);
   if (people < event.minPeople || state.week < event.minWeek) return [];
+  if (event.unless && (property.amenities[event.unless.amenity] ?? 0) >= event.unless.level) return [];
   if (event.months && !event.months.includes(month)) return [];
   if (event.weeksOfYear && (weekOfYear < event.weeksOfYear[0] || weekOfYear > event.weeksOfYear[1])) return [];
   if (event.weathers && !event.weathers.includes(property.weather)) return [];
@@ -82,8 +83,13 @@ export function startEvent(state: GameState, property: Property, event: GameEven
   property.eventWeeks[event.id] = state.week;
   if (event.memory && target.personId !== null) { const person = findPerson(state, target.personId); if (person) remember(state, person, event.memory); }
   if (habit !== undefined && choiceBlocker(state, pending, event.choices[habit]!) === null) return void resolve(state, pending, habit);
+  const { manager } = property;
+  if (manager?.events && findManager(manager.kindId).events) {
+    // Quản lý chọn cách chu đáo nhất còn đủ tiền; trong events.json các cách xếp từ chu đáo tới mặc kệ
+    return void resolve(state, pending, event.choices.findIndex((choice) => choiceBlocker(state, pending, choice) === null), ' (Quản lý đã lo.)');
+  }
   state.pending.push(pending);
-  addNews(state, 'plain', waitingText(event), 'event');
+  addNews(state, property, 'plain', waitingText(event), 'event');
 }
 
 const waitingText = (event: GameEvent): string => `${event.title}: đang chờ bạn quyết định.`;
@@ -144,7 +150,7 @@ function apply(state: GameState, pending: Pending, effect: SimpleEffect): void {
   switch (effect.type) {
     case 'cash': {
       const amount = amountOf(state, pending, effect);
-      return amount < 0 ? book(state, 'events', -amount) : book(state, 'eventIncome', amount);
+      return amount < 0 ? book(state, property, 'events', -amount) : book(state, property, 'eventIncome', amount);
     }
     case 'joy':
       for (const { contract } of reach(state, pending, effect.scope)) for (const p of tenantsOf(state, contract)) p.satisfaction = Math.min(100, Math.max(0, Math.round((p.satisfaction + effect.value) * 10) / 10));
@@ -170,12 +176,12 @@ function apply(state: GameState, pending: Pending, effect: SimpleEffect): void {
   switch (effect.type) {
     case 'collectDebt': {
       const paid = Math.min(contract.debt, roundMoney(contract.debt * effect.share));
-      book(state, 'debtCollected', paid);
+      book(state, property, 'debtCollected', paid);
       contract.debt -= paid;
       return;
     }
     case 'leave':
-      if (!effect.refund) book(state, 'depositKept', contract.deposit);
+      if (!effect.refund) book(state, property, 'depositKept', contract.deposit);
       return settleAndLeave(state, spot, contract);
     case 'rentChange':
       contract.prices.rent = Math.min(economy.pricing.maxRent, roundMoney(contract.prices.rent * (1 + effect.share), 10_000));
@@ -198,9 +204,9 @@ function apply(state: GameState, pending: Pending, effect: SimpleEffect): void {
   }
 }
 
-/** Làm theo lựa chọn thứ `index` và báo kết quả. */
-export function resolve(state: GameState, pending: Pending, index: number): string {
-  const event = findEvent(pending.eventId), choice = event.choices[index]!;
+/** Làm theo lựa chọn thứ `index` và báo kết quả. `by` viết thêm vào cuối tin. */
+export function resolve(state: GameState, pending: Pending, index: number, by = ''): string {
+  const event = findEvent(pending.eventId), choice = event.choices[index]!, property = propertyOf(state, pending);
   // Viết lời kể trước khi khách dọn đi
   let text = choice.result ?? '';
   const effects: SimpleEffect[] = [];
@@ -216,9 +222,9 @@ export function resolve(state: GameState, pending: Pending, index: number): stri
   for (const effect of effects) apply(state, pending, effect);
   state.pending = state.pending.filter((other) => other !== pending);
   // Đã có kết quả thì bỏ tin "đang chờ"
-  state.news = state.news.filter(({ stop, text: old }) => stop !== 'event' || old !== waitingText(event));
+  state.news = state.news.filter(({ stop, propertyId, text: old }) => stop !== 'event' || propertyId !== property.id || old !== waitingText(event));
   const joy = effects.reduce((sum, effect) => sum + (effect.type === 'joy' || effect.type === 'mood' ? effect.value : 0), 0);
-  addNews(state, lucky === false || joy < -3 ? 'bad' : joy > 3 ? 'good' : 'plain', `${event.title}: ${story}`);
+  addNews(state, property, lucky === false || joy < -3 ? 'bad' : joy > 3 ? 'good' : 'plain', `${event.title}: ${story}${by}`);
   return story;
 }
 

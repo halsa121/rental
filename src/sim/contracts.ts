@@ -2,11 +2,11 @@ import { economy, findArea, findTrait, floors, maxAdults, time } from '../data';
 import { dateOf } from './clock';
 import { book } from './ledger';
 import { depart, settleIn } from './people';
-import { acceptance, climbFloors, costRatio, monthlyCost, monthlyKwh, roundMoney } from './pricing';
+import { acceptance, climbFloors, costRatio, feltRatio, monthlyCost, monthlyKwh, roundMoney } from './pricing';
 import { weatherOf } from './weather';
 import { chance, random } from './rng';
 import { averageMood, hardToClimb, renewChance, updateMood } from './satisfaction';
-import { addNews, splitHousehold, takeId, tenantsOf, type Applicant, type Bill, type Contract, type GameState, type Person, type Prices, type Room, type RoomSpot } from './state';
+import { addNews, splitHousehold, takeId, tenantsOf, type Applicant, type Bill, type Contract, type GameState, type Person, type Prices, type Property, type Room, type RoomSpot } from './state';
 
 const STREAM = 'tenants';
 const rules = economy.contract;
@@ -50,17 +50,17 @@ export function unsuited(room: Room, applicant: Pick<Applicant, 'people' | 'minL
 /** Khách này ở được phòng này, chưa xét giá: giá thì chủ trọ còn đổi được. */
 export const roomBlocker = (room: Room, applicant: Applicant): string | null => offerBlocker(room, applicant, { rent: 0, electricity: 0, water: 0, service: 0 });
 
-/** Xác suất khách nhận lời, khi đã qua `offerBlocker`. */
-export function offerChance(spot: RoomSpot, applicant: Applicant, offer: Offer): number {
-  const { perDepositMonth, wrongTerm, perSpareLevel, climbPerFloor } = economy.acceptance, { building, floor, room } = spot;
+/** Xác suất khách nhận lời, khi đã qua `offerBlocker`. `charm` là tài ăn nói của người mời. */
+export function offerChance(spot: RoomSpot, applicant: Applicant, offer: Offer, charm = 0): number {
+  const { perDepositMonth, wrongTerm, perSpareLevel, climbPerFloor } = economy.acceptance, { property, building, floor, room } = spot;
   const { adults } = splitHousehold(applicant.people);
   const taste = adults.reduce((sum, p) => sum + p.traitIds.reduce((x, id) => x + (findTrait(id).priceSense ?? 0), 0), 0) / adults.length;
-  const ratio = costRatio(spot, room, offer.prices, applicant.people)
+  const ratio = feltRatio(property, costRatio(spot, room, offer.prices, applicant.people))
     + (offer.depositMonths - 1) * perDepositMonth
     + (offer.months === applicant.months ? 0 : wrongTerm)
     - (room.level - applicant.minLevel) * perSpareLevel
     + (hardToClimb(applicant.people, applicant.arrivedWeek) ? climbFloors(building, floor) * climbPerFloor : 0)
-    + taste;
+    + taste - charm;
   return acceptance(ratio);
 }
 
@@ -89,7 +89,7 @@ export function sign(state: GameState, { property, room, number }: RoomSpot, app
   };
   for (const person of applicant.people) settleIn(state, person, number);
   property.applicants = property.applicants.filter((a) => a.id !== applicant.id);
-  addNews(state, 'good', `${adults[0]!.name} đã ký thuê phòng ${number} trong ${offer.months} tháng.`);
+  addNews(state, property, 'good', `${adults[0]!.name} đã ký thuê phòng ${number} trong ${offer.months} tháng.`);
 }
 
 // ---- Hoá đơn --------------------------------------------------------------
@@ -103,14 +103,14 @@ export function currentBill(contract: Contract, week: number): Bill {
 }
 
 /** Chủ trọ trả giá gốc cho phần khách đã dùng, dù khách có trả tiền hay không. */
-function payUtilities(state: GameState, { weeks, kwh, liters, tenantIds }: Contract): void {
-  book(state, 'electricityCost', roundMoney(kwh * utilities.electricity.cost));
-  book(state, 'waterCost', roundMoney((liters * utilities.water.cost) / 1000));
-  book(state, 'serviceCost', roundMoney((utilities.service.cost * tenantIds.length * weeks) / time.weeksPerMonth));
+function payUtilities(state: GameState, property: Property, { weeks, kwh, liters, tenantIds }: Contract): void {
+  book(state, property, 'electricityCost', roundMoney(kwh * utilities.electricity.cost));
+  book(state, property, 'waterCost', roundMoney((liters * utilities.water.cost) / 1000));
+  book(state, property, 'serviceCost', roundMoney((utilities.service.cost * tenantIds.length * weeks) / time.weeksPerMonth));
 }
 
-function receive(state: GameState, bill: Bill): void {
-  for (const line of ['rent', 'electricity', 'water', 'service'] as const) book(state, line, bill[line]);
+function receive(state: GameState, property: Property, bill: Bill): void {
+  for (const line of ['rent', 'electricity', 'water', 'service'] as const) book(state, property, line, bill[line]);
 }
 
 function payChance(people: readonly Person[]): number {
@@ -120,24 +120,24 @@ function payChance(people: readonly Person[]): number {
 }
 
 /** Chốt tháng cho một phòng đang có người: thu tiền, hoặc ghi nợ nếu khách trễ. */
-export function billRoom(state: GameState, { room, number }: RoomSpot, contract: Contract): void {
+export function billRoom(state: GameState, { property, room, number }: RoomSpot, contract: Contract): void {
   const bill = currentBill(contract, state.week);
-  payUtilities(state, contract);
+  payUtilities(state, property, contract);
   bill.paid = chance(state.rng, STREAM, payChance(tenantsOf(state, contract)));
   if (bill.paid) {
-    receive(state, bill);
+    receive(state, property, bill);
     if (contract.debt > 0) {
-      book(state, 'debtCollected', contract.debt);
-      addNews(state, 'good', `Phòng ${number} đã trả hết nợ cũ.`);
+      book(state, property, 'debtCollected', contract.debt);
+      addNews(state, property, 'good', `Phòng ${number} đã trả hết nợ cũ.`);
     }
     contract.debt = 0;
   } else {
     contract.debt += bill.total;
-    addNews(state, 'bad', `Phòng ${number} chưa trả tiền tháng này, đang nợ ${vnd(contract.debt)}.`);
+    addNews(state, property, 'bad', `Phòng ${number} chưa trả tiền tháng này, đang nợ ${vnd(contract.debt)}.`);
   }
   contract.lastBill = bill;
   contract.weeks = contract.kwh = contract.liters = 0;
-  book(state, 'maintenance', roomUpkeep(state, room));
+  book(state, property, 'maintenance', roomUpkeep(state, room));
 }
 
 export function roomUpkeep(state: GameState, room: Room): number {
@@ -162,24 +162,24 @@ export function liveOneWeek(state: GameState, spot: RoomSpot, contract: Contract
 /** Khách buồn thì phàn nàn, buồn lâu thì bỏ đi. */
 export function checkUnhappy(state: GameState, spot: RoomSpot, contract: Contract): void {
   const { complainBelow, complainEveryWeeks, leaveBelow, leaveAfterWeeks, leaveChance } = economy.satisfaction;
-  const mood = averageMood(tenantsOf(state, contract));
+  const { property } = spot, mood = averageMood(tenantsOf(state, contract));
   contract.unhappyWeeks = mood < leaveBelow ? contract.unhappyWeeks + 1 : 0;
   if (contract.unhappyWeeks >= leaveAfterWeeks && chance(state.rng, STREAM, leaveChance)) {
-    payUtilities(state, contract);
-    book(state, 'depositKept', contract.deposit);
-    addNews(state, 'bad', `Khách phòng ${spot.number} chán nản bỏ đi trước hạn${contract.deposit ? ', mất tiền cọc' : ''}.`);
+    payUtilities(state, property, contract);
+    book(state, property, 'depositKept', contract.deposit);
+    addNews(state, property, 'bad', `Khách phòng ${spot.number} chán nản bỏ đi trước hạn${contract.deposit ? ', mất tiền cọc' : ''}.`);
     vacate(state, spot.room, contract);
   } else if (mood < complainBelow && (contract.complainedWeek === null || state.week - contract.complainedWeek >= complainEveryWeeks)) {
     contract.complainedWeek = state.week;
-    addNews(state, 'bad', `Khách phòng ${spot.number} phàn nàn, có thể sẽ không ở lâu.`);
+    addNews(state, property, 'bad', `Khách phòng ${spot.number} phàn nàn, có thể sẽ không ở lâu.`);
   }
 }
 
 /** Nhắc trước khi hết hạn, và tới hạn thì gia hạn hoặc chia tay. */
 export function checkExpiry(state: GameState, spot: RoomSpot, contract: Contract): void {
-  const { room, number } = spot;
+  const { property, room, number } = spot;
   if (contract.endWeek - state.week === rules.noticeWeeks) {
-    addNews(state, 'plain', contract.renew
+    addNews(state, property, 'plain', contract.renew
       ? `Hợp đồng phòng ${number} còn ${rules.noticeWeeks} tuần. Khách sẽ cân nhắc ở tiếp theo giá niêm yết.`
       : `Phòng ${number} còn ${rules.noticeWeeks} tuần là trống.`);
   }
@@ -187,23 +187,23 @@ export function checkExpiry(state: GameState, spot: RoomSpot, contract: Contract
   const people = tenantsOf(state, contract);
   if (contract.renew) {
     const affordable = offerCost(room, room.listed, people) <= budgetOf(people);
-    const price = Math.min(1, acceptance(costRatio(spot, room, room.listed, people)) / acceptance(1));
+    const price = Math.min(1, acceptance(feltRatio(property, costRatio(spot, room, room.listed, people))) / acceptance(1));
     if (chance(state.rng, STREAM, affordable ? renewChance(averageMood(people)) * price : 0)) {
       Object.assign(contract, { prices: { ...room.listed }, startWeek: state.week, endWeek: state.week + contract.months * time.weeksPerMonth });
-      addNews(state, 'good', `Phòng ${number} ở tiếp ${contract.months} tháng, giá thuê ${vnd(contract.prices.rent)}.`);
+      addNews(state, property, 'good', `Phòng ${number} ở tiếp ${contract.months} tháng, giá thuê ${vnd(contract.prices.rent)}.`);
       return;
     }
   }
   settleAndLeave(state, spot, contract);
-  addNews(state, contract.renew ? 'bad' : 'plain', contract.renew ? `Khách phòng ${number} hết hạn và dọn đi, không ở tiếp.` : `Khách phòng ${number} đã dọn đi đúng hạn.`);
+  addNews(state, property, contract.renew ? 'bad' : 'plain', contract.renew ? `Khách phòng ${number} hết hạn và dọn đi, không ở tiếp.` : `Khách phòng ${number} đã dọn đi đúng hạn.`);
 }
 
 /** Chốt hoá đơn cuối rồi trả phòng. Khách đang nợ thì trừ vào tiền cọc. */
-export function settleAndLeave(state: GameState, { room }: RoomSpot, contract: Contract): void {
+export function settleAndLeave(state: GameState, { property, room }: RoomSpot, contract: Contract): void {
   const bill = currentBill(contract, state.week);
-  payUtilities(state, contract);
-  if (contract.debt > 0) book(state, 'debtCollected', Math.min(contract.deposit, contract.debt + bill.total));
-  else receive(state, bill);
+  payUtilities(state, property, contract);
+  if (contract.debt > 0) book(state, property, 'debtCollected', Math.min(contract.deposit, contract.debt + bill.total));
+  else receive(state, property, bill);
   vacate(state, room, contract);
 }
 
@@ -218,7 +218,8 @@ export function evictionCost(contract: Contract): number {
 }
 
 export function evict(state: GameState, spot: RoomSpot, contract: Contract): void {
-  book(state, 'compensation', evictionCost(contract));
+  const { property } = spot;
+  book(state, property, 'compensation', evictionCost(contract));
   settleAndLeave(state, spot, contract);
-  addNews(state, 'plain', `Đã chấm dứt hợp đồng phòng ${spot.number}.`);
+  addNews(state, property, 'plain', `Đã chấm dứt hợp đồng phòng ${spot.number}.`);
 }

@@ -51,15 +51,18 @@ describe('đồng hồ', () => {
   });
 });
 
-/** Ghi ván đang chơi theo cấu trúc cũ. Trước bản 7 chưa có thời tiết và sự kiện, trước bản 6 chưa có vòng đời, trước bản 5 tầng và thang máy nằm thẳng trong khu trọ. */
+/** Ghi ván đang chơi theo cấu trúc cũ. Trước bản 8 chưa có tiện ích, quản lý và sổ theo từng khu, trước bản 7 chưa có thời tiết và sự kiện, trước bản 6 chưa có vòng đời, trước bản 5 tầng và thang máy nằm thẳng trong khu trọ. */
 const older = (state: GameState, version: number): object => {
   const strip = ({ status: _s, leftWeek: _l, partner, history: _h, ...person }: Person) => ({ ...person, partnerId: partner?.id ?? null });
   const plain = (person: Person): object => (version < 6 ? strip(person) : person);
-  const { pending: _p, habits: _b, rng: { weather: _w, ...rng }, ...rest } = state;
+  const { pending, habits, rng: { weather, ...rng }, ...rest } = state, eventful = version >= 7;
   return {
-    ...rest, rng, version, people: version < 6 ? residents(state).map(plain) : state.people,
-    properties: state.properties.map(({ buildings, applicants, weather: _x, modifiers: _m, eventWeeks: _e, ...property }) => ({
-      ...property, applicants: applicants.map((a) => ({ ...a, people: a.people.map(plain) })),
+    ...rest, ...(eventful ? { pending, habits, rng: { ...rng, weather } } : { rng }), version,
+    news: state.news.map(({ propertyId: _i, ...news }) => news),
+    ledger: state.ledger.map(({ shares: _s, ...month }) => month),
+    people: version < 6 ? residents(state).map(plain) : state.people,
+    properties: state.properties.map(({ buildings, applicants, weather, modifiers, eventWeeks, amenities: _a, manager: _g, ...property }) => ({
+      ...property, ...(eventful ? { weather, modifiers, eventWeeks } : {}), applicants: applicants.map((a) => ({ ...a, people: a.people.map(plain) })),
       ...(version < 5 ? { floors: buildings[0]!.floors, hasElevator: buildings[0]!.hasElevator } : { buildings }),
     })),
   };
@@ -69,7 +72,7 @@ function forget(state: GameState): GameState {
   const copy = structuredClone(state);
   copy.rng.weather = createRng(copy.seed).weather;
   copy.pending = [];
-  copy.news = copy.news.filter(({ stop }) => stop !== 'event');
+  copy.news = copy.news.filter(({ stop }) => stop !== 'event').map((news) => ({ ...news, propertyId: null }));
   Object.assign(copy.properties[0]!, { weather: 'dep', modifiers: [], eventWeeks: {} });
   copy.people = Object.fromEntries(residents(copy).map((p) => [p.id, p]));
   for (const p of [...Object.values(copy.people), ...copy.properties[0]!.applicants.flatMap(({ people }) => people)]) {
@@ -196,6 +199,13 @@ describe('lưu và tải', () => {
       const loaded = fromJson(JSON.stringify(older(state, version)));
       expect(loaded.ok && loaded.state).toEqual(state);
     }
+  });
+
+  it('đọc được file lưu bản 7, lúc chưa có tiện ích và sổ theo từng khu', () => {
+    const state = start(9);
+    for (let i = 0; i < 60; i++) { act(state, { name: 'thử', rent: 1, utilities: 1, ad: 'hoi-nhom' }); tick(state); }
+    const loaded = fromJson(JSON.stringify(older(state, 7)));
+    expect(loaded.ok && loaded.state).toEqual({ ...state, news: state.news.map((news) => ({ ...news, propertyId: null })) });
   });
 
   it('từ chối file hỏng, file lạ, file từ bản mới hơn', () => {

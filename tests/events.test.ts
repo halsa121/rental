@@ -30,7 +30,7 @@ function stage(event: GameEvent): GameState {
   const state = structuredClone(grown), property = state.properties[0]!, rooms = roomsOf(property).filter(({ room }) => room.contract);
   const moveTo = (fits: (week: number) => boolean) => { while (!fits(state.week)) state.week++; };
   moveTo((week) => { const { month, weekOfYear } = dateOf(week); return (!event.months || event.months.includes(month)) && (!event.weeksOfYear || (weekOfYear >= event.weeksOfYear[0] && weekOfYear <= event.weeksOfYear[1])); });
-  state.ledger = [{ month: monthIndex(state.week), opening: state.cash, income: {}, expense: {} }];
+  state.ledger = [{ month: monthIndex(state.week), opening: state.cash, income: {}, expense: {}, shares: {} }];
   for (const { room } of rooms) room.contract!.endWeek = state.week + 24;
   if (event.weathers) property.weather = event.weathers[0]!;
   if (event.electricityAbove !== undefined) rooms[0]!.room.contract!.prices.electricity = event.electricityAbove + 1000;

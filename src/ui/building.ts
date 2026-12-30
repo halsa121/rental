@@ -1,6 +1,6 @@
 import { economy, findArea, floors, floorTypeList, hasSharedLaundry, maxAdults, type FloorType } from '../data';
 import type { Session } from '../session';
-import { canAddFloor, elevatorCost, elevatorUpkeep, floorCost, laundryCost, roomCost, upgradeCost } from '../sim/building';
+import { canAddFloor, elevatorCost, elevatorUpkeep, floorCost, laundryCost, lotCost, roomCost, upgradeCost } from '../sim/building';
 import type { Command } from '../sim/commands';
 import { climbFloors, fairRent, usualPrices } from '../sim/pricing';
 import { laundryQueue } from '../sim/satisfaction';
@@ -29,7 +29,7 @@ export function buildRoomBox(place: Place, slot: number, cash: number, build: Bu
   const { rent } = usualPrices(place, { size, level: 1 });
   return [
     rows([['Giá thuê dự kiến', perMonth(rent)]]),
-    payButton('Xây phòng', roomCost(size), cash, () => build({ type: 'buildRoom', propertyId: property.id, side: building.side, floorLevel: floor.level, slot }), 'primary'),
+    payButton('Xây phòng', roomCost(property, size), cash, () => build({ type: 'buildRoom', propertyId: property.id, side: building.side, floorLevel: floor.level, slot }), 'primary'),
   ];
 }
 
@@ -44,7 +44,7 @@ export function upgradeRoomBox(spot: RoomSpot, cash: number, build: Build): Node
     el('p', {}, `${size.levelNames[next - 1]!}.${more ? ` Ở được ${people} người lớn.` : ''}`),
     rows([['Giá thuê hợp lý', `tăng ${perMonth(after - now)}`]]),
     ...(room.contract ? [el('p', { className: 'muted' }, 'Khách đang ở vẫn trả giá cũ tới khi gia hạn, nhưng sẽ vui hơn.')] : []),
-    payButton('Nâng cấp', upgradeCost(room.size, room.level), cash, () => build({ type: 'upgradeRoom', roomId: room.id })),
+    payButton('Nâng cấp', upgradeCost(spot.property, room.size, room.level), cash, () => build({ type: 'upgradeRoom', roomId: room.id })),
   ];
 }
 
@@ -52,7 +52,7 @@ export function upgradeRoomBox(spot: RoomSpot, cash: number, build: Build): Node
 export function upgradeLaundryBox({ property, building, floor }: Place, cash: number, build: Build): Node[] {
   const level = floor.laundryLevel;
   if (level === null) return [];
-  const { serves, levelNames, coveredFrom } = floors.sharedLaundry, waiting = laundryQueue(floor);
+  const { serves, levelNames, coveredFrom } = floors.sharedLaundry, waiting = laundryQueue(property, floor);
   const queue = waiting ? [el('p', { className: 'warn' }, `${waiting} phòng phải chờ lượt giặt, khách kém vui.`)] : [];
   if (level >= floors.maxRoomLevel) return [...queue, el('p', {}, 'Khu giặt phơi đã ở cấp cao nhất.')];
   const gains = [
@@ -64,7 +64,7 @@ export function upgradeLaundryBox({ property, building, floor }: Place, cash: nu
     ...queue,
     el('h3', {}, `Nâng lên cấp ${level + 1}`),
     el('p', {}, `${levelNames[level]!}. ${gains.join(' ')}`),
-    payButton('Nâng cấp', laundryCost(level), cash, () => build({ type: 'upgradeLaundry', propertyId: property.id, side: building.side, floorLevel: floor.level })),
+    payButton('Nâng cấp', laundryCost(property, level), cash, () => build({ type: 'upgradeLaundry', propertyId: property.id, side: building.side, floorLevel: floor.level })),
   ];
 }
 
@@ -93,7 +93,7 @@ function floorCard(property: Property, building: Building, type: FloorType, cash
   const level = building.floors.length + 2, shared = slots.filter((size) => !floors.roomSizes[size].hasPrivateLaundry).length;
   const floor: Floor = { level, type, slots: [], laundryLevel: hasSharedLaundry(type) ? 1 : null };
   const rent = slots.reduce((sum, size) => sum + fairRent({ property, building, floor }, { size, level: 1 }), 0);
-  const rest = slots.slice(built).reduce((sum, size) => sum + roomCost(size), 0);
+  const rest = slots.slice(built).reduce((sum, size) => sum + roomCost(property, size), 0);
   const laundry = shared === 0 ? 'Phòng nào cũng giặt phơi riêng' : shared === slots.length ? `${shared} phòng giặt chung` : `${shared} phòng giặt chung, ${slots.length - shared} phòng giặt riêng`;
   return el('section', { className: 'ad floor-type' },
     el('h3', {}, name, el('span', { className: 'factor' }, `giá x${buildFactor.toLocaleString('vi-VN', { minimumFractionDigits: 1 })}`)),
@@ -103,11 +103,11 @@ function floorCard(property: Property, building: Building, type: FloorType, cash
       ['Xây nốt các ô còn lại', rest ? formatMoney(rest) : 'Không cần, giao đủ phòng'],
       ['Tiền thuê khi kín phòng', perMonth(rent)],
     ]),
-    payButton(`Xây ${lower(name.split(',')[0]!)}`, floorCost(building, type), cash, pick, 'primary'),
+    payButton(`Xây ${lower(name.split(',')[0]!)}`, floorCost(property, building, type), cash, pick, 'primary'),
   );
 }
 
-function elevatorBox(building: Building, cash: number, run: () => void): Node[] {
+function elevatorBox(property: Property, building: Building, cash: number, run: () => void): Node[] {
   const upkeep = `${formatMoney(elevatorUpkeep({ ...building, hasElevator: true }))}/tháng`;
   if (building.floors.length === 0) return [];
   if (building.hasElevator) return [el('h3', {}, 'Thang máy'), rows([['Tình trạng', 'Đang chạy'], ['Bảo trì', upkeep]])];
@@ -117,17 +117,17 @@ function elevatorBox(building: Building, cash: number, run: () => void): Node[] 
     el('h3', {}, 'Thang máy'),
     el('p', {}, `Không có thang máy thì từ tầng ${from} trở lên, mỗi tầng rẻ đi ${Math.round(penalty * 100)}%, người già và nhà có con nhỏ ngại thuê.`),
     rows([['Có lợi cho', high.length ? `Tầng ${high.join(', ')}` : `Chưa có tầng nào từ tầng ${from}`], ['Bảo trì', upkeep]]),
-    payButton('Lắp thang máy', elevatorCost(building), cash, run),
+    payButton('Lắp thang máy', elevatorCost(property, building), cash, run),
   ];
 }
 
 /** Lô đất chưa mua: giá, tiền thuê đất thêm và việc phải làm tiếp. */
-function lotBox(side: Side, landRent: number, cash: number, run: () => void): Node[] {
+function lotBox(property: Property, side: Side, landRent: number, cash: number, run: () => void): Node[] {
   const { name, where } = BUILDING_NAMES[side];
   return [
     el('p', {}, `Lô đất ${where} còn trống. Mở ${lower(name)} thì có ngay tầng trệt để xe, sân nối liền và chung cổng với khu trọ, rồi xây tầng ở như toà đầu.`),
-    rows([['Tiền thuê đất thêm', `${formatMoney(landRent)}/tháng`], ['Xây tầng ở đầu tiên', `Từ ${formatMoney(Math.min(...floorTypeList.map((type) => floorCost({ side, floors: [], hasElevator: false }, type))))}`]]),
-    payButton(`Mở ${lower(name)}`, economy.building.lot.cost, cash, run, 'primary'),
+    rows([['Tiền thuê đất thêm', `${formatMoney(landRent)}/tháng`], ['Xây tầng ở đầu tiên', `Từ ${formatMoney(Math.min(...floorTypeList.map((type) => floorCost(property, { side, floors: [], hasElevator: false }, type))))}`]]),
+    payButton(`Mở ${lower(name)}`, lotCost(property), cash, run, 'primary'),
   ];
 }
 
@@ -143,7 +143,7 @@ export function openBuild(session: Session, build: Build, side: Side): void {
       tab.setAttribute('aria-pressed', String(id === side));
       return tab;
     }));
-    if (!building) return [tabs, rows([['Tiền đang có', formatMoney(cash)]]), ...lotBox(side, area.landRent, cash, () => done({ type: 'buyLot', propertyId, side }, false))];
+    if (!building) return [tabs, rows([['Tiền đang có', formatMoney(cash)]]), ...lotBox(property, side, area.landRent, cash, () => done({ type: 'buyLot', propertyId, side }, false))];
     const level = building.floors.length + 2;
     return [
       tabs,
@@ -156,7 +156,7 @@ export function openBuild(session: Session, build: Build, side: Side): void {
             ...floorTypeList.map((type) => floorCard(property, building, type, cash, () => done({ type: 'buildFloor', propertyId, side, floorType: type }, true))),
           ]
         : [el('p', {}, 'Khu vực này không cho xây cao hơn nữa. Vẫn có thể nâng cấp từng phòng trong thẻ phòng, hoặc mở toà bên cạnh.')]),
-      ...elevatorBox(building, cash, () => done({ type: 'buildElevator', propertyId, side }, false)),
+      ...elevatorBox(property, building, cash, () => done({ type: 'buildElevator', propertyId, side }, false)),
     ];
   });
 }

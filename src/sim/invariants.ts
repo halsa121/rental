@@ -1,6 +1,6 @@
-import { events, findAd, findArea, findEvent, findJob, findLook, findSegment, findTrait, floors, hasSharedLaundry, maxAdults } from '../data';
+import { events, findAd, findAmenity, findArea, findEvent, findManager, findJob, findLook, findSegment, findTrait, floors, hasSharedLaundry, maxAdults } from '../data';
 import { monthIndex, WEEKS_PER_YEAR } from './clock';
-import { closingCash } from './ledger';
+import { closingCash, totalExpense, totalIncome } from './ledger';
 import { priceProblem } from './pricing';
 import { roomsOf, splitHousehold, tenantsOf, type GameState, type Person } from './state';
 
@@ -56,8 +56,12 @@ export function findProblems(state: GameState): string[] {
       problems.push(...lookupProblems(() => findEvent(eventId)));
       if (roomIds?.some((id) => !roomsOf(property).some(({ room }) => room.id === id))) problems.push(`Sự kiện ${eventId} chạm tới phòng không có`);
     }
+    for (const [id, level] of Object.entries(property.amenities)) problems.push(...lookupProblems(() => { if (!findAmenity(id).levels[level - 1]) throw new Error(`Tiện ích ${id} không có cấp ${level}`); }));
+    const { manager } = property;
+    if (manager) problems.push(...lookupProblems(() => { findManager(manager.kindId); if (manager.adId !== null) findAd(manager.adId); }));
     if (!(property.reputation >= 0 && property.reputation <= 100)) problems.push(`Danh tiếng khu ${property.id} là ${property.reputation}`);
   }
+  if (new Set(state.properties.map(({ regionId, areaId }) => `${regionId}/${areaId}`)).size !== state.properties.length) problems.push('Hai khu trọ ở cùng một khu vực');
   for (const { eventId, propertyId, roomId, personId } of state.pending) {
     problems.push(...lookupProblems(() => findEvent(eventId)));
     const property = state.properties.find(({ id }) => id === propertyId);
@@ -145,6 +149,9 @@ function ledgerProblems(state: GameState): string[] {
   state.ledger.forEach((month, i) => {
     const next = state.ledger[i + 1];
     if (closingCash(month) !== (next ? next.opening : state.cash)) problems.push(`Sổ tháng ${month.month} lệch tiền`);
+    const shares = Object.entries(month.shares), { loan = 0 } = month.income, { loanRepayment = 0 } = month.expense;
+    const total = (key: 'income' | 'expense') => shares.reduce((sum, [, share]) => sum + share[key], 0);
+    if (total('income') !== totalIncome(month) - loan || total('expense') !== totalExpense(month) - loanRepayment) problems.push(`Sổ tháng ${month.month} không khớp phần của các khu trọ`);
     if (next && next.month !== month.month + 1) problems.push(`Sổ nhảy từ tháng ${month.month} sang ${next.month}`);
   });
   if (state.ledger.at(-1)?.month !== monthIndex(state.week)) problems.push('Sổ không khớp với tháng đang chạy');
