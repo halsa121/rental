@@ -6,7 +6,8 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 
 - `npm run dev`: chạy game. Ở chế độ này có `window.khuTro` (session, scene, game) để gỡ lỗi.
 - `npm test`: toàn bộ test. `npm run check`: kiểm tra kiểu. `npm run build`: kiểm tra kiểu và đóng gói.
-- `npm run art`: xuất lại `public/assets/` và `art/xuat/` từ nguồn vẽ trong `art/`. Không sửa tay file đã xuất.
+- `npm run art`: xuất lại `public/assets/` từ nguồn vẽ trong `art/ve/`. Không sửa tay file đã xuất.
+- `npm run mau`: xuất bảng mẫu để duyệt ra `art/mau/`.
 
 ## Cách làm việc với chủ dự án
 
@@ -29,18 +30,22 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 
 - Phaser khoá ở 3.90.0. `npm i phaser` mặc định cài bản 4.
 - Không dùng `delta` của Phaser cho đồng hồ: nó được làm mượt nên máy yếu chạy chậm hơn giờ thật.
-- `tileSprite` của Phaser 3 làm nhoè hình có cạnh không phải luỹ thừa của 2.
+- `tileSprite` của Phaser 3 làm nhoè hình có cạnh không phải luỹ thừa của 2. Hình lặp thì đặt nhiều tấm cạnh nhau.
+- Hình có 2 điểm ảnh mỗi đơn vị, nên chỉ zoom 1, 2, 4. Ở zoom 1 phải lọc LINEAR, nếu không nét mảnh bị rụng.
+- Đừng xoá cả thư mục `public/assets/` khi `npm run dev` đang chạy: Vite sẽ trả về trang HTML thay cho hình.
+- `src/debug.ts` chỉ được gọi sau `import.meta.env.DEV`.
 - Chữ trong canvas phải qua `createPixelText`; điểm của VT323 không vuông nên cần kéo ngang 1,25 lần.
 - Camera đặt gốc ở (0, 0), nên toạ độ màn hình là `(x - scrollX) * zoom`.
 
 ## Quyết định đã chốt
 
-- Phòng vừa rộng 1,5 ô, phần dư của sàn 3 phòng là sân phơi chung.
+- 5 kiểu sàn (6, 4, 3A, 3B, 2 phòng) và 5 hạng phòng (6, 9, 12, 15, 18 ô), số liệu ở `data/floors.json`, giải thích ở `PLAN.md` mục 1.
+- Phòng nào cũng có nhà vệ sinh khép kín. Phòng 6 và 9 ô giặt ở khu chung đầu tầng, phòng to hơn có chỗ giặt phơi riêng.
 - Tầng mới được giao 2 phòng, các ô còn lại xây dần. Không đổi loại sàn sau khi xây. Tối đa 8 tầng ở.
-- Người lớn tối đa mỗi phòng: nhỏ 2, vừa 3, lớn 3, lớn nhất 4.
+- Người lớn tối đa phụ thuộc cả hạng lẫn cấp phòng: dùng `maxAdults(size, level)`.
 - Một tuần là 6 giây ở x1. Một ngày đêm trên màn hình là một tháng trong game, chỉ để ngắm.
 - Phá sản: tiền âm 3 lần chốt tháng liên tiếp, hoặc nợ quá 3 tháng doanh thu. Vay gia đình một lần để cứu.
 - Tiền cọc giữ riêng, không tiêu được. Giá mới chỉ áp dụng khi ký mới hoặc gia hạn.
 - Ba tỉnh/thành đầu: Hà Nội, Đà Nẵng, TP.HCM. Giai đoạn 1-5 cố định ở Làng đại học Thủ Đức.
 - Ưu tiên máy tính. Điện thoại không được vỡ giao diện nhưng chưa tối ưu.
-- PNG tự xuất từ `art/`; pixelart.studio nhận bản Lua sinh từ cùng nguồn để duyệt.
+- PNG tự xuất từ `art/ve/`. Không dùng pixelart.studio nữa.

@@ -25,6 +25,7 @@ const stateSchema: z.ZodType<GameState> = z.strictObject({
           level: int,
           type: floorTypeSchema,
           slots: z.array(z.strictObject({ id: int, size: roomSizeSchema, level: int }).nullable()),
+          laundryLevel: int.nullable(),
         }),
       ),
       hasElevator: z.boolean(),
@@ -33,7 +34,18 @@ const stateSchema: z.ZodType<GameState> = z.strictObject({
 });
 
 /** Đổi save bản n sang bản n+1. Tăng SAVE_VERSION thì thêm một mục ở đây. */
-const migrations: Record<number, (old: Record<string, unknown>) => Record<string, unknown>> = {};
+const migrations: Record<number, (old: Record<string, unknown>) => Record<string, unknown>> = {
+  // Bản 1 chỉ có sàn 6 phòng nhỏ, chưa có khu giặt phơi chung.
+  1: (old) => ({
+    ...old,
+    properties: (old['properties'] as { floors: object[] }[]).map((property) => ({
+      ...property,
+      floors: property.floors.map((floor) => ({ ...floor, laundryLevel: 1 })),
+    })),
+  }),
+};
+
+const DAMAGED = 'File lưu bị hỏng hoặc đã bị sửa sai.';
 
 export type LoadResult = { ok: true; state: GameState } | { ok: false; reason: string };
 
@@ -59,11 +71,15 @@ export function fromJson(text: string): LoadResult {
   while (data.version < SAVE_VERSION) {
     const migrate = migrations[data.version];
     if (!migrate) return { ok: false, reason: 'File lưu này quá cũ, bản game hiện tại không đọc được.' };
-    data = { ...migrate(data), version: data.version + 1 };
+    try {
+      data = { ...migrate(data), version: data.version + 1 };
+    } catch {
+      return { ok: false, reason: DAMAGED };
+    }
   }
   const parsed = stateSchema.safeParse(data);
   if (!parsed.success || findProblems(parsed.data).length > 0) {
-    return { ok: false, reason: 'File lưu bị hỏng hoặc đã bị sửa sai.' };
+    return { ok: false, reason: DAMAGED };
   }
   return { ok: true, state: parsed.data };
 }

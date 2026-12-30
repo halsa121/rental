@@ -1,6 +1,6 @@
 # PLAN: Game quản lý khu trọ "Khu Trọ"
 
-Trạng thái: **đã duyệt** toàn bộ đề xuất ngày 30/12/2026. Giai đoạn 1 xong phần code, chờ duyệt mẫu hình.
+Trạng thái: **đã duyệt** toàn bộ đề xuất ngày 30/12/2026. Mẫu phòng và nhân vật đã duyệt, cùng lúc thiết kế đổi sang 5 kiểu sàn và 5 hạng phòng theo tài liệu của chủ dự án. Giai đoạn 1 xong, chờ chơi thử.
 Mọi con số trong tài liệu là số giả lập để chơi, không phải thống kê thật.
 
 - Mục 1: những điều đã chốt, cột "Đề xuất" là phương án được chọn.
@@ -13,36 +13,42 @@ Mọi con số trong tài liệu là số giả lập để chơi, không phải
 
 | # | Câu hỏi | Đề xuất |
 |---|---|---|
-| 1 | Phòng "vừa" của sàn 3 rộng bao nhiêu? | 1,5 ô, phần dư làm sân phơi chung |
+| 1 | Có những kiểu sàn và hạng phòng nào? | 5 kiểu sàn, 5 hạng phòng, xem bên dưới |
 | 2 | Xây tầng mới thì được giao mấy phòng? | 2 phòng, các ô còn lại xây dần |
-| 3 | Mỗi phòng tối đa mấy người lớn? | nhỏ 2, vừa 3, lớn 3, lớn nhất 4 |
+| 3 | Mỗi phòng tối đa mấy người lớn? | 1 đến 3 tuỳ hạng và cấp, xem bên dưới |
 | 4 | Nhịp game: một tuần kéo dài bao lâu ở x1? | 6 giây, một năm khoảng 5 phút |
 | 5 | Phá sản và mục tiêu dài hạn (mục 7) | như mục 7 |
 | 6 | 3 tỉnh/thành đầu tiên, và khu vực dùng cho giai đoạn 1-5? | Hà Nội, Đà Nẵng, TP.HCM; bắt đầu ở Làng đại học Thủ Đức |
 | 7 | Chơi trên máy tính hay cả điện thoại? Bạn chơi thử bằng cách nào? | Ưu tiên máy tính; bạn tự chạy `npm run dev` |
 | 8 | Code để ở repo nào? | `halsa121/rental` (đang trống, công khai) |
-| 9 | Lấy PNG từ pixelart.studio thế nào? | Tôi tự dựng PNG từ cùng nguồn vẽ, bạn khỏi bấm tải |
+| 9 | Hình lấy từ đâu? | Vẽ bằng code trong `art/ve/`, tự xuất PNG. Không dùng pixelart.studio nữa |
 
-### Giải thích câu 1: bảng loại sàn đang mâu thuẫn về hình học
+### 5 kiểu sàn
 
-Mọi sàn rộng bằng nhau, tức 6 ô. Khi đó:
+Mỗi tầng có dãy phòng rộng 36 ô sàn (ô 16 × 16), ghép từ các phòng 6, 9, 12, 15, 18 ô. Đầu tầng là cầu thang và 6 ô tiện ích.
 
-- Sàn 4 phòng: 2 phòng nhỏ chiếm 2 ô, còn 4 ô cho 2 phòng lớn, nên mỗi phòng **lớn rộng 2 ô**.
-- Sàn 3 phòng: 6 ô chia 3, nên mỗi phòng **vừa cũng rộng 2 ô**.
+| Kiểu sàn | Các phòng, từ cầu thang ra | Hệ số giá xây | Đầu tầng |
+|---|---|---|---|
+| Sàn 6 phòng | 6 + 6 + 6 + 6 + 6 + 6 | 1,0 | Khu giặt phơi chung |
+| Sàn 4 phòng | 6 + 6 + 12 + 12 | 1,6 | Khu giặt phơi chung |
+| Sàn 3A | 9 + 9 + 18 | 1,95 | Khu giặt phơi chung |
+| Sàn 3B | 6 + 15 + 15 | 2,15 | Khu giặt phơi chung |
+| Sàn 2 phòng | 18 + 18 | 2,5 | Sảnh ban công |
 
-"Vừa" và "lớn" rộng bằng nhau, nhưng bảng cho phòng lớn 2 con còn phòng vừa 1 con. Có hai cách gỡ:
+### 5 hạng phòng
 
-- **A (đề xuất):** phòng vừa rộng 1,5 ô. Ba phòng chiếm 4,5 ô, 1,5 ô còn lại là sân phơi/ban công chung, tăng hài lòng cho cả tầng. Bảng của bạn giữ nguyên, sàn 3 phòng có nét riêng.
-- **B:** phòng vừa rộng 2 ô và cho tối đa 2 con như phòng lớn. Đơn giản hơn, nhưng hai loại phòng gần như giống nhau.
+| Hạng | Số ô | Người lớn tối đa | Con tối đa | Giặt phơi |
+|---|---|---|---|---|
+| Phòng Nhỏ | 6 | 1, từ cấp 5 (gác lửng) là 2 | 1 | khu chung |
+| Phòng Nhỏ+ | 9 | 1, từ cấp 4 (gác lửng rộng) là 2 | 1 | khu chung |
+| Phòng Vừa | 12 | 2 | 1 | riêng |
+| Phòng To Vừa | 15 | 2, từ cấp 5 (phòng khách) là 3 | 2 | riêng |
+| Phòng Lớn | 18 | 2, từ cấp 4 (phòng khách) là 3 | 2 | riêng |
 
-### Giải thích câu 9: nguồn sprite
-
-Tôi đã kết nối được pixelart.studio và đọc được sprite "girl". Nó được vẽ bằng lưới ký tự kèm bảng màu, nên dựng ra PNG giống từng pixel mà không cần nút tải. Tôi đề xuất giữ lưới đó trong repo làm nguồn duy nhất, một script sinh ra:
-
-- file Lua đưa lên pixelart.studio để bạn xem và duyệt;
-- PNG + JSON cho Phaser.
-
-Nếu bạn muốn chỉ dùng file tải từ trang dự án thì vẫn được, nhưng mỗi lần sửa hình bạn phải bấm tải lại.
+- Phòng nào cũng có nhà vệ sinh khép kín.
+- Tài liệu ghi phòng to ở "2–3 người" mà không nói từ cấp nào. Mốc cấp 5 và cấp 4 là tôi chọn, lúc phòng có sofa làm chỗ ngủ thứ ba.
+- Khu giặt phơi chung có 10 cấp riêng. Cấp 1 đến 3 lộ thiên nên trời mưa là ướt đồ, từ cấp 4 có mái che.
+- Tên từng cấp của mỗi hạng phòng và của khu giặt nằm trong `data/floors.json`.
 
 ---
 
@@ -106,9 +112,9 @@ khu-tro/
     data/               # đọc và kiểm tra JSON bằng zod
     game/               # Phaser: camera, toà nhà, nhân vật, thời tiết
     ui/                 # bảng biểu HTML
-  art/                  # nguồn lưới ký tự, bảng màu
+  art/ve/               # nguồn vẽ bằng code
   public/assets/        # PNG + JSON đã xuất
-  scripts/              # build-sprites, sim-headless
+  scripts/              # xuất hình, mô phỏng nhanh
   tests/
 ```
 
@@ -136,9 +142,10 @@ interface Property {
   amenities: Amenity[]; reputation: number;      // 0..100
   activeAds: AdCampaign[]; applicants: Applicant[];
 }
-interface Floor { level: number; type: '6'|'4'|'3'|'2'; slots: (Room|null)[]; }
+interface Floor { level: number; type: '6'|'4'|'3A'|'3B'|'2'; slots: (Room|null)[];
+  laundryLevel: number|null; }    // cấp khu giặt chung, null khi đầu tầng là sảnh
 interface Room {
-  id; size: 'nho'|'vua'|'lon'|'lonNhat';
+  id; size: 'nho'|'nhoRong'|'vua'|'toVua'|'lon';
   level: number;                   // 1..10
   listed: Prices;                  // giá niêm yết
   contract: Contract|null; issues: Issue[];
@@ -151,7 +158,7 @@ interface Contract {
 }
 interface Person {
   id; name; gender; birthWeek; jobId; income;
-  traits: string[]; satisfaction: number; look: LookSpec;
+  traits: string[]; satisfaction: number; look: string;   // tên bộ hình
   status: 'dangO'|'daChuyenDi'|'daMat'|'nguoiNgoai';
   partnerId?; parentIds: PersonId[]; childIds: PersonId[];
   history: LifeEvent[];
@@ -166,18 +173,20 @@ interface Person {
 
 ### 5.1 Giá hợp lý của một phòng
 
-`Giá hợp lý = Giá nền khu vực × Cỡ phòng × Cấp × Tầng × Tiện ích × Mùa`
+`Giá hợp lý = Giá nền khu vực × Cỡ phòng × Cấp × Giặt phơi × Tầng × Tiện ích × Mùa`
 
-| Loại phòng | Bề rộng | Hệ số cỡ | Mỗi cấp thêm |
-|---|---|---|---|
-| Nhỏ | 1 ô | 1,0 | 12% |
-| Vừa | 1,5 ô | 1,8 | 17% |
-| Lớn | 2 ô | 1,9 | 17% |
-| Lớn nhất | 3 ô | 2,8 | 20% |
+| Hạng phòng | Hệ số cỡ | Mỗi cấp thêm |
+|---|---|---|
+| Phòng Nhỏ | 1,0 | 12% |
+| Phòng Nhỏ+ | 1,5 | 13% |
+| Phòng Vừa | 2,0 | 15% |
+| Phòng To Vừa | 2,5 | 17% |
+| Phòng Lớn | 3,0 | 18% |
 
 - Hệ số cấp: `1 + (cấp − 1) × mức tăng`.
 - Tầng: từ tầng 4 trở lên không có thang máy, mỗi tầng giảm 4%. Có thang máy thì không giảm.
-- Tiện ích: tối đa cộng 15%. Sân phơi chung của sàn 3 phòng cộng 5%.
+- Giặt phơi riêng trong phòng: cộng 8%.
+- Tiện ích: tối đa cộng 15%, gồm cả cấp của khu giặt phơi chung.
 - Giá nền mẫu: 1,8 triệu/tháng cho phòng nhỏ cấp 1 ở Làng đại học Thủ Đức.
 
 ### 5.2 Khách quyết định thuê
@@ -204,22 +213,24 @@ Cấp phòng cao dùng nhiều điện hơn vì có máy lạnh, máy giặt. B�
 
 ### 5.4 Xây và nâng cấp
 
-- Xây một phòng: 25 triệu × (bề rộng)^0,8.
-- Nâng cấp lên cấp kế: 7 triệu × (bề rộng)^0,8 × 1,22^(cấp − 1).
-- Tầng mới: 120 triệu × hệ số sàn × 1,15^(số tầng ở đã có − 1).
+- Xây một phòng: 15 triệu × (hệ số cỡ)^0,8.
+- Nâng cấp phòng lên cấp kế: 7 triệu × hệ số cỡ × 1,22^(cấp − 1).
+- Nâng cấp khu giặt phơi chung: tính giá ở giai đoạn 3, lợi cho mọi phòng nhỏ của tầng.
+- Tầng mới: 120 triệu × hệ số sàn × 1,25^(số tầng ở đã có − 1). Tài liệu cho khoảng 25-35% mỗi tầng, tôi bắt đầu ở mức thấp.
 
-| Loại sàn | Hệ số | Xây đủ phòng | Tổng thuê cấp 1 | Tổng thuê cấp 10 |
-|---|---|---|---|---|
-| 6 phòng | 1,0 | 220 triệu | 10,8 triệu | 22,5 triệu |
-| 4 phòng | 1,5 | 249 triệu | 10,4 triệu | 24,8 triệu |
-| 3 phòng | 1,95 | 269 triệu | 10,2 triệu | 25,8 triệu |
-| 2 phòng | 2,5 | 300 triệu | 10,1 triệu | 28,2 triệu |
+| Kiểu sàn | Xây đủ phòng | Tổng thuê cấp 1 | Tổng thuê cấp 10 |
+|---|---|---|---|
+| 6 phòng | 180 triệu | 10,8 triệu | 22,5 triệu |
+| 4 phòng | 244 triệu | 11,4 triệu | 25,8 triệu |
+| 3A | 270 triệu | 11,2 triệu | 27,0 triệu |
+| 3B | 289 triệu | 11,5 triệu | 28,3 triệu |
+| 2 phòng | 300 triệu | 11,7 triệu | 30,6 triệu |
 
-Giá xây tính cho tầng ở thứ hai, dòng 3 phòng đã cộng 5% của sân phơi chung. Sàn ít phòng tốn hơn lúc đầu, nhưng về sau thu được nhiều hơn. Người chơi phải chọn giữa lãi sớm và trần cao.
+Giá xây tính cho tầng ở thứ hai, đã gồm 2 phòng được giao sẵn. Sàn ít phòng tốn hơn lúc đầu, nhưng về sau thu được nhiều hơn. Người chơi phải chọn giữa lãi sớm và trần cao.
 
 ### 5.5 Nhịp tiến triển dự kiến
 
-Tôi đã chạy thử một mô hình rút gọn: chủ trọ luôn chọn khoản hoàn vốn nhanh nhất, chưa có sự kiện hay quảng cáo. "Tốt" là lấp 92% phòng, "vừa" là 75%.
+**Bảng này tính với giá của bản kế hoạch trước, sẽ chạy lại bằng mô phỏng nhanh ở giai đoạn 2.** Đó là một mô hình rút gọn: chủ trọ luôn chọn khoản hoàn vốn nhanh nhất, chưa có sự kiện hay quảng cáo. "Tốt" là lấp 92% phòng, "vừa" là 75%.
 
 | Mốc | Chơi tốt | Chơi vừa |
 |---|---|---|
@@ -237,7 +248,8 @@ Mức hướng tới = 60, cộng trừ các khoản sau, rồi mỗi tuần d�
 |---|---|
 | Giá so với giá hợp lý | −25 đến +10 |
 | Cấp phòng so với kỳ vọng | −15 đến +15 |
-| Tiện ích | 0 đến +15 |
+| Tiện ích, cấp khu giặt phơi chung | 0 đến +15 |
+| Đồ phơi bị ướt mưa (khu giặt dưới cấp 4) | 0 đến −5 |
 | Hư hỏng chưa sửa | 0 đến −20 |
 | Đông người | 0 đến −10 |
 | Tầng cao không thang máy (người già, con nhỏ) | −3 mỗi tầng từ tầng 4 |
@@ -326,38 +338,36 @@ Trung bình khoảng 1-2 sự kiện cần quyết định mỗi tháng. Tin nh�
 
 ## 9. Hình ảnh
 
-### 9.1 Khung toà nhà (pixel gốc)
+### 9.1 Khung toà nhà
+
+Nhìn chếch từ trên xuống. Đơn vị là đơn vị cảnh, 16 đơn vị bằng một ô sàn, mỗi đơn vị có 2 × 2 điểm ảnh.
 
 | Phần | Kích thước |
 |---|---|
-| 1 ô phòng | 96 px. Phòng nhỏ 96, vừa 144, lớn 192, lớn nhất 288 |
-| Chiều cao một tầng | 112 px: trong phòng 88, hành lang trước 12, sàn 12 |
-| Cầu thang / hố thang máy | 64 px / 48 px (hố luôn chừa sẵn) |
-| Bề ngang toà nhà | 688 px |
-| Sân và cổng bên trái | khoảng 360 px |
+| Phòng 6 / 9 / 12 / 15 / 18 ô | rộng 96 / 144 / 192 / 240 / 288 |
+| Chiều cao một tầng | 208: tường sau 70, sàn sâu 96 (6 ô), hành lang trước 32 (2 ô), mặt tấm sàn 10 |
+| Đầu tầng | 96 (6 ô): cầu thang 40, còn lại là khu giặt phơi hoặc sảnh |
+| Bề ngang toà nhà | 672 |
+| Tháp thang máy | 48, xây sát hồi trái ở giai đoạn 3 |
+| Sân và cổng bên trái | 360 |
 
-**Hành lang ở mặt trước.** Các phòng nằm cạnh nhau, nên nếu không có hành lang thì khách phải đi xuyên phòng người khác. Tôi đặt một lối đi hẹp phía trước dãy phòng, giống hành lang nhà trọ thật với mặt tường được cắt bỏ. Khách đi dọc hành lang rồi bước vào phòng mình.
-
-Zoom chỉ ở mức nguyên: x1, x2, x3, x4.
+- Tầng trệt để xe, tầng ở đầu tiên là tầng 2.
+- Khách đi dọc hành lang phía trước rồi bước vào phòng mình.
+- Zoom x1, x2, x4. Ở x2 mỗi điểm ảnh của hình đúng bằng một điểm trên màn hình.
 
 ### 9.2 Nhân vật
 
-Kết quả đọc mẫu "girl": khung 48×64, chân ở (24, 61), 8 frame đứng (3 hình/giây), 8 frame đi (10 hình/giây), quay trái bằng cách lật hình. Hai điểm phải đổi khi đưa vào game:
-
-- **Bóng dưới chân** đang vẽ liền vào hình bằng màu xám đặc. Tách ra và để game vẽ bán trong suốt, nếu không sẽ lộ trên nền tối.
-- **Tóc, áo, quần, giày** đang nằm chung một lưới. Vẽ lại thành lớp: bóng, tóc sau, thân, quần, giày, áo, đầu và mặt, tóc trước, phụ kiện.
-
-Đầu và tóc chỉ vẽ một lần cho mỗi hướng rồi dịch theo từng frame. Áo quần mới phải vẽ theo từng tư thế. Màu đổi bằng cách thay dải màu lúc chạy. Bộ đầu tiên gồm 3 thân (trẻ em, người lớn, người già), 6 kiểu tóc, 4 áo, 3 quần/váy và 2 giày.
-
-Hoạt ảnh: đứng, đi, leo cầu thang, ngủ, nấu ăn, học/làm việc, trò chuyện, chuyển đồ.
+Dùng bộ vẽ của repo `halsa121/school`, thu còn 80% để hai người nằm vừa giường đôi. Đã có đứng, đi, ngủ và 4 người mẫu. Giai đoạn 4 thêm trẻ em, người già, nhiều kiểu tóc và quần áo, cùng các hoạt ảnh leo cầu thang, nấu ăn, học và làm việc, trò chuyện, chuyển đồ, giặt và phơi đồ.
 
 ### 9.3 Phòng
 
-4 loại phòng × 4 mốc hình (cấp 1, 4, 7, 10) = 16 nền phòng, dùng chung một bộ đồ đạc. Các cấp ở giữa thêm một món đồ nhỏ để thấy có thay đổi.
+5 hạng × 10 cấp = 50 hình, thêm 10 cấp của khu giặt phơi chung. Các cấp dùng chung bộ đồ đạc trong `art/ve/do-dac.ts`, mỗi cấp thêm hoặc thay vài món theo lộ trình trong tài liệu. Hiện có cấp 1 của cả 5 hạng và cấp 5 của Phòng Nhỏ.
+
+Ở giai đoạn 1, phòng trống vẫn hiện đủ đồ như mẫu đã duyệt. Giai đoạn 2 thêm bản phòng trống ít đồ, để nhìn là biết phòng nào có khách.
 
 ### 9.4 Đổi hình không sửa logic
 
-Code gọi hình theo tên (`room.nho.t1`, `char.adult.walk`) qua một bảng kê. Chưa có file thì vẽ hình tạm bằng code với cùng kích thước.
+Code gọi hình theo tên (`phong-nho-1`, `giat-phoi-1`) qua bảng kê `manifest.json`. Cấp nào chưa vẽ thì dùng hình của cấp gần nhất bên dưới.
 
 ---
 
@@ -367,11 +377,11 @@ Cuối mỗi giai đoạn: chạy test, tự chơi thử bằng trình duyệt t
 
 | GĐ | Nội dung | Xong khi |
 |---|---|---|
-| 1 | Khung dự án, `CLAUDE.md`, `ASSETS.md`, RNG, đồng hồ, tốc độ, camera, toà nhà khởi đầu (hình tạm và sprite "girl"), lưu/tải/xuất/nhập. **Vẽ mẫu 1 phòng trọ và nhân vật tách lớp để duyệt** | Kéo, zoom, đổi tốc độ được; tải lại trang vẫn còn game |
-| 2 | Quảng cáo, ứng viên, hợp đồng, đặt giá, thu chi, hài lòng cơ bản, phá sản, mô phỏng nhanh bản đầu | Chơi trọn 3 năm; đặt giá sai thì thua được, đặt đúng thì có lãi |
-| 3 | Xây phòng, nâng cấp, thêm tầng, 4 loại sàn, thang máy | Xây từ 2 phòng lên 8 tầng; không loại sàn nào luôn tốt nhất |
-| 4 | Nhân vật nhiều lớp, đủ hoạt ảnh, quan hệ, vòng đời | Mô phỏng 50 năm không hỏng quan hệ; bấm tên xem được mọi người |
-| 5 | 34 sự kiện, mùa, thời tiết | Mỗi sự kiện có test chạy đủ mọi lựa chọn |
+| 1 | Khung dự án, `CLAUDE.md`, `ASSETS.md`, RNG, đồng hồ, tốc độ, camera, toà nhà khởi đầu, lưu/tải/xuất/nhập. Mẫu phòng và nhân vật để duyệt, rồi đưa hình đã duyệt vào game | Kéo, zoom, đổi tốc độ được; tải lại trang vẫn còn game |
+| 2 | Quảng cáo, ứng viên, hợp đồng, đặt giá, thu chi, hài lòng cơ bản, phá sản, mô phỏng nhanh bản đầu, hình phòng trống | Chơi trọn 3 năm; đặt giá sai thì thua được, đặt đúng thì có lãi |
+| 3 | Xây phòng, nâng cấp phòng và khu giặt phơi chung, hộp thoại xây tầng với 5 thẻ kiểu sàn, thang máy, thanh trượt cấp 1-10 trong menu gỡ lỗi, hình các cấp còn lại | Xây từ 2 phòng lên 8 tầng; không loại sàn nào luôn tốt nhất |
+| 4 | Nhân vật đa dạng, đủ hoạt ảnh kể cả mang đồ ra giặt phơi, quan hệ, vòng đời | Mô phỏng 50 năm không hỏng quan hệ; bấm tên xem được mọi người |
+| 5 | 34 sự kiện, mùa, thời tiết, mưa làm ướt đồ phơi | Mỗi sự kiện có test chạy đủ mọi lựa chọn |
 | 6 | Chọn tỉnh (34 đơn vị, mở 3), nhiều khu trọ, tiện ích, người quản lý | Thêm khu vực mới chỉ bằng JSON; chuyển khu không mất dữ liệu |
 | 7 | Cân bằng, hướng dẫn, âm thanh, trau chuốt | Đạt mọi tiêu chí mục 13 của đề bài |
 
@@ -402,7 +412,7 @@ Từ giai đoạn 1 đến 5 dùng một khu vực cố định, nhưng đã đ�
 
 | Rủi ro | Cách giảm |
 |---|---|
-| Khối lượng vẽ lớn, nhất là áo quần theo tư thế | Tách lớp, đổi màu, dùng hình tạm; chỉ vẽ hàng loạt sau khi bạn duyệt mẫu |
+| Khối lượng vẽ lớn: 50 hình phòng, 10 hình khu giặt | Dùng chung bộ đồ đạc; cấp chưa vẽ mượn hình cấp dưới; chỉ vẽ hàng loạt sau khi bạn duyệt mẫu |
 | Cuối game thừa tiền, hết việc | Khu trọ mới, tu sửa định kỳ, mục tiêu dài hạn |
 | Nhiều phòng thì phải bấm quá nhiều | Nút áp dụng tất cả, lọc ứng viên, người quản lý |
 | Save vượt dung lượng | Rút gọn người cũ, nén, test trần 2 MB |

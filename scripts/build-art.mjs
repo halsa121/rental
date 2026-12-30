@@ -1,63 +1,74 @@
-// Xuất hình từ art/ ra public/assets (PNG + manifest.json) và art/xuat/*.lua cho pixelart.studio.
-// Chạy: npm run art
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import * as canh from '../art/canh.mjs';
-import { strip, toPng } from '../art/kit.mjs';
-import * as nv from '../art/nhan-vat.mjs';
-import * as phong from '../art/phong.mjs';
-import { characterLua, roomLua } from '../art/lua.mjs';
+// Xuất hình từ art/ve ra public/assets (PNG + manifest.json). Chạy: npm run art
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { personStrip, sheet, withArt } from './nap-ve.mjs';
 
 const OUT = new URL('../public/assets/', import.meta.url);
-rmSync(OUT, { recursive: true, force: true });
-mkdirSync(new URL('nhan-vat/', OUT), { recursive: true });
+mkdirSync(new URL('nguoi/', OUT), { recursive: true });
 
-const sprites = {};
-function save(key, pic, extra = {}) {
-  const file = `${key}.png`;
-  writeFileSync(new URL(file, OUT), toPng(pic));
-  sprites[key] = { file, w: pic.w, h: pic.h, ...extra };
-}
+await withArt(async (load) => {
+  const [canh, khung, phong, nguoi, { SAMPLES }] = await Promise.all(['canh', 'khung-nha', 'phong', 'nguoi', 'mau-nguoi'].map(load));
 
-save('phong-nho-1', phong.smallRoomT1());
-save('o-trong-1', phong.emptySlot(), { temp: true });
-const temp = { temp: true };
-save('hanh-lang', canh.slab(), temp);
-save('buong-thang', canh.stairwell(), temp);
-save('cau-thang', canh.stairs(), temp);
-save('ho-thang-may', canh.shaft(), temp);
-save('tang-tret', canh.ground(), temp);
-save('mai', canh.roof(), temp);
-save('dat', canh.soil(), temp);
-save('duong', canh.road(), temp);
-save('tuong-rao', canh.yardWall(), temp);
-save('cong', canh.gate(), { ...temp, sign: canh.GATE_SIGN });
-save('cay', canh.tree(), temp);
-save('xe-may-do', canh.motorbike('do'), temp);
-save('xe-may-xanh', canh.motorbike('xanhDuong'), temp);
-save('xe-may-den', canh.motorbike('sat'), temp);
-save('xe-banh-mi', canh.foodCart(), temp);
-save('chau-cay', canh.pots(), temp);
-save('cot-dien', canh.pole(), temp);
-save('nha-xa', canh.skyline(), temp);
-save('may', canh.cloud(), temp);
+  /** Kích thước ghi trong manifest là đơn vị cảnh, mỗi đơn vị 2 × 2 điểm ảnh. */
+  const sprites = {};
+  const save = (key, px, extra = {}) => {
+    const file = sheet(px.pw, px.ph);
+    file.put(px, 0, 0);
+    file.save(new URL(`${key}.png`, OUT));
+    sprites[key] = { file: `${key}.png`, w: px.w, h: px.h, ...extra };
+  };
 
-const layers = {};
-for (const [layer, styles] of Object.entries(nv.LAYERS)) {
-  layers[layer] = {};
-  for (const [style, frames] of Object.entries(styles)) {
-    const file = `nhan-vat/${layer}-${style}.png`;
-    writeFileSync(new URL(file, OUT), toPng(strip(frames.map((g) => nv.paint(g)))));
-    layers[layer][style] = file;
+  // Phòng: phong-<hạng>-<cấp>. Cấp chưa vẽ thì game dùng hình của cấp gần nhất bên dưới.
+  save('phong-nho-1', phong.smallLevel1());
+  save('phong-nho-5', phong.smallLevel5());
+  save('phong-nhoRong-1', phong.widerLevel1());
+  save('phong-vua-1', phong.mediumLevel1());
+  save('phong-toVua-1', phong.studioLevel1());
+  save('phong-lon-1', phong.largeLevel1());
+  for (const w of [96, 144, 192, 240, 288]) save(`o-trong-${w}`, khung.emptySlot(w));
+
+  save('giat-phoi-1', khung.laundryLevel1());
+  save('sanh', khung.lounge());
+  save('dau-tang-tret', khung.groundBay());
+  save('tang-tret', khung.garage());
+  save('cot-nha', khung.column());
+  save('cau-thang', khung.stairs());
+  save('hanh-lang', khung.corridor());
+  save('lan-can', khung.railing());
+  save('mai', khung.roof());
+
+  save('san', canh.yard());
+  save('co', canh.lawn());
+  save('duong', canh.road());
+  save('pho-xa', canh.town());
+  save('may', canh.cloud());
+  save('tuong-rao', canh.backWall());
+  save('hang-rao', canh.fence());
+  save('cong', canh.gate(), { sign: canh.GATE_SIGN });
+  save('cot-dien', canh.pole(), { lamp: canh.POLE_LAMP });
+  save('cot-dien-cuoi', canh.pole(true), { lamp: canh.POLE_LAMP });
+  save('cay', canh.streetTree());
+  save('cay-phuong', canh.flameTree());
+  save('bon-hoa', canh.planter());
+  for (const dye of ['do', 'xanh', 'den', 'kem']) save(`xe-may-${dye}`, canh.motorbike(dye));
+  save('xe-dap', canh.bicycle());
+  save('xe-banh-mi', canh.breadCart());
+
+  // Nhân vật: mỗi người một dải khung hình.
+  const people = {}, anims = {};
+  let frame = {}, from = 0;
+  for (const [pose, { count, fps }] of Object.entries(nguoi.POSES)) { anims[pose] = { from, frames: count, fps }; from += count; }
+  for (const [name, person] of Object.entries(SAMPLES)) {
+    const { strip, ...size } = personStrip(nguoi, person);
+    strip.save(new URL(`nguoi/${name}.png`, OUT));
+    people[name] = `nguoi/${name}.png`;
+    frame = size;
   }
-}
-const baseRamps = Object.fromEntries(Object.entries(nv.MATERIALS).map(([m, letters]) => [m, [...letters].map((l) => nv.BASE_PAL[l])]));
-const manifest = {
-  sprites,
-  character: { frameW: nv.W, frameH: nv.H, anchor: nv.ANCHOR, anims: nv.ANIMS, order: nv.ORDER, layers, baseRamps, ramps: nv.RAMPS, samples: nv.SAMPLES },
-};
-writeFileSync(new URL('manifest.json', OUT), JSON.stringify(manifest, null, 1) + '\n');
-
-mkdirSync(new URL('../art/xuat/', import.meta.url), { recursive: true });
-writeFileSync(new URL('../art/xuat/phong.lua', import.meta.url), roomLua('phong_nho_cap1', phong.smallRoomT1()));
-writeFileSync(new URL('../art/xuat/nhan-vat.lua', import.meta.url), characterLua());
-console.log(`Đã xuất ${Object.keys(sprites).length} hình và ${Object.values(layers).flatMap(Object.keys).length} lớp nhân vật.`);
+  writeFileSync(new URL('manifest.json', OUT), JSON.stringify({ density: 2, sprites, character: { ...frame, anims, people } }, null, 1) + '\n');
+  // Xoá hình không còn dùng. Không xoá cả thư mục, vì Vite đang chạy sẽ không thấy hình mới nữa.
+  const kept = new Set(['manifest.json', ...Object.values(sprites).map((s) => s.file), ...Object.values(people)]);
+  for (const entry of readdirSync(OUT, { recursive: true, withFileTypes: true })) {
+    const path = `${entry.parentPath.replaceAll('\\', '/').endsWith('/nguoi') ? 'nguoi/' : ''}${entry.name}`;
+    if (entry.isFile() && !kept.has(path)) rmSync(new URL(path, OUT));
+  }
+  console.log(`Đã xuất ${Object.keys(sprites).length} hình và ${Object.keys(people).length} nhân vật.`);
+});

@@ -224,10 +224,11 @@ export const FIT = 0.8;
 export interface Figure { image: Px; footX: number; footY: number; scale: number }
 export const fullSize = (image: Px): Figure => ({ image, footX: MID_X + 0.5, footY: FOOT_Y + 1, scale: 1 });
 
-/** Phóng 8 lần có vuốt bậc thang rồi lấy màu chiếm đa số ở mỗi ô 5 × 5, nên không sinh màu mới. */
-export function fitPerson(a: Person, pose: Pose, frame: number): Figure {
-  const src = paintPerson(a, pose, frame, false);
-  const big = smoothDouble(smoothDouble(smoothDouble(src))), step = 5, w = Math.ceil(CHAR_W * FIT), h = Math.ceil(CHAR_H * FIT), out = new Px(w, h, DETAIL);
+/** Thu hình còn 80%: phóng có vuốt bậc thang tới 8 điểm mỗi đơn vị rồi lấy màu chiếm đa số ở mỗi ô 5 × 5, nên không sinh màu mới. */
+export function shrink(src: Px): Px {
+  let big = src;
+  while (big.k < 8) big = smoothDouble(big);
+  const step = 5, out = new Px(Math.ceil(src.w * FIT), Math.ceil(src.h * FIT), DETAIL);
   for (let y = 0; y < out.ph; y++) for (let x = 0; x < out.pw; x++) {
     const votes = new Map<number, number>();
     for (let j = 0; j < step; j++) for (let i = 0; i < step; i++) {
@@ -236,8 +237,14 @@ export function fitPerson(a: Person, pose: Pose, frame: number): Figure {
     }
     let best = 0, most = 0;
     for (const [v, n] of votes) if (n > most) { best = v; most = n; }
-    if (best >>> 24) out.speck(x / DETAIL, y / DETAIL, ((best & 255) << 16) | (best & 0xff00) | ((best >>> 16) & 255));
+    // Bóng đổ nửa trong suốt vẫn giữ độ trong.
+    if (best >>> 24) out.veil(x / DETAIL, y / DETAIL, ((best & 255) << 16) | (best & 0xff00) | ((best >>> 16) & 255), (best >>> 24) / 255);
   }
+  return out;
+}
+
+export function fitPerson(a: Person, pose: Pose, frame: number): Figure {
+  const out = shrink(paintPerson(a, pose, frame, false));
   // Mắt vẽ lại ở lưới mịn cho hai bên bằng nhau; chỗ tóc mái che thì bỏ qua.
   const [cx, cy] = headAt(a, pose, frame), skin = SKIN[a.skin], bare = [skin.light, skin.base, skin.shade, skin.blush], z = FIT * DETAIL, top = Math.round((cy - 1) * z), shut = asleepOrBlink(pose, frame);
   const mark = (x: number, y: number, c: Hex) => { const v = out.data[y * out.pw + x] ?? 0; if (v >>> 24 && bare.includes(((v & 255) << 16) | (v & 0xff00) | ((v >>> 16) & 255))) out.speck(x / DETAIL, y / DETAIL, c); };

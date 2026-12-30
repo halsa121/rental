@@ -5,6 +5,7 @@ import './ui/style.css';
 import Phaser from 'phaser';
 import { ASSET_DIR, PIXEL_FONT, type Manifest } from './game/assets';
 import { WorldScene } from './game/WorldScene';
+import { withDebugTower } from './debug';
 import { Session } from './session';
 import { dateOf } from './sim/clock';
 import { fromJson, toJson } from './sim/save';
@@ -37,7 +38,7 @@ async function start(): Promise<void> {
 
   const hud = new Hud(document.getElementById('ui')!, session, {
     openMenu: showMenu,
-    zoomBy: (step) => scene.setZoom(scene.zoom + step),
+    zoomBy: (step) => scene.stepZoom(step),
     closeCard: () => scene.select(null),
   });
   const scene = new WorldScene(session, manifest, {
@@ -94,6 +95,13 @@ async function start(): Promise<void> {
         run: () => confirm('Bắt đầu ván mới?', `Ván đang chơi (${formatDate(session.state.week)}) sẽ bị xoá. Muốn giữ lại thì xuất file lưu trước.`,
           'Xoá và chơi mới', () => replaceGame(freshGame(), 'Đã mở khu trọ mới.')),
       },
+      ...(import.meta.env.DEV
+        ? [{
+            label: 'Gỡ lỗi: dựng toà 5 tầng',
+            run: () => confirm('Dựng toà 5 tầng để kiểm tra?', 'Khu trọ đang chơi sẽ được thay bằng toà nhà đủ 5 kiểu sàn. Muốn giữ ván này thì xuất file lưu trước.',
+              'Dựng toà nhà', () => replaceGame(withDebugTower(session.state), 'Đã dựng toà 5 tầng.')),
+          }]
+        : []),
     ]);
   }
 
@@ -136,8 +144,8 @@ async function start(): Promise<void> {
       event.preventDefault(); // không để phím cách bấm nhầm nút đang được chọn
       session.togglePause();
     } else if (speed !== undefined) session.setSpeed(speed);
-    else if (event.key === '+' || event.key === '=') scene.setZoom(scene.zoom + 1);
-    else if (event.key === '-') scene.setZoom(scene.zoom - 1);
+    else if (event.key === '+' || event.key === '=') scene.stepZoom(1);
+    else if (event.key === '-') scene.stepZoom(-1);
     else if (event.key === 'Escape') scene.select(null);
   });
 

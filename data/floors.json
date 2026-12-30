@@ -1,18 +1,65 @@
 {
   "slotUnits": 6,
   "maxRoomLevel": 10,
-  "artTiers": [1, 4, 7, 10],
   "roomSizes": {
-    "nho": { "name": "Phòng nhỏ", "units": 1, "maxAdults": 2, "maxChildren": 1 },
-    "vua": { "name": "Phòng vừa", "units": 1.5, "maxAdults": 3, "maxChildren": 1 },
-    "lon": { "name": "Phòng lớn", "units": 2, "maxAdults": 3, "maxChildren": 2 },
-    "lonNhat": { "name": "Phòng lớn nhất", "units": 3, "maxAdults": 4, "maxChildren": 2 }
+    "nho": {
+      "name": "Phòng Nhỏ",
+      "units": 1,
+      "adultsByLevel": [{ "from": 1, "max": 1 }, { "from": 5, "max": 2 }],
+      "maxChildren": 1,
+      "hasPrivateBathroom": true,
+      "hasPrivateLaundry": false,
+      "levelNames": ["Trọ thô sơ", "Sạch sẽ cơ bản", "Bếp mini và góc học", "Giường sắt, quạt mát", "Gác lửng", "Máy lạnh, nước nóng", "Tủ lạnh, tủ gỗ", "Sàn gỗ ấm cúng", "Tối ưu công năng", "Phòng nhỏ cao cấp"]
+    },
+    "nhoRong": {
+      "name": "Phòng Nhỏ+",
+      "units": 1.5,
+      "adultsByLevel": [{ "from": 1, "max": 1 }, { "from": 4, "max": 2 }],
+      "maxChildren": 1,
+      "hasPrivateBathroom": true,
+      "hasPrivateLaundry": false,
+      "levelNames": ["Cơ bản rộng rãi", "Hoàn thiện cơ bản", "Bếp và góc làm việc", "Gác lửng rộng", "Máy lạnh, nước nóng", "Tủ lạnh, tủ gỗ", "Góc đọc sách", "Sàn gỗ, vệ sinh mới", "Tiện nghi hiện đại", "Căn hộ nhỏ"]
+    },
+    "vua": {
+      "name": "Phòng Vừa",
+      "units": 2,
+      "adultsByLevel": [{ "from": 1, "max": 2 }],
+      "maxChildren": 1,
+      "hasPrivateBathroom": true,
+      "hasPrivateLaundry": true,
+      "levelNames": ["Rộng cơ bản", "Nội thất gọn sạch", "Tủ gỗ, bàn làm việc đôi", "Tủ lạnh, máy giặt riêng", "Máy lạnh, nước nóng", "Góc thư giãn", "Tivi, máy giặt lồng ngang", "Sàn gỗ, đèn ấm", "Bếp hiện đại", "Phòng vừa cao cấp"]
+    },
+    "toVua": {
+      "name": "Phòng To Vừa",
+      "units": 2.5,
+      "adultsByLevel": [{ "from": 1, "max": 2 }, { "from": 5, "max": 3 }],
+      "maxChildren": 2,
+      "hasPrivateBathroom": true,
+      "hasPrivateLaundry": true,
+      "levelNames": ["Studio gọn cơ bản", "Nội thất gỗ", "Tủ lạnh, máy giặt riêng", "Máy lạnh, nước nóng", "Phòng khách và tivi", "Bếp đủ món", "Sàn gỗ, vách nan", "Góc làm việc tại nhà", "Căn hộ thông minh", "Studio hạng sang"]
+    },
+    "lon": {
+      "name": "Phòng Lớn",
+      "units": 3,
+      "adultsByLevel": [{ "from": 1, "max": 2 }, { "from": 4, "max": 3 }],
+      "maxChildren": 2,
+      "hasPrivateBathroom": true,
+      "hasPrivateLaundry": true,
+      "levelNames": ["Studio lớn", "Điện gia dụng", "Máy lạnh, nước nóng", "Phòng khách hoàn chỉnh", "Góc làm việc sâu", "Tách phòng ngủ", "Sàn gỗ, đèn ấm", "Vệ sinh ốp đá", "Căn hộ thông minh", "Penthouse"]
+    }
   },
   "floorTypes": {
-    "6": { "name": "Sàn 6 phòng", "slots": ["nho", "nho", "nho", "nho", "nho", "nho"], "sharedUnits": 0 },
-    "4": { "name": "Sàn 4 phòng", "slots": ["nho", "lon", "lon", "nho"], "sharedUnits": 0 },
-    "3": { "name": "Sàn 3 phòng", "slots": ["vua", "vua", "vua"], "sharedUnits": 1.5 },
-    "2": { "name": "Sàn 2 phòng", "slots": ["lonNhat", "lonNhat"], "sharedUnits": 0 }
+    "6": { "name": "Sàn 6 phòng", "slots": ["nho", "nho", "nho", "nho", "nho", "nho"], "buildFactor": 1 },
+    "4": { "name": "Sàn 4 phòng", "slots": ["nho", "nho", "vua", "vua"], "buildFactor": 1.6 },
+    "3A": { "name": "Sàn 3A, 1 to 2 nhỏ", "slots": ["nhoRong", "nhoRong", "lon"], "buildFactor": 1.95 },
+    "3B": { "name": "Sàn 3B, 2 to 1 nhỏ", "slots": ["nho", "toVua", "toVua"], "buildFactor": 2.15 },
+    "2": { "name": "Sàn 2 phòng", "slots": ["lon", "lon"], "buildFactor": 2.5 }
   },
+  "sharedLaundry": {
+    "name": "Khu giặt phơi chung",
+    "coveredFrom": 4,
+    "levelNames": ["Bệ giặt tay lộ thiên", "Sào inox, có đèn", "Máy giặt đầu tiên", "Mái che mưa", "Thêm máy, chia chỗ phơi", "Máy sấy", "Giàn phơi hai tầng", "Máy giặt lồng ngang", "Quẹt thẻ, góc ủi đồ", "Khu giặt sấy kiểu mẫu"]
+  },
+  "lounge": { "name": "Sảnh ban công" },
   "start": { "floorType": "6", "rooms": 2 }
 }

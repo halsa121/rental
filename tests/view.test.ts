@@ -1,27 +1,33 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { floors } from '../src/data';
-import type { LookSpec, Manifest } from '../src/game/assets';
+import { floors, type FloorType, type RoomSize } from '../src/data';
+import { withDebugTower } from '../src/debug';
+import { levelTexture, type Manifest } from '../src/game/assets';
 import { daylightAt } from '../src/game/daylight';
-import { BUILDING_W, clampScroll, defaultZoom, laneY, ROOMS_X, slotAt, slotRect } from '../src/game/layout';
+import {
+  BAY_W, BUILDING_W, clampScroll, defaultZoom, LANE_H, laneY, nextZoom, refRect, ROOF_H, ROOM_H, ROOMS_X, SLAB_H, slotAt, slotRect, STAIR_W, UNIT_W,
+} from '../src/game/layout';
 import { formatDate, formatMoney } from '../src/ui/format';
-import { createFloor, newGame } from '../src/sim/state';
+import { findProblems } from '../src/sim/invariants';
+import { newGame } from '../src/sim/state';
 
 const manifest = JSON.parse(readFileSync('public/assets/manifest.json', 'utf8')) as Manifest;
 const start = () => newGame({ seed: 1, regionId: 'tp-hcm', areaId: 'lang-dai-hoc-thu-duc' });
 
 describe('bố cục', () => {
   it('bấm vào giữa ô nào thì ra đúng ô đó, với mọi loại sàn', () => {
-    const state = start();
+    const state = withDebugTower(start());
     const property = state.properties[0]!;
-    property.floors = (['6', '4', '3', '2'] as const).map((type, i) => createFloor(state, i + 2, type, 2));
+    expect(findProblems(state)).toEqual([]);
+    expect(property.floors.map((floor) => floor.laundryLevel)).toEqual([1, 1, 1, 1, null]);
     for (const floor of property.floors) {
-      floor.slots.forEach((_, i) => {
-        const r = slotRect(floor, i);
+      for (const slotIndex of ['bay', ...floor.slots.keys()] as const) {
+        const r = refRect(floor, slotIndex);
         expect(Number.isInteger(r.x) && Number.isInteger(r.w)).toBe(true);
-        expect(r.x + r.w).toBeLessThanOrEqual(ROOMS_X + 96 * floors.slotUnits);
-        expect(slotAt(property, r.x + r.w / 2, r.y + r.h / 2)).toMatchObject({ floorLevel: floor.level, slotIndex: i });
-      });
+        expect(slotAt(property, r.x + r.w / 2, r.y + r.h / 2)).toMatchObject({ floorLevel: floor.level, slotIndex });
+      }
+      const last = slotRect(floor, floor.slots.length - 1);
+      expect(last.x + last.w).toBe(ROOMS_X + UNIT_W * floors.slotUnits);
     }
     expect(slotAt(property, 100, -150)).toBeNull();
     expect(slotAt(property, ROOMS_X + 10, laneY(1) - 10)).toBeNull();
@@ -31,8 +37,9 @@ describe('bố cục', () => {
     expect(clampScroll(-999, 100, -50, 500)).toBe(-50);
     expect(clampScroll(999, 100, -50, 500)).toBe(350);
     expect(clampScroll(0, 600, 0, 500)).toBe(-50);
-    expect(defaultZoom(1920, 1080)).toBe(2);
-    expect(defaultZoom(390, 844)).toBe(1);
+    expect(defaultZoom(1920)).toBe(2);
+    expect(defaultZoom(390)).toBe(1);
+    expect([nextZoom(1, 1), nextZoom(2, 1), nextZoom(4, 1), nextZoom(4, -1), nextZoom(1, -1)]).toEqual([2, 4, 4, 2, 1]);
   });
 });
 
@@ -49,35 +56,38 @@ it('tiền và ngày viết kiểu Việt Nam', () => {
 });
 
 describe('hình đã xuất', () => {
-  it('manifest khớp file, hình phủ hết bề ngang toà nhà', () => {
-    for (const info of Object.values(manifest.sprites)) expect(existsSync(`public/assets/${info.file}`), info.file).toBe(true);
-    for (const styles of Object.values(manifest.character.layers)) {
-      for (const file of Object.values(styles)) expect(existsSync(`public/assets/${file}`), file).toBe(true);
+  const size = (key: string) => [manifest.sprites[key]?.w, manifest.sprites[key]?.h];
+
+  it('manifest khớp file, cỡ file đúng mật độ đã ghi', () => {
+    for (const info of Object.values(manifest.sprites)) {
+      const png = readFileSync(`public/assets/${info.file}`);
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)], info.file).toEqual([info.w * manifest.density, info.h * manifest.density]);
     }
-    expect(manifest.sprites['hanh-lang']?.w).toBe(BUILDING_W);
+    const { frameW, frameH, anims, people } = manifest.character;
+    const frames = Math.max(...Object.values(anims).map((a) => a.from + a.frames));
+    for (const file of Object.values(people)) {
+      const png = readFileSync(`public/assets/${file}`);
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)], file).toEqual([frameW * frames, frameH]);
+    }
   });
 
-  it('hình lặp có cạnh là luỹ thừa của 2, nếu không Phaser làm nhoè', () => {
-    for (const key of ['dat', 'duong', 'nha-xa']) {
-      const { w, h } = manifest.sprites[key]!;
-      expect([Math.log2(w) % 1, Math.log2(h) % 1], key).toEqual([0, 0]);
-    }
+  it('khung nhà khớp bố cục', () => {
+    expect(size('hanh-lang')).toEqual([BUILDING_W, LANE_H + SLAB_H]);
+    expect(size('tang-tret')).toEqual([BUILDING_W - BAY_W, ROOM_H]);
+    for (const key of ['giat-phoi-1', 'sanh', 'dau-tang-tret']) expect(size(key)).toEqual([BAY_W, ROOM_H]);
+    expect(manifest.sprites['cau-thang']?.w).toBe(STAIR_W);
+    expect(manifest.sprites['mai']?.h).toBe(ROOF_H);
   });
 
-  it('dải màu dài bằng nhau, màu gốc không trùng để đổi màu không lẫn', () => {
-    const { baseRamps, ramps, layers, samples } = manifest.character;
-    const base = Object.values(baseRamps).flat();
-    expect(new Set(base).size).toBe(base.length);
-    for (const [material, named] of Object.entries(ramps)) {
-      for (const ramp of Object.values(named)) expect(ramp).toHaveLength(baseRamps[material as keyof typeof baseRamps].length);
+  it('ô nào của kiểu sàn nào cũng có hình đúng cỡ, dù đã xây hay chưa, ở mọi cấp', () => {
+    for (const [type, { slots }] of Object.entries(floors.floorTypes)) {
+      slots.forEach((id: RoomSize, i) => {
+        const { w, h } = slotRect({ level: 2, type: type as FloorType }, i);
+        expect(size(`o-trong-${w}`)).toEqual([w, h]);
+        for (let level = 1; level <= floors.maxRoomLevel; level++) expect(size(levelTexture(manifest, `phong-${id}`, level))).toEqual([w, h]);
+      });
     }
-    for (const look of Object.values(samples) as LookSpec[]) {
-      for (const layer of ['toc', 'ao', 'quan', 'giay'] as const) {
-        expect(layers[layer][look[layer][0]]).toBeDefined();
-        expect(ramps[layer][look[layer][1]]).toBeDefined();
-      }
-      expect(ramps.da[look.da]).toBeDefined();
-      expect(ramps.tay[look.tay]).toBeDefined();
-    }
+    expect(levelTexture(manifest, 'phong-nho', 4)).toBe('phong-nho-1');
+    expect(levelTexture(manifest, 'phong-nho', 7)).toBe('phong-nho-5');
   });
 });

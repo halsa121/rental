@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import type { Manifest } from './assets';
 
-/** Một vòng đi 8 frame ở 10 hình/giây bước được chừng 27 px. Lệch số này thì chân bị trượt. */
-const WALK_SPEED = 34;
+/** Đơn vị cảnh mỗi giây, khớp với sải chân của 8 khung hình đi ở 10 hình/giây. Lệch số này thì chân bị trượt. */
+const WALK_SPEED = 27;
 
 /** Người đi dạo cho vui mắt trong một đoạn đất, không ảnh hưởng mô phỏng. */
 export class Walker {
@@ -21,8 +21,8 @@ export class Walker {
   ) {
     const { anchor, frameW, frameH } = manifest.character;
     const x = Phaser.Math.Between(range[0], range[1]);
-    this.shadow = scene.add.image(x, y, 'bong').setOrigin(0.5, 0.5).setAlpha(0.28).setDepth(depth);
-    this.sprite = scene.add.sprite(x, y, key).setOrigin(anchor[0] / frameW, anchor[1] / frameH).setDepth(depth);
+    this.shadow = scene.add.image(x, y, 'bong').setScale(1 / manifest.density).setDepth(depth);
+    this.sprite = scene.add.sprite(x, y, key).setOrigin(anchor[0] / frameW, anchor[1] / frameH).setScale(1 / manifest.density).setDepth(depth);
     this.target = x;
     this.waitMs = Phaser.Math.Between(500, 4000);
     this.sprite.play({ key: `${key}:idle`, startFrame: Phaser.Math.Between(0, 5) });

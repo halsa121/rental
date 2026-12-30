@@ -1,16 +1,18 @@
 import Phaser from 'phaser';
-import { floors, time } from '../data';
+import { time } from '../data';
 import type { Session } from '../session';
 import { roomNumber, type Property, type Room } from '../sim/state';
-import { createCharacter, createPixelText, preloadAll, textureOr, type Manifest } from './assets';
+import { createPeopleAnims, createPixelText, levelTexture, personKey, pixelTextWidth, preloadAll, type Manifest } from './assets';
 import { daylightAt, mix } from './daylight';
 import {
-  BUILDING_W, BUILDING_X, LANE_FEET, LANE_H, MAX_ZOOM, MIN_ZOOM, ROOF_H, ROOM_H, STAIR_W, UNIT_W,
-  clampScroll, defaultZoom, laneY, slotAt, slotRect, worldBounds, type SlotRef,
+  BUILDING_W, BUILDING_X, ELEVATOR_W, LANE_FEET, LANE_H, ROOF_H, ROOM_H, ROOMS_X, YARD_BACK, YARD_FRONT, YARD_RIGHT,
+  clampScroll, defaultZoom, laneY, nextZoom, refRect, slotAt, slotRect, worldBounds, type SlotRef,
 } from './layout';
 import { Walker } from './Walker';
 
-const DEPTH = { sky: 0, far: 1, back: 2, building: 3, stairs: 4, label: 5, prop: 6, people: 7, front: 8, night: 20, light: 21, select: 30 };
+/** Mọi thứ đứng trên mặt đất xếp lớp theo chân: `ground + y`. Toà nhà có chân ở y = 0, các lớp trong nhà cách nhau phần lẻ. */
+const DEPTH = { sky: 0, far: 1, land: 2, ground: 200, night: 1000, light: 1001, select: 1002 };
+const IN_HOUSE = { room: 0, stairs: 0.1, people: 0.2, rail: 0.3, label: 0.4 };
 const SKY_BANDS = 14;
 const DRAG_THRESHOLD = 6;
 
@@ -21,9 +23,12 @@ export interface WorldEvents {
 
 export class WorldScene extends Phaser.Scene {
   private building: Phaser.GameObjects.GameObject[] = [];
+  /** Số phòng, chỉ hiện khi đủ gần để đọc. */
+  private labels: Phaser.GameObjects.Image[] = [];
   private buildingKey = '';
   private signName = '';
   private sign!: Phaser.GameObjects.Image;
+  private signArea = { x: 0, y: 0, w: 0, h: 0 };
   private sky!: Phaser.GameObjects.Graphics;
   private night!: Phaser.GameObjects.Rectangle;
   private lamps: Phaser.GameObjects.Image[] = [];
@@ -62,8 +67,11 @@ export class WorldScene extends Phaser.Scene {
     const camera = this.cameras.main;
     camera.setOrigin(0, 0);
     camera.setBackgroundColor(0x7b6048);
-    this.center = { x: BUILDING_X - 20, y: laneY(2) - 10 }; // thấy cả cổng lẫn hai phòng đầu
-    this.setZoom(defaultZoom(this.scale.width, this.scale.height));
+    const zoom = defaultZoom(this.scale.width);
+    const viewW = this.scale.width / zoom;
+    // Màn hình rộng thì thấy từ cổng, hẹp thì bắt đầu ở toà nhà. Đỉnh tầng 2 nằm ngay dưới thanh trên cùng.
+    this.center = { x: (viewW > 700 ? 60 : BUILDING_X - 20) + viewW / 2, y: laneY(2) - ROOM_H + (this.scale.height / 2 - 76) / zoom };
+    this.setZoom(zoom);
     this.scale.on(Phaser.Scale.Events.RESIZE, () => this.applyCamera());
     this.setupInput();
     const off = this.session.onChange(() => this.syncProperty());
@@ -86,7 +94,7 @@ export class WorldScene extends Phaser.Scene {
       for (const walker of this.walkers) walker.update(ms);
       for (const cloud of this.clouds) {
         cloud.x += (cloud.getData('speed') as number) * (ms / 1000);
-        if (cloud.x > 2200) cloud.x = -1400;
+        if (cloud.x > 2600) cloud.x = -1600;
       }
     }
     this.syncDaylight();
@@ -96,70 +104,95 @@ export class WorldScene extends Phaser.Scene {
 
   private createEffects(): void {
     const g = this.make.graphics({}, false);
-    g.fillStyle(0x000000).fillRect(4, 0, 20, 5).fillRect(2, 1, 24, 3).fillRect(0, 2, 28, 1);
-    g.generateTexture('bong', 28, 5).clear();
+    g.fillStyle(0x4a3350, 0.2).fillRect(4, 0, 32, 12).fillRect(2, 2, 36, 8).fillRect(0, 4, 40, 4);
+    g.generateTexture('bong', 40, 12).clear();
     // Quầng đèn hắt xuống, sáng dần theo từng bậc thay vì chuyển mềm
-    for (const [half, alpha] of [[35, 0.09], [27, 0.08], [19, 0.08]] as const) {
+    for (const [half, alpha] of [[70, 0.09], [54, 0.08], [38, 0.08]] as const) {
       g.fillStyle(0xffd98a, alpha);
-      for (let y = 0; y < 84; y += 4) {
-        const top = half / 2;
-        const w = Math.round(top + ((half - top) * y) / 84);
-        g.fillRect(36 - w, y, w * 2, 4);
+      for (let y = 0; y < 168; y += 4) {
+        const w = Math.round((half / 2) * (1 + y / 168));
+        g.fillRect(72 - w, y, w * 2, 4);
       }
     }
-    g.generateTexture('quang-den', 72, 84).destroy();
+    g.generateTexture('quang-den', 144, 168).destroy();
+  }
+
+  /** Đặt một hình, `x`, `y` là góc trên trái theo đơn vị cảnh. */
+  private place(key: string, x: number, y: number, depth: number): Phaser.GameObjects.Image {
+    return this.add.image(x, y, key).setOrigin(0, 0).setScale(1 / this.manifest.density).setDepth(depth);
+  }
+
+  private info(key: string) {
+    const info = this.manifest.sprites[key];
+    if (!info) throw new Error(`Manifest thiếu hình ${key}`);
+    return info;
+  }
+
+  /** Lát hình nối tiếp nhau từ `from` tới `to`, tấm cuối bị cắt cho vừa. */
+  private tile(key: string, from: number, to: number, y: number, depth: number): void {
+    const { w, h } = this.info(key);
+    for (let x = from; x < to; x += w) {
+      const image = this.place(key, x, y, depth);
+      if (x + w > to) image.setCrop(0, 0, (to - x) * this.manifest.density, h * this.manifest.density);
+    }
   }
 
   private createScenery(): void {
     this.sky = this.add.graphics().setDepth(DEPTH.sky);
-    for (const [x, y, speed] of [[-300, -330, 3], [180, -400, 5], [640, -300, 4], [1000, -430, 3], [1500, -350, 5]] as const) {
-      this.clouds.push(this.add.image(x, y, 'may').setOrigin(0, 0).setDepth(DEPTH.sky).setData('speed', speed));
+    for (const [x, y, speed] of [[-300, -430, 3], [180, -520, 5], [640, -400, 4], [1100, -560, 3], [1600, -450, 5]] as const) {
+      this.clouds.push(this.place('may', x, y, DEPTH.sky).setData('speed', speed));
     }
-    this.add.tileSprite(-3072, -128, 7168, 128, 'nha-xa').setOrigin(0, 0).setDepth(DEPTH.far);
-    this.add.tileSprite(-3072, 0, 3072, 64, 'duong').setOrigin(0, 0).setDepth(DEPTH.back);
-    this.add.tileSprite(0, 0, 4096, 64, 'dat').setOrigin(0, 0).setDepth(DEPTH.back);
+    const [left, right] = [-3072, 4096];
+    this.tile('pho-xa', left, right, YARD_BACK - this.info('pho-xa').h, DEPTH.far);
+    this.tile('co', left, right, YARD_BACK, DEPTH.land);
+    this.tile('san', 0, YARD_RIGHT, YARD_BACK, DEPTH.land);
+    this.tile('duong', left, right, YARD_FRONT, DEPTH.land);
+    this.tile('tuong-rao', 0, YARD_RIGHT, YARD_BACK - this.info('tuong-rao').h, DEPTH.land);
 
-    const prop = (key: string, x: number, depth = DEPTH.prop, y = 4) =>
-      this.add.image(x, y, key).setOrigin(0, 1).setDepth(depth);
-    prop('tuong-rao', 200, DEPTH.back, 0);
-    prop('tuong-rao', BUILDING_X + BUILDING_W, DEPTH.back, 0);
-    prop('cay', 244, DEPTH.back);
-    prop('cay', BUILDING_X + BUILDING_W + 44, DEPTH.back);
-    prop('chau-cay', 206);
-    prop('chau-cay', 308);
-    for (const x of [-210, -450, -690]) prop('cot-dien', x, DEPTH.back);
-    prop('xe-banh-mi', -262);
-    prop('cong', 0, DEPTH.building);
-    prop('xe-may-do', 520);
-    prop('xe-may-den', 592);
-    prop('xe-may-xanh', 764);
+    /** `foot` là chỗ chân vật chạm đất, `below` là phần hình nằm dưới chân (bóng, gờ). */
+    const stand = (key: string, x: number, foot: number, below = 2) =>
+      this.place(key, x, foot - this.info(key).h + below, DEPTH.ground + foot);
+    const front = YARD_FRONT - 1;
+    const gateX = 84, gate = this.info('cong');
+    this.tile('hang-rao', 0, gateX, front - this.info('hang-rao').h, DEPTH.ground + front);
+    this.tile('hang-rao', gateX + gate.w, BUILDING_X - ELEVATOR_W, front - this.info('hang-rao').h, DEPTH.ground + front);
+    this.tile('hang-rao', BUILDING_X + BUILDING_W + 12, YARD_RIGHT, front - this.info('hang-rao').h, DEPTH.ground + front);
+    stand('cong', gateX, front);
+    stand('cay', 2, -50, 12);
+    stand('cay-phuong', YARD_RIGHT - 150, -44, 8);
+    stand('bon-hoa', 196, YARD_BACK + 12);
+    stand('bon-hoa', 268, YARD_BACK + 12);
+    stand('bon-hoa', BUILDING_X + BUILDING_W + 26, 8);
+    stand('xe-dap', 268, -46, 4);
+    const pole = this.info('cot-dien'), poleFoot = YARD_FRONT + 26;
+    for (const [x, key] of [[-700, 'cot-dien'], [-460, 'cot-dien'], [-220, 'cot-dien-cuoi']] as const) stand(key, x, poleFoot, 3);
+    stand('xe-banh-mi', -92, YARD_FRONT + 22, 4);
+    // Xe trong nhà xe tầng trệt
+    for (const [key, slot] of [['xe-may-do', 0], ['xe-may-kem', 1], ['xe-may-den', 3], ['xe-may-xanh', 6]] as const) stand(key, ROOMS_X + 119 + slot * 58, -30, 4).setDepth(DEPTH.ground + IN_HOUSE.people);
 
-    const sign = this.manifest.sprites['cong']?.sign;
+    const sign = this.info('cong').sign;
     if (!sign) throw new Error('Hình cổng thiếu vùng chữ');
-    this.sign = this.add.image(0, 0, '__DEFAULT').setOrigin(0, 0).setDepth(DEPTH.label);
+    this.sign = this.add.image(0, 0, '__DEFAULT').setOrigin(0, 0).setDepth(DEPTH.ground + front + 0.1);
+    this.signArea = { ...sign, x: sign.x + gateX, y: sign.y + front - gate.h + 2 };
 
-    this.night = this.add.rectangle(-3100, -4000, 7200, 4200, 0xffffff).setOrigin(0, 0).setDepth(DEPTH.night);
+    this.night = this.add.rectangle(left, -4600, right - left, 4900, 0xffffff).setOrigin(0, 0).setDepth(DEPTH.night);
     this.night.setBlendMode(Phaser.BlendModes.MULTIPLY);
-    const lamp = (x: number, y: number) =>
-      this.lamps.push(this.add.image(x, y, 'quang-den').setOrigin(0.5, 0).setDisplaySize(72, 6 - y).setDepth(DEPTH.light).setBlendMode(Phaser.BlendModes.ADD));
-    lamp(-210 + 149, 4 - 176 + 68);
-    for (let i = 0; i < 4; i++) lamp(BUILDING_X + STAIR_W + 187 + i * 124, -80);
+    const lamp = (x: number, y: number, h: number) =>
+      this.lamps.push(this.add.image(x, y, 'quang-den').setOrigin(0.5, 0).setDisplaySize(72, h).setDepth(DEPTH.light).setBlendMode(Phaser.BlendModes.ADD));
+    const bulb = pole.lamp;
+    if (bulb) for (const x of [-460, -220]) lamp(x + bulb[0], poleFoot - pole.h + 3 + bulb[1], pole.h - bulb[1]);
+    for (let i = 0; i < 5; i++) lamp(ROOMS_X + 85 + i * 116, -ROOM_H + 11, 120);
   }
 
   private createPeople(): void {
-    const people: [string, [number, number], number][] = [
-      ['girl', [215, 440], LANE_FEET],
-      ['bac-gai', [215, 330], LANE_FEET - 3],
-      ['nam-sinh', [-300, -30], LANE_FEET + 5],
-      ['co-bob', [-190, 150], LANE_FEET + 2],
+    createPeopleAnims(this, this.manifest);
+    const people: [string, [number, number], number, number][] = [
+      ['coToc', [272, 345], 4, DEPTH.ground + 4],
+      ['namSinh', [-150, 60], YARD_FRONT + 14, DEPTH.ground + YARD_FRONT + 14],
+      ['anhTho', [430, 960], YARD_FRONT + 20, DEPTH.ground + YARD_FRONT + 20],
+      ['bacGai', [BUILDING_X + 60, BUILDING_X + BUILDING_W - 40], laneY(2) + LANE_FEET, DEPTH.ground + IN_HOUSE.people],
     ];
-    people.sort((a, b) => a[2] - b[2]);
-    for (const [name, range, y] of people) {
-      const look = this.manifest.character.samples[name];
-      if (!look) continue;
-      createCharacter(this, this.manifest, `nguoi:${name}`, look);
-      this.walkers.push(new Walker(this, this.manifest, `nguoi:${name}`, range, y, DEPTH.people));
-    }
+    for (const [name, range, y, depth] of people) this.walkers.push(new Walker(this, this.manifest, personKey(name), range, y, depth));
   }
 
   // ---- Toà nhà --------------------------------------------------------------
@@ -175,47 +208,53 @@ export class WorldScene extends Phaser.Scene {
     }
     if (property.name !== this.signName) {
       this.signName = property.name;
-      const area = this.manifest.sprites['cong']!.sign!;
-      const gateTop = 4 - this.manifest.sprites['cong']!.h;
-      this.sign.setTexture(createPixelText(this, `chu:cong:${property.name}`, property.name, '#f6d273', area.w));
-      this.sign.setPosition(area.x + Math.round((area.w - this.sign.width) / 2), gateTop + area.y);
+      const area = this.signArea;
+      // Tên ngắn viết chữ to, tên dài thì thu còn một nửa
+      const scale = pixelTextWidth(property.name) <= area.w ? 1 : 0.5;
+      this.sign.setTexture(createPixelText(this, `chu:cong:${property.name}`, property.name, '#f9d977', area.w / scale)).setScale(scale);
+      this.sign.setPosition(area.x + Math.round((area.w - this.sign.displayWidth) / 2), area.y + Math.round((area.h - this.sign.displayHeight) / 2));
+      this.applyFilter();
     }
   }
 
   private drawBuilding(property: Property): void {
     for (const part of this.building) part.destroy();
     this.building = [];
-    const put = (key: string, x: number, y: number, depth = DEPTH.building) => {
-      const image = this.add.image(x, y, key).setOrigin(0, 0).setDepth(depth);
+    this.labels = [];
+    const put = (key: string, x: number, y: number, layer: number = IN_HOUSE.room) => {
+      const image = this.place(key, x, y, DEPTH.ground + layer);
       this.building.push(image);
       return image;
     };
+    const rail = this.info('lan-can'), column = this.info('cot-nha');
 
-    put('buong-thang', BUILDING_X, -ROOM_H);
-    put('tang-tret', BUILDING_X + STAIR_W, -ROOM_H);
+    put('dau-tang-tret', BUILDING_X, -ROOM_H);
+    put('tang-tret', ROOMS_X, -ROOM_H);
+    for (let i = 0; i <= 5; i++) put('cot-nha', ROOMS_X + (i * (BUILDING_X + BUILDING_W - ROOMS_X - column.w)) / 5, -ROOM_H, IN_HOUSE.rail);
     for (const floor of property.floors) {
       const lane = laneY(floor.level);
-      put('buong-thang', BUILDING_X, lane - ROOM_H);
-      put('ho-thang-may', BUILDING_X + STAIR_W, lane - ROOM_H);
+      put(floor.laundryLevel === null ? 'sanh' : levelTexture(this.manifest, 'giat-phoi', floor.laundryLevel), BUILDING_X, lane - ROOM_H);
       put('hanh-lang', BUILDING_X, lane);
-      put('cau-thang', BUILDING_X, lane + LANE_H / 2, DEPTH.stairs); // từ tầng dưới lên tầng này
+      // Từ ô đầu tầng dưới lên tới mép hành lang tầng này
+      put('cau-thang', BUILDING_X + 2, lane + LANE_H - 2, IN_HOUSE.stairs);
+      put('lan-can', BUILDING_X, lane + LANE_H - rail.h, IN_HOUSE.rail);
       floor.slots.forEach((room, i) => {
         const r = slotRect(floor, i);
         put(this.roomTexture(room, r.w), r.x, r.y);
-        if (!room) return;
         const label = roomNumber(floor.level, i);
-        const text = put(createPixelText(this, `chu:phong:${label}`, label, '#6f4227'), 0, lane + LANE_H - 2, DEPTH.label);
-        text.x = r.x + Math.round((r.w - text.width) / 2);
+        const text = put(createPixelText(this, `chu:phong:${label}`, label, '#6b3a24'), 0, lane + LANE_H, IN_HOUSE.label);
+        text.x = r.x + Math.round(r.w / 2 - text.displayWidth / 2);
+        this.labels.push(text);
       });
     }
+    const roof = this.info('mai');
     const top = laneY(property.floors.length + 1) - ROOM_H;
-    put('mai', BUILDING_X - 8, top - ROOF_H);
+    put('mai', BUILDING_X - (roof.w - BUILDING_W) / 2, top - ROOF_H);
+    this.applyFilter();
   }
 
   private roomTexture(room: Room | null, w: number): string {
-    if (!room) return textureOr(this, `o-trong-${w / UNIT_W}`, w, ROOM_H);
-    const tier = floors.artTiers.filter((level) => level <= room.level).at(-1);
-    return textureOr(this, `phong-${room.size}-${tier}`, w, ROOM_H);
+    return room ? levelTexture(this.manifest, `phong-${room.size}`, room.level) : `o-trong-${w}`;
   }
 
   // ---- Ánh sáng -------------------------------------------------------------
@@ -229,10 +268,10 @@ export class WorldScene extends Phaser.Scene {
     if (signature === this.lastSkyTint) return;
     this.lastSkyTint = signature;
     this.sky.clear();
-    this.sky.fillStyle(light.skyTop).fillRect(-3100, -4000, 7200, 3500);
+    this.sky.fillStyle(light.skyTop).fillRect(-3100, -4600, 7200, 4000);
     for (let i = 0; i < SKY_BANDS; i++) {
-      const h = 500 / SKY_BANDS;
-      const y = Math.round(-500 + i * h);
+      const h = 520 / SKY_BANDS;
+      const y = Math.round(-600 + i * h);
       this.sky.fillStyle(mix(light.skyTop, light.skyBottom, (i + 1) / SKY_BANDS)).fillRect(-3100, y, 7200, Math.ceil(h) + 1);
     }
   }
@@ -243,10 +282,13 @@ export class WorldScene extends Phaser.Scene {
     return this.cameras.main.zoom;
   }
 
-  /** Chỉ zoom theo số nguyên. `at` là điểm trên màn hình cần giữ yên. */
-  setZoom(zoom: number, at?: { x: number; y: number }): void {
+  stepZoom(step: number, at?: { x: number; y: number }): void {
+    this.setZoom(nextZoom(this.zoom, step), at);
+  }
+
+  /** `at` là điểm trên màn hình cần giữ yên. */
+  setZoom(next: number, at?: { x: number; y: number }): void {
     const camera = this.cameras.main;
-    const next = Phaser.Math.Clamp(Math.round(zoom), MIN_ZOOM, MAX_ZOOM);
     if (at) {
       const dx = at.x - this.scale.width / 2;
       const dy = at.y - this.scale.height / 2;
@@ -254,8 +296,17 @@ export class WorldScene extends Phaser.Scene {
       this.center.y += dy / camera.zoom - dy / next;
     }
     camera.setZoom(next);
+    this.applyFilter();
     this.applyCamera();
     this.hooks.onZoom(next);
+  }
+
+  /** Nhìn xa thì mỗi điểm màn hình gom 2 × 2 điểm ảnh, phải lấy trung bình để nét mảnh không bị rụng. */
+  private applyFilter(): void {
+    const far = this.zoom < this.manifest.density;
+    for (const label of this.labels) label.setVisible(!far);
+    const mode = far ? Phaser.Textures.FilterMode.LINEAR : Phaser.Textures.FilterMode.NEAREST;
+    this.textures.each((texture: Phaser.Textures.Texture) => { if (!texture.key.startsWith('__')) texture.setFilter(mode); }, this);
   }
 
   private applyCamera(): void {
@@ -306,7 +357,7 @@ export class WorldScene extends Phaser.Scene {
     this.input.on(Phaser.Input.Events.POINTER_WHEEL, (p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
       wheel = Math.sign(wheel) === -Math.sign(dy) ? dy : wheel + dy;
       if (Math.abs(wheel) < 60) return;
-      this.setZoom(this.zoom - Math.sign(wheel), p);
+      this.stepZoom(-Math.sign(wheel), p);
       wheel = 0;
     });
   }
@@ -316,7 +367,7 @@ export class WorldScene extends Phaser.Scene {
     this.frame.clear();
     const floor = slot && this.property.floors.find((f) => f.level === slot.floorLevel);
     if (slot && floor) {
-      const r = slotRect(floor, slot.slotIndex);
+      const r = refRect(floor, slot.slotIndex);
       this.frame.lineStyle(2, 0xffe08a).strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
     }
     this.hooks.onSelect(floor ? slot : null);

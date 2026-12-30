@@ -1,5 +1,5 @@
 /** Bộ gieo số cố định cho tán lá, để mỗi lần xuất hình ra giống hệt nhau. */
-class Rng {
+export class Rng {
   constructor(private state: number) {}
   next(): number {
     this.state = (this.state + 0x6d2b79f5) >>> 0;

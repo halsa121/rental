@@ -1,7 +1,7 @@
-import { findArea, floors, time } from '../data';
-import type { SlotRef } from '../game/layout';
+import { findArea, floors, maxAdults, time } from '../data';
+import { bayName, type SlotRef } from '../game/layout';
 import type { Session } from '../session';
-import { roomNumber } from '../sim/state';
+import { roomNumber, type Floor } from '../sim/state';
 import { el } from './dom';
 import { formatDate, formatMoney } from './format';
 
@@ -86,22 +86,57 @@ export class Hud {
     const floor = property?.floors.find((f) => f.level === slot?.floorLevel);
     this.card.hidden = !slot || !floor;
     if (!slot || !floor) return;
-    const room = floor.slots[slot.slotIndex];
-    const size = floors.roomSizes[floors.floorTypes[floor.type].slots[slot.slotIndex]!];
-    const rows: [string, string][] = [
-      ['Loại phòng', size.name],
-      ['Sức chứa', `${size.maxAdults} người lớn, ${size.maxChildren} trẻ em`],
-      ...(room
-        ? ([['Cấp phòng', `${room.level}/${floors.maxRoomLevel}`], ['Tình trạng', 'Đang trống']] as [string, string][])
-        : ([['Tình trạng', 'Chưa xây']] as [string, string][])),
-    ];
-    const number = roomNumber(floor.level, slot.slotIndex);
+    const { title, rows } = slot.slotIndex === 'bay' ? describeBay(floor) : describeSlot(floor, slot.slotIndex);
     this.card.replaceChildren(
       el('header', {},
-        el('h2', {}, room ? `Phòng ${number}` : `Ô ${number}`),
+        el('h2', {}, title),
         el('button', { type: 'button', onclick: () => this.actions.closeCard() }, 'Đóng'),
       ),
       el('dl', {}, ...rows.flatMap(([term, value]) => [el('dt', {}, term), el('dd', {}, value)])),
     );
   }
+}
+
+interface CardText {
+  title: string;
+  rows: [string, string][];
+}
+
+const levelText = (names: string[], level: number): string => `${level}/${floors.maxRoomLevel}, ${lowerFirst(names[level - 1]!)}`;
+const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
+
+function describeSlot(floor: Floor, index: number): CardText {
+  const room = floor.slots[index];
+  const id = floors.floorTypes[floor.type].slots[index]!;
+  const size = floors.roomSizes[id];
+  const number = roomNumber(floor.level, index);
+  return {
+    title: room ? `Phòng ${number}` : `Ô ${number}`,
+    rows: [
+      ['Hạng phòng', `${size.name}, ${size.units * 6} ô`],
+      ['Sức chứa', `${maxAdults(id, room?.level ?? 1)} người lớn, ${size.maxChildren} trẻ em`],
+      ['Giặt phơi', size.hasPrivateLaundry ? 'Riêng trong phòng' : 'Khu chung đầu tầng'],
+      ...(room ? [['Cấp phòng', levelText(size.levelNames, room.level)] as [string, string]] : []),
+      ['Tình trạng', room ? 'Đang trống' : 'Chưa xây'],
+    ],
+  };
+}
+
+function describeBay(floor: Floor): CardText {
+  const { slots, name } = floors.floorTypes[floor.type];
+  const { laundryLevel: level } = floor;
+  const users = slots.filter((size) => !floors.roomSizes[size].hasPrivateLaundry).length;
+  return {
+    title: bayName(floor.type),
+    rows: [
+      ['Tầng', `${floor.level}, ${lowerFirst(name)}`],
+      ...(level === null
+        ? ([['Giặt phơi', 'Phòng nào cũng có chỗ riêng']] as [string, string][])
+        : ([
+            ['Phục vụ', `${users} phòng`],
+            ['Cấp', levelText(floors.sharedLaundry.levelNames, level)],
+            ['Khi mưa', level < floors.sharedLaundry.coveredFrom ? 'Đồ phơi bị ướt' : 'Đồ phơi vẫn khô'],
+          ] as [string, string][])),
+    ],
+  };
 }

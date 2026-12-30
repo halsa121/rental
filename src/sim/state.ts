@@ -1,7 +1,7 @@
-import { economy, findArea, floors, type FloorType, type RoomSize } from '../data';
+import { economy, findArea, floors, hasSharedLaundry, type FloorType, type RoomSize } from '../data';
 import { createRng, type RngState } from './rng';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface Room {
   id: number;
@@ -15,6 +15,8 @@ export interface Floor {
   type: FloorType;
   /** null là ô chưa xây. Loại phòng của ô lấy từ floors.json. */
   slots: (Room | null)[];
+  /** Cấp của khu giặt phơi chung đầu tầng. null là tầng có sảnh ban công. */
+  laundryLevel: number | null;
 }
 
 export interface Property {
@@ -79,6 +81,7 @@ export function createFloor(state: GameState, level: number, type: FloorType, bu
     slots: floors.floorTypes[type].slots.map((size, i) =>
       i < builtRooms ? { id: takeId(state), size, level: 1 } : null,
     ),
+    laundryLevel: hasSharedLaundry(type) ? 1 : null,
   };
 }
 

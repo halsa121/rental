@@ -1,4 +1,4 @@
-import { findArea, floors } from '../data';
+import { findArea, floors, hasSharedLaundry } from '../data';
 import type { GameState } from './state';
 
 /** Trả về danh sách chỗ sai trong trạng thái. Rỗng là ổn. */
@@ -14,6 +14,8 @@ export function findProblems(state: GameState): string[] {
     if (id >= state.nextId) problems.push(`${what} có mã ${id} chưa được cấp`);
     ids.add(id);
   };
+
+  const isLevel = (level: number) => Number.isInteger(level) && level >= 1 && level <= floors.maxRoomLevel;
 
   for (const property of state.properties) {
     checkId(property.id, 'Khu trọ');
@@ -32,13 +34,15 @@ export function findProblems(state: GameState): string[] {
       const sizes = floors.floorTypes[floor.type].slots;
       if (floor.slots.length !== sizes.length) problems.push(`Tầng ${floor.level} sai số ô`);
       if (floor.slots.filter(Boolean).length < 2) problems.push(`Tầng ${floor.level} có ít hơn 2 phòng`);
+      if ((floor.laundryLevel !== null) !== hasSharedLaundry(floor.type)) problems.push(`Tầng ${floor.level} sai khu đầu tầng`);
+      if (floor.laundryLevel !== null && !isLevel(floor.laundryLevel)) {
+        problems.push(`Khu giặt tầng ${floor.level} có cấp ${floor.laundryLevel}`);
+      }
       floor.slots.forEach((room, s) => {
         if (!room) return;
         checkId(room.id, 'Phòng');
         if (room.size !== sizes[s]) problems.push(`Phòng ${room.id} sai loại`);
-        if (!Number.isInteger(room.level) || room.level < 1 || room.level > floors.maxRoomLevel) {
-          problems.push(`Phòng ${room.id} có cấp ${room.level}`);
-        }
+        if (!isLevel(room.level)) problems.push(`Phòng ${room.id} có cấp ${room.level}`);
       });
     });
   }

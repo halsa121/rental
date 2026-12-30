@@ -1,26 +1,35 @@
-import { floors } from '../data';
+import { floors, hasSharedLaundry, type FloorType } from '../data';
 import type { Floor, Property } from '../sim/state';
 
 /**
- * Toạ độ thế giới, đơn vị là pixel gốc. y = 0 là mặt đất, lên cao là số âm.
- * Mỗi tầng cao 112: trong phòng 88, hành lang trước 12, mép sàn 12.
+ * Toạ độ thế giới, 16 đơn vị là một ô sàn. Nhìn chếch từ trên: y tăng là đi lại gần người xem.
+ * y = 0 là chân mặt trước toà nhà ở tầng trệt, lên cao là số âm.
+ * Mỗi tầng cao 208: phòng 166 (tường sau 70, sàn sâu 96), hành lang trước 32, mặt tấm sàn 10.
  */
 export const UNIT_W = 96;
-export const FLOOR_H = 112;
-export const ROOM_H = 88;
-export const LANE_H = 12;
+export const ROOM_H = 166;
+export const LANE_H = 32;
+export const SLAB_H = 10;
+export const FLOOR_H = ROOM_H + LANE_H + SLAB_H;
 export const BUILDING_X = 360;
-export const STAIR_W = 64;
-export const SHAFT_W = 48;
-export const ROOMS_X = BUILDING_X + STAIR_W + SHAFT_W;
-export const BUILDING_W = STAIR_W + SHAFT_W + UNIT_W * floors.slotUnits;
-export const ROOF_H = 72;
-/** Phần đất nhìn thấy được dưới mặt sân. */
-export const GROUND_DEPTH = 56;
-/** Bàn chân người đi ở giữa lối đi. */
-export const LANE_FEET = 9;
+/** Ô đầu tầng: cầu thang bên trái, khu giặt phơi chung hoặc sảnh ban công bên phải. */
+export const BAY_W = 96;
+export const STAIR_W = 40;
+export const ROOMS_X = BUILDING_X + BAY_W;
+export const BUILDING_W = BAY_W + UNIT_W * floors.slotUnits;
+/** Chỗ chừa sát hồi trái cho tháp thang máy, xây ở giai đoạn 3. */
+export const ELEVATOR_W = 48;
+/** Hình mái cao bấy nhiêu, đã gồm mặt tấm sàn ở đáy. */
+export const ROOF_H = 146;
+/** Sân sâu 96 sau mặt nhà và 32 trước mặt nhà, rồi tới vỉa hè và đường. */
+export const YARD_BACK = -96;
+export const YARD_FRONT = 32;
+export const ROAD_BOTTOM = 160;
+export const YARD_RIGHT = BUILDING_X + BUILDING_W + 144;
+/** Bàn chân người đi giữa hành lang, tính từ mép trên hành lang. */
+export const LANE_FEET = 19;
 
-/** Mép trên của lối đi ở một tầng, cũng là đáy của phòng. */
+/** Mép trên của hành lang ở một tầng, cũng là đáy của phòng. */
 export function laneY(level: number): number {
   return -(level - 1) * FLOOR_H;
 }
@@ -32,7 +41,7 @@ export interface Rect {
   h: number;
 }
 
-export function slotRect(floor: Floor, index: number): Rect {
+export function slotRect(floor: { level: number; type: FloorType }, index: number): Rect {
   const sizes = floors.floorTypes[floor.type].slots;
   const unitsBefore = sizes.slice(0, index).reduce((sum, size) => sum + floors.roomSizes[size].units, 0);
   const size = sizes[index];
@@ -45,29 +54,42 @@ export function slotRect(floor: Floor, index: number): Rect {
   };
 }
 
+/** Phần chọn được của ô đầu tầng: khu giặt phơi chung hoặc sảnh, không gồm cầu thang. */
+export function bayRect(floor: { level: number }): Rect {
+  const x = BUILDING_X + STAIR_W + 6;
+  return { x, y: laneY(floor.level) - ROOM_H, w: ROOMS_X - x, h: ROOM_H };
+}
+
 export interface SlotRef {
   propertyId: number;
   floorLevel: number;
-  slotIndex: number;
+  /** Số thứ tự ô phòng, hoặc `bay` là ô đầu tầng. */
+  slotIndex: number | 'bay';
+}
+
+export function refRect(floor: Floor, slotIndex: SlotRef['slotIndex']): Rect {
+  return slotIndex === 'bay' ? bayRect(floor) : slotRect(floor, slotIndex);
 }
 
 export function slotAt(property: Property, x: number, y: number): SlotRef | null {
   for (const floor of property.floors) {
-    for (let i = 0; i < floor.slots.length; i++) {
-      const r = slotRect(floor, i);
+    for (const slotIndex of ['bay', ...floor.slots.keys()] as const) {
+      const r = refRect(floor, slotIndex);
       if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h + LANE_H) {
-        return { propertyId: property.id, floorLevel: floor.level, slotIndex: i };
+        return { propertyId: property.id, floorLevel: floor.level, slotIndex };
       }
     }
   }
   return null;
 }
 
+export const bayName = (type: FloorType): string => (hasSharedLaundry(type) ? floors.sharedLaundry : floors.lounge).name;
+
 /** Vùng camera được phép nhìn tới. */
 export function worldBounds(property: Property): Rect {
-  const top = laneY(property.floors.length + 1) - ROOM_H - ROOF_H - 80;
-  const x = -330;
-  return { x, y: top, w: BUILDING_X + BUILDING_W + 170 - x, h: GROUND_DEPTH - top };
+  const top = laneY(property.floors.length + 1) - ROOM_H - ROOF_H - 40;
+  const x = -170;
+  return { x, y: top, w: YARD_RIGHT + 130 - x, h: ROAD_BOTTOM - top };
 }
 
 /** Giữ khung nhìn dài `view` trong [min, min + size]. Khung lớn hơn vùng thì đặt vùng ở giữa. */
@@ -76,10 +98,15 @@ export function clampScroll(scroll: number, view: number, min: number, size: num
   return Math.min(Math.max(scroll, min), min + size - view);
 }
 
-export const MIN_ZOOM = 1;
-export const MAX_ZOOM = 4;
+/** Hình có 2 điểm ảnh mỗi đơn vị, nên x2 là nét nguyên gốc và x3 sẽ méo điểm ảnh. */
+export const ZOOMS = [1, 2, 4] as const;
 
-export function defaultZoom(viewW: number, viewH: number): number {
-  const fit = Math.min(Math.round(viewW / 800), Math.floor(viewH / 330));
-  return Math.min(Math.max(fit, MIN_ZOOM), MAX_ZOOM);
+export function defaultZoom(viewW: number): number {
+  return viewW >= 1000 ? 2 : 1;
+}
+
+/** Mức zoom kế tiếp theo hướng `step`, đứng yên ở hai đầu. */
+export function nextZoom(zoom: number, step: number): number {
+  const i = ZOOMS.findIndex((z) => z >= zoom) + Math.sign(step);
+  return ZOOMS[Math.min(Math.max(i, 0), ZOOMS.length - 1)]!;
 }

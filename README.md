@@ -17,6 +17,6 @@ Rồi mở địa chỉ hiện ra, thường là http://localhost:5173.
 | Phóng to, thu nhỏ | lăn chuột, hoặc phím `+` `-` |
 | Chạy, dừng | phím cách |
 | Tốc độ x1, x2, x4 | phím `1` `2` `3` |
-| Xem phòng | bấm vào phòng, `Esc` để đóng |
+| Xem phòng, khu giặt phơi | bấm vào, `Esc` để đóng |
 
 Số liệu trong game là giả lập để chơi, không phải thống kê thật.
