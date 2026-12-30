@@ -1,0 +1,158 @@
+import '@fontsource/be-vietnam-pro/400.css';
+import '@fontsource/be-vietnam-pro/600.css';
+import '@fontsource/vt323/400.css';
+import './ui/style.css';
+import Phaser from 'phaser';
+import { ASSET_DIR, PIXEL_FONT, type Manifest } from './game/assets';
+import { WorldScene } from './game/WorldScene';
+import { Session } from './session';
+import { dateOf } from './sim/clock';
+import { fromJson, toJson } from './sim/save';
+import { newGame, type GameState } from './sim/state';
+import { loadGame, storeGame } from './storage';
+import { time } from './data';
+import { askText, confirm, openMenu } from './ui/dialogs';
+import { el } from './ui/dom';
+import { formatDate } from './ui/format';
+import { Hud } from './ui/Hud';
+
+/** Khu vực cố định cho giai đoạn 1-5. Màn chọn tỉnh tới ở giai đoạn 6. */
+const START_AREA = { regionId: 'tp-hcm', areaId: 'lang-dai-hoc-thu-duc' };
+const SAVE_FAILED = 'Trình duyệt không cho lưu. Hãy mở menu và chọn "Xuất file lưu" để giữ ván này.';
+
+const freshGame = (): GameState => newGame({ ...START_AREA, seed: crypto.getRandomValues(new Uint32Array(1))[0]! });
+
+async function start(): Promise<void> {
+  const [manifest] = await Promise.all([
+    fetch(`${ASSET_DIR}manifest.json`).then((r) => {
+      if (!r.ok) throw new Error(`Không tải được hình (${r.status})`);
+      return r.json() as Promise<Manifest>;
+    }),
+    // Canvas chỉ dùng được font đã tải xong, kể cả phần chữ có dấu
+    document.fonts.load(`16px ${PIXEL_FONT}`, 'Khu trọ của tôi ướ'),
+  ]);
+
+  const loaded = loadGame();
+  const session = new Session(loaded?.ok ? loaded.state : freshGame());
+
+  const hud = new Hud(document.getElementById('ui')!, session, {
+    openMenu: showMenu,
+    zoomBy: (step) => scene.setZoom(scene.zoom + step),
+    closeCard: () => scene.select(null),
+  });
+  const scene = new WorldScene(session, manifest, {
+    onSelect: (slot) => hud.setSlot(slot),
+    onZoom: (zoom) => hud.setZoom(zoom),
+  });
+  const game = new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: 'game',
+    pixelArt: true,
+    banner: false,
+    backgroundColor: '#a3c8dc',
+    audio: { noAudio: true },
+    input: { keyboard: false },
+    scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
+    scene,
+  });
+
+  // ---- Lưu ------------------------------------------------------------------
+  let saveWarned = false;
+  const save = (): boolean => {
+    const ok = storeGame(session.state);
+    if (!ok && !saveWarned) hud.toast(SAVE_FAILED);
+    saveWarned = !ok;
+    return ok;
+  };
+  let savedMonth = monthIndex(session.state.week);
+  session.onChange(() => {
+    const month = monthIndex(session.state.week);
+    if (month === savedMonth) return;
+    savedMonth = month;
+    save();
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  window.addEventListener('pagehide', () => save());
+
+  function replaceGame(state: GameState, message: string): void {
+    scene.select(null);
+    session.replaceState(state);
+    save();
+    hud.toast(message);
+  }
+
+  // ---- Menu -----------------------------------------------------------------
+  function showMenu(): void {
+    session.setSpeed(0);
+    openMenu('Menu', `Game tự lưu mỗi tháng và khi bạn rời trang. Mã ván: ${session.state.seed}`, [
+      { label: 'Lưu ngay', run: () => { if (save()) hud.toast('Đã lưu ván chơi.'); } },
+      { label: 'Đổi tên khu trọ', run: rename },
+      { label: 'Xuất file lưu', run: exportFile },
+      { label: 'Nhập file lưu', run: importFile },
+      {
+        label: 'Bắt đầu ván mới',
+        run: () => confirm('Bắt đầu ván mới?', `Ván đang chơi (${formatDate(session.state.week)}) sẽ bị xoá. Muốn giữ lại thì xuất file lưu trước.`,
+          'Xoá và chơi mới', () => replaceGame(freshGame(), 'Đã mở khu trọ mới.')),
+      },
+    ]);
+  }
+
+  function rename(): void {
+    const property = session.state.properties[0]!;
+    askText('Đổi tên khu trọ', 'Tên trên cổng', property.name, 'Đổi tên', (name) => {
+      const result = session.run({ type: 'renameProperty', propertyId: property.id, name });
+      if (!result.ok) return result.reason;
+      save();
+      return null;
+    });
+  }
+
+  function exportFile(): void {
+    const { year, month } = dateOf(session.state.week);
+    const url = URL.createObjectURL(new Blob([toJson(session.state)], { type: 'application/json' }));
+    el('a', { href: url, download: `khu-tro-nam${year}-thang${month}.json` }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    hud.toast('Đã xuất file lưu.');
+  }
+
+  function importFile(): void {
+    const input = el('input', { type: 'file', accept: '.json,application/json' });
+    input.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const result = fromJson(await file.text());
+      if (!result.ok) return hud.toast(result.reason);
+      confirm('Thay ván đang chơi?', `Ván hiện tại (${formatDate(session.state.week)}) sẽ được thay bằng ván trong file (${formatDate(result.state.week)}).`,
+        'Thay bằng file', () => replaceGame(result.state, 'Đã nhập ván chơi.'));
+    });
+    input.click();
+  }
+
+  // ---- Phím tắt -------------------------------------------------------------
+  window.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || document.querySelector('dialog[open]')) return;
+    const speed = time.speeds[Number(event.key) - 1];
+    if (event.key === ' ') {
+      event.preventDefault(); // không để phím cách bấm nhầm nút đang được chọn
+      session.togglePause();
+    } else if (speed !== undefined) session.setSpeed(speed);
+    else if (event.key === '+' || event.key === '=') scene.setZoom(scene.zoom + 1);
+    else if (event.key === '-') scene.setZoom(scene.zoom - 1);
+    else if (event.key === 'Escape') scene.select(null);
+  });
+
+  if (loaded && !loaded.ok) hud.toast(`Không mở được ván cũ, đã bắt đầu ván mới. ${loaded.reason}`);
+  else if (loaded) hud.toast('Đã mở lại ván chơi. Bấm phím cách để chạy tiếp.');
+  else hud.toast('Bấm x1 hoặc phím cách để thời gian bắt đầu chạy.');
+
+  if (import.meta.env.DEV) Object.assign(window, { khuTro: { session, scene, game } });
+}
+
+const monthIndex = (week: number) => Math.floor(week / time.weeksPerMonth);
+
+start().catch((error: unknown) => {
+  console.error(error);
+  document.getElementById('ui')!.append(
+    el('div', { className: 'card panel', role: 'alert' }, 'Không mở được game. Hãy tải lại trang để thử lần nữa.'),
+  );
+});

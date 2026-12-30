@@ -1,0 +1,6 @@
+{
+  "secondsPerWeek": 6,
+  "speeds": [1, 2, 4],
+  "weeksPerMonth": 4,
+  "monthsPerYear": 12
+}

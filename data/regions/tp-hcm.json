@@ -1,0 +1,12 @@
+{
+  "id": "tp-hcm",
+  "name": "TP. Hồ Chí Minh",
+  "climate": "nam",
+  "areas": [
+    {
+      "id": "lang-dai-hoc-thu-duc",
+      "name": "Làng đại học Thủ Đức",
+      "maxLivingFloors": 8
+    }
+  ]
+}

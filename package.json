@@ -1,0 +1,32 @@
+{
+  "name": "khu-tro",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "art": "node scripts/build-art.mjs"
+  },
+  "dependencies": {
+    "@fontsource/be-vietnam-pro": "6.0.1",
+    "@fontsource/vt323": "6.0.1",
+    "lz-string": "1.5.0",
+    "phaser": "3.90.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "pngjs": "7.0.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

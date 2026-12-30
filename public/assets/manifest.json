@@ -1,0 +1,447 @@
+{
+ "sprites": {
+  "phong-nho-1": {
+   "file": "phong-nho-1.png",
+   "w": 96,
+   "h": 88
+  },
+  "o-trong-1": {
+   "file": "o-trong-1.png",
+   "w": 96,
+   "h": 88,
+   "temp": true
+  },
+  "hanh-lang": {
+   "file": "hanh-lang.png",
+   "w": 688,
+   "h": 24,
+   "temp": true
+  },
+  "buong-thang": {
+   "file": "buong-thang.png",
+   "w": 64,
+   "h": 88,
+   "temp": true
+  },
+  "cau-thang": {
+   "file": "cau-thang.png",
+   "w": 64,
+   "h": 112,
+   "temp": true
+  },
+  "ho-thang-may": {
+   "file": "ho-thang-may.png",
+   "w": 48,
+   "h": 88,
+   "temp": true
+  },
+  "tang-tret": {
+   "file": "tang-tret.png",
+   "w": 624,
+   "h": 88,
+   "temp": true
+  },
+  "mai": {
+   "file": "mai.png",
+   "w": 704,
+   "h": 72,
+   "temp": true
+  },
+  "dat": {
+   "file": "dat.png",
+   "w": 128,
+   "h": 64,
+   "temp": true
+  },
+  "duong": {
+   "file": "duong.png",
+   "w": 128,
+   "h": 64,
+   "temp": true
+  },
+  "tuong-rao": {
+   "file": "tuong-rao.png",
+   "w": 184,
+   "h": 60,
+   "temp": true
+  },
+  "cong": {
+   "file": "cong.png",
+   "w": 200,
+   "h": 104,
+   "temp": true,
+   "sign": {
+    "x": 11,
+    "y": 5,
+    "w": 178,
+    "h": 18
+   }
+  },
+  "cay": {
+   "file": "cay.png",
+   "w": 96,
+   "h": 128,
+   "temp": true
+  },
+  "xe-may-do": {
+   "file": "xe-may-do.png",
+   "w": 56,
+   "h": 38,
+   "temp": true
+  },
+  "xe-may-xanh": {
+   "file": "xe-may-xanh.png",
+   "w": 56,
+   "h": 38,
+   "temp": true
+  },
+  "xe-may-den": {
+   "file": "xe-may-den.png",
+   "w": 56,
+   "h": 38,
+   "temp": true
+  },
+  "xe-banh-mi": {
+   "file": "xe-banh-mi.png",
+   "w": 64,
+   "h": 84,
+   "temp": true
+  },
+  "chau-cay": {
+   "file": "chau-cay.png",
+   "w": 48,
+   "h": 30,
+   "temp": true
+  },
+  "cot-dien": {
+   "file": "cot-dien.png",
+   "w": 240,
+   "h": 176,
+   "temp": true
+  },
+  "nha-xa": {
+   "file": "nha-xa.png",
+   "w": 512,
+   "h": 128,
+   "temp": true
+  },
+  "may": {
+   "file": "may.png",
+   "w": 80,
+   "h": 26,
+   "temp": true
+  }
+ },
+ "character": {
+  "frameW": 48,
+  "frameH": 64,
+  "anchor": [
+   24,
+   61
+  ],
+  "anims": {
+   "idle": {
+    "from": 0,
+    "frames": 8,
+    "fps": 3
+   },
+   "walk": {
+    "from": 8,
+    "frames": 8,
+    "fps": 10
+   }
+  },
+  "order": [
+   "quan",
+   "giay",
+   "than",
+   "ao",
+   "toc"
+  ],
+  "layers": {
+   "than": {
+    "nguoi-lon": "nhan-vat/than-nguoi-lon.png"
+   },
+   "quan": {
+    "jean": "nhan-vat/quan-jean.png"
+   },
+   "giay": {
+    "bup": "nhan-vat/giay-bup.png"
+   },
+   "ao": {
+    "raglan": "nhan-vat/ao-raglan.png",
+    "tay-ngan": "nhan-vat/ao-tay-ngan.png"
+   },
+   "toc": {
+    "dai": "nhan-vat/toc-dai.png",
+    "bob": "nhan-vat/toc-bob.png",
+    "ngan": "nhan-vat/toc-ngan.png",
+    "bui": "nhan-vat/toc-bui.png"
+   }
+  },
+  "baseRamps": {
+   "toc": [
+    "#341a15",
+    "#532a1d",
+    "#724028",
+    "#945a36",
+    "#b07846"
+   ],
+   "da": [
+    "#cf7a50",
+    "#f0b58a",
+    "#f29d86",
+    "#fbd6ad"
+   ],
+   "ao": [
+    "#97969d",
+    "#bfbec3",
+    "#dbdadd",
+    "#f3f2f2"
+   ],
+   "tay": [
+    "#111114",
+    "#232327",
+    "#3b3b42"
+   ],
+   "quan": [
+    "#26323f",
+    "#4a6582",
+    "#6b8aa9",
+    "#8fadc8",
+    "#bad0e1",
+    "#eef5fa"
+   ],
+   "giay": [
+    "#0f0f11",
+    "#27272c",
+    "#4d4d55",
+    "#73737b"
+   ]
+  },
+  "ramps": {
+   "toc": {
+    "nau": [
+     "#341a15",
+     "#532a1d",
+     "#724028",
+     "#945a36",
+     "#b07846"
+    ],
+    "den": [
+     "#12101a",
+     "#211e2b",
+     "#322f3f",
+     "#494659",
+     "#6a667c"
+    ],
+    "hung": [
+     "#3f1410",
+     "#6d2417",
+     "#96381d",
+     "#bb5427",
+     "#dc7c3d"
+    ],
+    "bac": [
+     "#4a4652",
+     "#77727e",
+     "#9f9aa3",
+     "#c3bfc4",
+     "#e4e1e2"
+    ]
+   },
+   "da": {
+    "sang": [
+     "#cf7a50",
+     "#f0b58a",
+     "#f29d86",
+     "#fbd6ad"
+    ],
+    "ngam": [
+     "#a85c38",
+     "#d49366",
+     "#d97f62",
+     "#e8b583"
+    ]
+   },
+   "ao": {
+    "trang": [
+     "#97969d",
+     "#bfbec3",
+     "#dbdadd",
+     "#f3f2f2"
+    ],
+    "xanh-la": [
+     "#2c6350",
+     "#3f8567",
+     "#56a57d",
+     "#7cc497"
+    ],
+    "vang-nghe": [
+     "#a8641e",
+     "#d08a2a",
+     "#eaae3f",
+     "#f7cd6b"
+    ],
+    "hoa-ca": [
+     "#6b3a5e",
+     "#945079",
+     "#b96a92",
+     "#d991ad"
+    ]
+   },
+   "tay": {
+    "den": [
+     "#111114",
+     "#232327",
+     "#3b3b42"
+    ],
+    "xanh-la": [
+     "#214b3f",
+     "#2f6b55",
+     "#4a9472"
+    ],
+    "vang-nghe": [
+     "#7f4716",
+     "#b87324",
+     "#dc9a34"
+    ],
+    "hoa-ca": [
+     "#4f2a48",
+     "#7a4167",
+     "#a55c83"
+    ]
+   },
+   "quan": {
+    "jean": [
+     "#26323f",
+     "#4a6582",
+     "#6b8aa9",
+     "#8fadc8",
+     "#bad0e1",
+     "#eef5fa"
+    ],
+    "kaki": [
+     "#4a3524",
+     "#8a6a47",
+     "#a98659",
+     "#c2a172",
+     "#d8bd90",
+     "#ecdab8"
+    ],
+    "den": [
+     "#17171f",
+     "#2a2a36",
+     "#3a3a48",
+     "#4b4b5a",
+     "#5f5f6f",
+     "#7c7c8c"
+    ],
+    "tim-than": [
+     "#1d2142",
+     "#333a66",
+     "#444d80",
+     "#5a6498",
+     "#7680b0",
+     "#9aa3c8"
+    ]
+   },
+   "giay": {
+    "den": [
+     "#0f0f11",
+     "#27272c",
+     "#4d4d55",
+     "#73737b"
+    ],
+    "nau": [
+     "#2e1a12",
+     "#5a3823",
+     "#83573a",
+     "#a87a55"
+    ]
+   }
+  },
+  "samples": {
+   "girl": {
+    "toc": [
+     "dai",
+     "nau"
+    ],
+    "ao": [
+     "raglan",
+     "trang"
+    ],
+    "tay": "den",
+    "quan": [
+     "jean",
+     "jean"
+    ],
+    "da": "sang",
+    "giay": [
+     "bup",
+     "den"
+    ]
+   },
+   "nam-sinh": {
+    "toc": [
+     "ngan",
+     "den"
+    ],
+    "ao": [
+     "tay-ngan",
+     "xanh-la"
+    ],
+    "tay": "xanh-la",
+    "quan": [
+     "jean",
+     "kaki"
+    ],
+    "da": "ngam",
+    "giay": [
+     "bup",
+     "nau"
+    ]
+   },
+   "co-bob": {
+    "toc": [
+     "bob",
+     "hung"
+    ],
+    "ao": [
+     "raglan",
+     "vang-nghe"
+    ],
+    "tay": "vang-nghe",
+    "quan": [
+     "jean",
+     "tim-than"
+    ],
+    "da": "sang",
+    "giay": [
+     "bup",
+     "nau"
+    ]
+   },
+   "bac-gai": {
+    "toc": [
+     "bui",
+     "bac"
+    ],
+    "ao": [
+     "raglan",
+     "hoa-ca"
+    ],
+    "tay": "hoa-ca",
+    "quan": [
+     "jean",
+     "den"
+    ],
+    "da": "sang",
+    "giay": [
+     "bup",
+     "nau"
+    ]
+   }
+  }
+ }
+}

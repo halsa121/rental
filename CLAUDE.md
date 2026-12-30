@@ -1,0 +1,46 @@
+# Khu Trọ
+
+Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và công thức ở `PLAN.md`, hình ảnh ở `ASSETS.md`.
+
+## Lệnh
+
+- `npm run dev`: chạy game. Ở chế độ này có `window.khuTro` (session, scene, game) để gỡ lỗi.
+- `npm test`: toàn bộ test. `npm run check`: kiểm tra kiểu. `npm run build`: kiểm tra kiểu và đóng gói.
+- `npm run art`: xuất lại `public/assets/` và `art/xuat/` từ nguồn vẽ trong `art/`. Không sửa tay file đã xuất.
+
+## Cách làm việc với chủ dự án
+
+- Trả lời bằng tiếng Việt. Làm từng giai đoạn ở `PLAN.md` mục 10, xong thì tóm tắt, chỉ cách chơi thử rồi dừng chờ duyệt.
+- Commit sau mỗi giai đoạn. Repo này công khai.
+- Chưa duyệt mẫu hình thì chưa vẽ hàng loạt.
+
+## Quy ước code
+
+- Tên biến, hàm, khoá JSON bằng tiếng Anh. Mã định danh dữ liệu là tiếng Việt không dấu (`nho`, `lonNhat`, `hong-ong-nuoc`). Chữ người chơi đọc và chú thích bằng tiếng Việt có dấu.
+- `src/sim` là logic thuần: không Phaser, DOM, `Date`, `Math.random` (`tests/purity.test.ts` chặn). Ngẫu nhiên đi qua `sim/rng.ts`, mỗi mảng một luồng.
+- Giao diện không sửa `state`, chỉ gọi `session.run(command)`. Lệnh lỗi trả về lý do tiếng Việt và giữ nguyên `state`.
+- Mọi con số cân bằng nằm trong `data/*.json`, có schema zod ở `src/data/index.ts`. Kích thước hình nằm ở `src/game/layout.ts`.
+- Tiền là số nguyên đồng.
+- Đổi cấu trúc `GameState` thì sửa schema ở `sim/save.ts`, tăng `SAVE_VERSION` và thêm một mục `migrations`.
+- Thêm quy tắc dữ liệu mới thì thêm kiểm tra vào `sim/invariants.ts`.
+- Chữ đưa vào DOM qua `ui/dom.ts` (`el`), không ghép chuỗi HTML.
+
+## Bẫy đã gặp
+
+- Phaser khoá ở 3.90.0. `npm i phaser` mặc định cài bản 4.
+- Không dùng `delta` của Phaser cho đồng hồ: nó được làm mượt nên máy yếu chạy chậm hơn giờ thật.
+- `tileSprite` của Phaser 3 làm nhoè hình có cạnh không phải luỹ thừa của 2.
+- Chữ trong canvas phải qua `createPixelText`; điểm của VT323 không vuông nên cần kéo ngang 1,25 lần.
+- Camera đặt gốc ở (0, 0), nên toạ độ màn hình là `(x - scrollX) * zoom`.
+
+## Quyết định đã chốt
+
+- Phòng vừa rộng 1,5 ô, phần dư của sàn 3 phòng là sân phơi chung.
+- Tầng mới được giao 2 phòng, các ô còn lại xây dần. Không đổi loại sàn sau khi xây. Tối đa 8 tầng ở.
+- Người lớn tối đa mỗi phòng: nhỏ 2, vừa 3, lớn 3, lớn nhất 4.
+- Một tuần là 6 giây ở x1. Một ngày đêm trên màn hình là một tháng trong game, chỉ để ngắm.
+- Phá sản: tiền âm 3 lần chốt tháng liên tiếp, hoặc nợ quá 3 tháng doanh thu. Vay gia đình một lần để cứu.
+- Tiền cọc giữ riêng, không tiêu được. Giá mới chỉ áp dụng khi ký mới hoặc gia hạn.
+- Ba tỉnh/thành đầu: Hà Nội, Đà Nẵng, TP.HCM. Giai đoạn 1-5 cố định ở Làng đại học Thủ Đức.
+- Ưu tiên máy tính. Điện thoại không được vỡ giao diện nhưng chưa tối ưu.
+- PNG tự xuất từ `art/`; pixelart.studio nhận bản Lua sinh từ cùng nguồn để duyệt.

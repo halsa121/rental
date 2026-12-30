@@ -1,0 +1,18 @@
+{
+  "slotUnits": 6,
+  "maxRoomLevel": 10,
+  "artTiers": [1, 4, 7, 10],
+  "roomSizes": {
+    "nho": { "name": "Phòng nhỏ", "units": 1, "maxAdults": 2, "maxChildren": 1 },
+    "vua": { "name": "Phòng vừa", "units": 1.5, "maxAdults": 3, "maxChildren": 1 },
+    "lon": { "name": "Phòng lớn", "units": 2, "maxAdults": 3, "maxChildren": 2 },
+    "lonNhat": { "name": "Phòng lớn nhất", "units": 3, "maxAdults": 4, "maxChildren": 2 }
+  },
+  "floorTypes": {
+    "6": { "name": "Sàn 6 phòng", "slots": ["nho", "nho", "nho", "nho", "nho", "nho"], "sharedUnits": 0 },
+    "4": { "name": "Sàn 4 phòng", "slots": ["nho", "lon", "lon", "nho"], "sharedUnits": 0 },
+    "3": { "name": "Sàn 3 phòng", "slots": ["vua", "vua", "vua"], "sharedUnits": 1.5 },
+    "2": { "name": "Sàn 2 phòng", "slots": ["lonNhat", "lonNhat"], "sharedUnits": 0 }
+  },
+  "start": { "floorType": "6", "rooms": 2 }
+}
