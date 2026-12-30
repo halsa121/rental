@@ -49,15 +49,15 @@ export function unsuited(room: Room, applicant: Pick<Applicant, 'people' | 'minL
 export const roomBlocker = (room: Room, applicant: Applicant): string | null => offerBlocker(room, applicant, { rent: 0, electricity: 0, water: 0, service: 0 });
 
 /** Xác suất khách nhận lời, khi đã qua `offerBlocker`. */
-export function offerChance({ property, floor, room }: RoomSpot, applicant: Applicant, offer: Offer): number {
-  const { perDepositMonth, wrongTerm, perSpareLevel, climbPerFloor } = economy.acceptance;
+export function offerChance(spot: RoomSpot, applicant: Applicant, offer: Offer): number {
+  const { perDepositMonth, wrongTerm, perSpareLevel, climbPerFloor } = economy.acceptance, { building, floor, room } = spot;
   const { adults } = splitHousehold(applicant.people);
   const taste = adults.reduce((sum, p) => sum + p.traitIds.reduce((x, id) => x + (findTrait(id).priceSense ?? 0), 0), 0) / adults.length;
-  const ratio = costRatio(property, floor, room, offer.prices, applicant.people)
+  const ratio = costRatio(spot, room, offer.prices, applicant.people)
     + (offer.depositMonths - 1) * perDepositMonth
     + (offer.months === applicant.months ? 0 : wrongTerm)
     - (room.level - applicant.minLevel) * perSpareLevel
-    + (hardToClimb(applicant.people, applicant.arrivedWeek) ? climbFloors(property, floor) * climbPerFloor : 0)
+    + (hardToClimb(applicant.people, applicant.arrivedWeek) ? climbFloors(building, floor) * climbPerFloor : 0)
     + taste;
   return acceptance(ratio);
 }
@@ -175,7 +175,7 @@ export function checkUnhappy(state: GameState, spot: RoomSpot, contract: Contrac
 
 /** Nhắc trước khi hết hạn, và tới hạn thì gia hạn hoặc chia tay. */
 export function checkExpiry(state: GameState, spot: RoomSpot, contract: Contract): void {
-  const { room, number, property, floor } = spot;
+  const { room, number } = spot;
   if (contract.endWeek - state.week === rules.noticeWeeks) {
     addNews(state, 'plain', contract.renew
       ? `Hợp đồng phòng ${number} còn ${rules.noticeWeeks} tuần. Khách sẽ cân nhắc ở tiếp theo giá niêm yết.`
@@ -185,7 +185,7 @@ export function checkExpiry(state: GameState, spot: RoomSpot, contract: Contract
   const people = tenantsOf(state, contract);
   if (contract.renew) {
     const affordable = offerCost(room, room.listed, people) <= budgetOf(people);
-    const price = Math.min(1, acceptance(costRatio(property, floor, room, room.listed, people)) / acceptance(1));
+    const price = Math.min(1, acceptance(costRatio(spot, room, room.listed, people)) / acceptance(1));
     if (chance(state.rng, STREAM, affordable ? renewChance(averageMood(people)) * price : 0)) {
       Object.assign(contract, { prices: { ...room.listed }, startWeek: state.week, endWeek: state.week + contract.months * time.weeksPerMonth });
       addNews(state, 'good', `Phòng ${number} ở tiếp ${contract.months} tháng, giá thuê ${vnd(contract.prices.rent)}.`);

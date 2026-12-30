@@ -4,7 +4,7 @@ import { listedRatio } from '../sim/pricing';
 import { averageMood, roomFactors } from '../sim/satisfaction';
 import { bayName, type SlotRef } from '../game/layout';
 import type { Session, Speed } from '../session';
-import { roomNumber, tenantsOf, type Bill, type Contract, type Floor, type GameState, type News, type Property, type Room } from '../sim/state';
+import { BUILDING_NAMES, roomNumber, tenantsOf, type Bill, type Contract, type GameState, type News, type Place, type RoomSpot } from '../sim/state';
 import { buildRoomBox, upgradeLaundryBox, upgradeRoomBox, type Build } from './building';
 import { el } from './dom';
 import { formatDate, formatMoney } from './format';
@@ -112,47 +112,49 @@ export class Hud {
   private renderCard(): void {
     const { slot } = this;
     const property = this.session.state.properties.find((p) => p.id === slot?.propertyId);
-    const floor = property?.floors.find((f) => f.level === slot?.floorLevel);
+    const building = property?.buildings.find((b) => b.side === slot?.side);
+    const floor = building?.floors.find((f) => f.level === slot?.floorLevel);
     this.card.hidden = !slot || !floor;
-    if (!slot || !floor) return;
-    const { title, body } = slot.slotIndex === 'bay' ? this.describeBay(this.session.state, property!, floor) : this.describeSlot(this.session.state, property!, floor, slot.slotIndex);
+    if (!slot || !property || !building || !floor) return;
+    const place: Place = { property, building, floor };
+    const { title, body } = slot.slotIndex === 'bay' ? this.describeBay(this.session.state, place) : this.describeSlot(this.session.state, place, slot.slotIndex);
     const top = this.card.scrollTop;
     this.card.replaceChildren(el('header', {}, el('h2', {}, title), button('Đóng', () => this.actions.closeCard())), ...body);
     this.card.scrollTop = top;
   }
 
-  private describeSlot(state: GameState, property: Property, floor: Floor, index: number): CardText {
-    const room = floor.slots[index];
+  private describeSlot(state: GameState, place: Place, index: number): CardText {
+    const { property, building, floor } = place, room = floor.slots[index];
     const id = floors.floorTypes[floor.type].slots[index]!;
     const size = floors.roomSizes[id];
-    const number = roomNumber(floor.level, index);
+    const number = roomNumber(building.side, floor.level, index);
     const facts: [string, string][] = [
-      ['Hạng phòng', `${size.name}, ${size.units * 6} ô`],
+      ['Hạng phòng', `${size.name}, ${size.width * 6} ô`],
       ['Sức chứa', `${maxAdults(id, room?.level ?? 1)} người lớn, ${size.maxChildren} trẻ em`],
       ['Giặt phơi', size.hasPrivateLaundry ? 'Riêng trong phòng' : 'Khu chung đầu tầng'],
     ];
-    if (!room) return { title: `Ô ${number}`, body: [rows([...facts, ['Tình trạng', 'Chưa xây']]), ...buildRoomBox(property, floor, index, state.cash, this.actions.build)] };
+    if (!room) return { title: `Ô ${number}`, body: [rows([...facts, ['Tình trạng', 'Chưa xây']]), ...buildRoomBox(place, index, state.cash, this.actions.build)] };
     facts.push(['Cấp phòng', levelText(size.levelNames, room.level)]);
-    const { contract } = room, { actions } = this;
-    if (contract) return { title: `Phòng ${number}`, body: this.describeTenants(state, property, floor, room, contract) };
+    const spot: RoomSpot = { ...place, room, index, number }, { contract } = room, { actions } = this;
+    if (contract) return { title: `Phòng ${number}`, body: this.describeTenants(state, spot, contract) };
     const waiting = property.applicants.length;
     return {
       title: `Phòng ${number}`,
       body: [
         el('p', { className: 'status' }, 'Đang trống'),
-        rows([...facts, ['Giá niêm yết', `${formatMoney(room.listed.rent)}/tháng`], ['Mức giá', priceVerdict(listedRatio(property, floor, room, room.listed))]]),
+        rows([...facts, ['Giá niêm yết', `${formatMoney(room.listed.rent)}/tháng`], ['Mức giá', priceVerdict(listedRatio(spot, room, room.listed))]]),
         el('div', { className: 'stack' },
           waiting ? button(`Xem ${waiting} khách đang hỏi`, () => actions.openApplicants(), 'primary') : button('Đăng quảng cáo', () => actions.openAds(), 'primary'),
           button('Đổi giá niêm yết', () => actions.openPrices(room.id)),
         ),
-        ...upgradeRoomBox(property, floor, room, state.cash, actions.build),
+        ...upgradeRoomBox(spot, state.cash, actions.build),
       ],
     };
   }
 
-  private describeTenants(state: GameState, property: Property, floor: Floor, room: Room, contract: Contract): Node[] {
-    const { actions } = this, people = tenantsOf(state, contract), mood = averageMood(people);
-    const factors = roomFactors(state, { property, floor, room, index: 0, number: '' }, contract);
+  private describeTenants(state: GameState, spot: RoomSpot, contract: Contract): Node[] {
+    const { actions } = this, { room } = spot, people = tenantsOf(state, contract), mood = averageMood(people);
+    const factors = roomFactors(state, spot, contract);
     const bill = currentBill(contract, state.week), last = contract.lastBill;
     const left = contract.endWeek - state.week;
     return [
@@ -179,17 +181,18 @@ export class Hud {
         button(contract.renew ? 'Không cho gia hạn' : 'Cho gia hạn', () => actions.setRenewal(room.id, !contract.renew)),
         button('Chấm dứt hợp đồng', () => actions.endContract(room.id)),
       ),
-      ...upgradeRoomBox(property, floor, room, state.cash, actions.build),
+      ...upgradeRoomBox(spot, state.cash, actions.build),
     ];
   }
 
-  private describeBay(state: GameState, property: Property, floor: Floor): CardText {
-    const { slots, name } = floors.floorTypes[floor.type], { laundryLevel: level } = floor;
+  private describeBay(state: GameState, place: Place): CardText {
+    const { property, building, floor } = place, { slots, name } = floors.floorTypes[floor.type], { laundryLevel: level } = floor;
     const users = slots.filter((size) => !floors.roomSizes[size].hasPrivateLaundry).length;
     return {
       title: bayName(floor.type),
       body: [
         rows([
+          ...(property.buildings.length > 1 ? ([['Toà nhà', `${BUILDING_NAMES[building.side].name}, ${BUILDING_NAMES[building.side].where}`]] as [string, string][]) : []),
           ['Tầng', `${floor.level}, ${lowerFirst(name)}`],
           ...(level === null
             ? ([['Giặt phơi', 'Phòng nào cũng có chỗ riêng']] as [string, string][])
@@ -199,7 +202,7 @@ export class Hud {
                 ['Khi mưa', level < floors.sharedLaundry.coveredFrom ? 'Đồ phơi bị ướt' : 'Đồ phơi vẫn khô'],
               ] as [string, string][])),
         ]),
-        ...upgradeLaundryBox(property, floor, state.cash, this.actions.build),
+        ...upgradeLaundryBox(place, state.cash, this.actions.build),
       ],
     };
   }

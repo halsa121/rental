@@ -1,6 +1,6 @@
 # PLAN: Game quản lý khu trọ "Khu Trọ"
 
-Trạng thái: **đã duyệt** toàn bộ đề xuất ngày 30/12/2026. Mẫu phòng và nhân vật đã duyệt, cùng lúc thiết kế đổi sang 5 kiểu sàn và 5 hạng phòng theo tài liệu của chủ dự án. Giai đoạn 1 và 2 đã duyệt. Giai đoạn 3 xong, chờ chơi thử.
+Trạng thái: **đã duyệt** toàn bộ đề xuất ngày 30/12/2026. Mẫu phòng và nhân vật đã duyệt, cùng lúc thiết kế đổi sang các kiểu sàn và hạng phòng theo tài liệu của chủ dự án. Giai đoạn 1 và 2 đã duyệt. Giai đoạn 3 xong; sau đó thêm căn hộ chia phòng, Phòng Rất Nhỏ và nhiều toà theo yêu cầu, chờ chơi thử.
 Mọi con số trong tài liệu là số giả lập để chơi, không phải thống kê thật.
 
 - Mục 1: những điều đã chốt, cột "Đề xuất" là phương án được chọn.
@@ -13,7 +13,7 @@ Mọi con số trong tài liệu là số giả lập để chơi, không phải
 
 | # | Câu hỏi | Đề xuất |
 |---|---|---|
-| 1 | Có những kiểu sàn và hạng phòng nào? | 5 kiểu sàn, 5 hạng phòng, xem bên dưới |
+| 1 | Có những kiểu sàn và hạng phòng nào? | 6 kiểu sàn, 6 hạng phòng, xem bên dưới |
 | 2 | Xây tầng mới thì được giao mấy phòng? | 2 phòng, các ô còn lại xây dần |
 | 3 | Mỗi phòng tối đa mấy người lớn? | 1 đến 3 tuỳ hạng và cấp, xem bên dưới |
 | 4 | Nhịp game: một tuần kéo dài bao lâu ở x1? | 6 giây, một năm khoảng 5 phút |
@@ -23,48 +23,38 @@ Mọi con số trong tài liệu là số giả lập để chơi, không phải
 | 8 | Code để ở repo nào? | `halsa121/rental` (đang trống, công khai) |
 | 9 | Hình lấy từ đâu? | Vẽ bằng code trong `art/ve/`, tự xuất PNG. Không dùng pixelart.studio nữa |
 
-### 5 kiểu sàn
+### 6 kiểu sàn
 
-Mỗi tầng có dãy phòng rộng 36 ô sàn (ô 16 × 16), ghép từ các phòng 6, 9, 12, 15, 18 ô. Đầu tầng là cầu thang và 6 ô tiện ích.
+Mỗi tầng có dãy phòng rộng 54 ô sàn (ô 16 × 16), ghép từ các phòng dưới đây. Đầu tầng là cầu thang và 6 ô tiện ích.
 
 | Kiểu sàn | Các phòng, từ cầu thang ra | Hệ số giá xây | Đầu tầng |
 |---|---|---|---|
-| Sàn 6 phòng | 6 + 6 + 6 + 6 + 6 + 6 | 1,0 | Khu giặt phơi chung |
-| Sàn 4 phòng | 6 + 6 + 12 + 12 | 1,6 | Khu giặt phơi chung |
-| Sàn 3A | 9 + 9 + 18 | 1,95 | Khu giặt phơi chung |
-| Sàn 3B | 6 + 15 + 15 | 2,15 | Khu giặt phơi chung |
-| Sàn 2 phòng | 18 + 18 | 2,5 | Sảnh ban công |
+| Sàn 9 phòng | 9 Rất Nhỏ | 0,9 | Khu giặt phơi chung |
+| Sàn 6 phòng | 6 Nhỏ | 1,0 | Khu giặt phơi chung |
+| Sàn 4 phòng | 2 Nhỏ, 2 Vừa | 1,6 | Khu giặt phơi chung |
+| Sàn 3A | 2 Nhỏ+, 1 Lớn | 1,95 | Khu giặt phơi chung |
+| Sàn 3B | 1 Nhỏ, 2 To Vừa | 2,15 | Khu giặt phơi chung |
+| Sàn 2 phòng | 2 Lớn | 2,5 | Sảnh ban công |
 
-### 5 hạng phòng
+### 6 hạng phòng
 
-| Hạng | Số ô | Người lớn tối đa | Con tối đa | Giặt phơi |
-|---|---|---|---|---|
-| Phòng Nhỏ | 6 | 1, từ cấp 5 (gác lửng) là 2 | 1 | khu chung |
-| Phòng Nhỏ+ | 9 | 1, từ cấp 4 (gác lửng rộng) là 2 | 1 | khu chung |
-| Phòng Vừa | 12 | 2 | 1 | riêng |
-| Phòng To Vừa | 15 | 2, từ cấp 5 (phòng khách) là 3 | 2 | riêng |
-| Phòng Lớn | 18 | 2, từ cấp 4 (phòng khách) là 3 | 2 | riêng |
+| Hạng | Bên trong | Rộng (ô) | Người lớn tối đa | Con tối đa | Giặt phơi |
+|---|---|---|---|---|---|
+| Phòng Rất Nhỏ | một phòng liền, hình của Phòng Nhỏ ban đầu | 6 | 1, từ cấp 5 (gác lửng) là 2 | 1 | khu chung |
+| Phòng Nhỏ | 1 ngủ 1 khách | 9 | 1, từ cấp 5 (giường đôi) là 2 | 1 | khu chung |
+| Phòng Nhỏ+ | 1 ngủ 1 khách, rộng hơn | 13,5 | 1, từ cấp 4 (giường đôi) là 2 | 1 | khu chung |
+| Phòng Vừa | 2 ngủ 1 khách | 18 | 2 | 1 | riêng |
+| Phòng To Vừa | 2 ngủ 1 khách, rộng hơn | 22,5 | 2, từ cấp 5 (sofa) là 3 | 2 | riêng |
+| Phòng Lớn | 3 ngủ 1 khách | 27 | 2, từ cấp 4 (sofa) là 3 | 2 | riêng |
 
 - Phòng nào cũng có nhà vệ sinh khép kín.
-- Tài liệu ghi phòng to ở "2–3 người" mà không nói từ cấp nào. Mốc cấp 5 và cấp 4 là tôi chọn, lúc phòng có sofa làm chỗ ngủ thứ ba.
+- Căn từ 2 phòng ngủ trở lên: chỉ phòng ngủ chính đủ đồ, các phòng ngủ phụ để thô ở mọi cấp. Nội thất phòng ngủ phụ làm sau khi xong kế hoạch này, theo cập nhật của chủ dự án. Tới lúc đó, số người ở và giá thuê giữ như trước khi chia phòng.
 - Khu giặt phơi chung có 10 cấp riêng. Cấp 1 đến 3 lộ thiên nên trời mưa là ướt đồ, từ cấp 4 có mái che.
-- Tên từng cấp của mỗi hạng phòng và của khu giặt nằm trong `data/floors.json`.
+- Tên từng cấp của mỗi hạng phòng và của khu giặt nằm trong `data/floors.json`. Ở đó `width` là bề ngang (1 bằng 6 ô), `units` là hệ số giá; hai số này độc lập.
 
-### Đề xuất đổi: căn hộ chia phòng và nhiều toà (chờ duyệt mẫu)
+### Mở thêm toà nhà
 
-Chủ dự án muốn phòng có phòng ngủ và phòng khách riêng, rộng hơn, và khu trọ mở được sang hai bên. Mẫu vẽ ở `art/ve/can-ho.ts`, chưa dùng trong game.
-
-| Hạng | Bên trong | Rộng cũ | Rộng mới |
-|---|---|---|---|
-| Phòng Nhỏ | 1 ngủ 1 khách | 96 | 144 |
-| Phòng Nhỏ+ | 1 ngủ 1 khách, rộng hơn (tôi đề xuất) | 144 | 216 |
-| Phòng Vừa | 2 ngủ nhỏ 1 khách | 192 | 288 |
-| Phòng To Vừa | 2 ngủ 1 khách, rộng hơn (tôi đề xuất) | 240 | 360 |
-| Phòng Lớn (Sàn 2 phòng, Sàn 3A) | 3 ngủ 1 khách | 288 | 432 |
-
-- Mọi hạng rộng gấp rưỡi nên 5 kiểu sàn vẫn ghép vừa. Dãy phòng rộng 864, cả toà 960.
-- Căn từ 2 phòng ngủ trở lên: lúc đầu chỉ phòng ngủ chính đủ đồ, các phòng ngủ phụ để thô. Nội thất phòng ngủ phụ làm sau khi xong kế hoạch này, theo cập nhật của chủ dự án. Tới lúc đó, số người ở và giá thuê giữ như hiện tại.
-- Khu trọ có tối đa 3 toà: toà giữa có sẵn, mua thêm lô đất bên trái và bên phải. Mỗi toà có tầng trệt, cầu thang, thang máy riêng, xây tới 8 tầng, dùng chung cổng, sân, uy tín và sổ thu chi. Giá đất tính bằng mô phỏng.
+Khu trọ có tối đa 3 toà. Toà A ở giữa có sẵn, mua lô đất bên trái được toà B, bên phải được toà C. Lô mới có ngay tầng trệt; tầng ở, cầu thang, thang máy riêng từng toà, mỗi toà tối đa 8 tầng ở. Cổng, sân, uy tín, quảng cáo và sổ thu chi dùng chung. Tiền thuê đất tính theo số lô. Phòng ở toà mới có chữ đứng trước, ví dụ B201.
 
 ---
 
@@ -74,7 +64,7 @@ Chủ dự án muốn phòng có phòng ngủ và phòng khách riêng, rộng h
 |---|---|
 | Phiên bản Phaser | Bản 3.90.0, khoá cứng. npm mặc định cài Phaser 4 nên phải ghi rõ phiên bản. |
 | Điểm bắt đầu | 50 triệu vốn, 2 phòng nhỏ cấp 1 còn trống, 4 ô chưa xây. |
-| Số tầng tối đa | 8 tầng ở (tầng 2 đến 9), khai báo trong JSON theo khu vực. |
+| Số tầng tối đa | Mỗi toà 8 tầng ở (tầng 2 đến 9), khai báo trong JSON theo khu vực. |
 | Đổi loại sàn | Không đổi được sau khi xây. |
 | Giới hạn số con | Áp dụng cho cả khách mới lẫn việc sinh con. Con vẫn tính vào suất "con" tới lúc rời nhà, muộn nhất 25 tuổi. |
 | Tiền cọc | Giữ riêng, không tiêu được. Trả lại khi hết hạn, mất khi khách phá hợp đồng. |
@@ -154,14 +144,15 @@ interface GameState {
 }
 interface Property {
   id; regionId; areaId; name;
-  floors: Floor[]; hasElevator: boolean;
+  buildings: Building[];           // tối đa 3, toà giữa đứng đầu
   amenities: Amenity[]; reputation: number;      // 0..100
   activeAds: AdCampaign[]; applicants: Applicant[];
 }
-interface Floor { level: number; type: '6'|'4'|'3A'|'3B'|'2'; slots: (Room|null)[];
+interface Building { side: 'giua'|'trai'|'phai'; floors: Floor[]; hasElevator: boolean; }
+interface Floor { level: number; type: '9'|'6'|'4'|'3A'|'3B'|'2'; slots: (Room|null)[];
   laundryLevel: number|null; }    // cấp khu giặt chung, null khi đầu tầng là sảnh
 interface Room {
-  id; size: 'nho'|'nhoRong'|'vua'|'toVua'|'lon';
+  id; size: 'ratNho'|'nho'|'nhoRong'|'vua'|'toVua'|'lon';
   level: number;                   // 1..10
   listed: Prices;                  // giá niêm yết
   contract: Contract|null; issues: Issue[];
@@ -193,6 +184,7 @@ interface Person {
 
 | Hạng phòng | Hệ số cỡ | Mỗi cấp thêm |
 |---|---|---|
+| Phòng Rất Nhỏ | 0,7 | 11% |
 | Phòng Nhỏ | 1,0 | 12% |
 | Phòng Nhỏ+ | 1,5 | 13% |
 | Phòng Vừa | 2,0 | 15% |
@@ -231,12 +223,14 @@ Cấp phòng cao dùng nhiều điện hơn vì có máy lạnh, máy giặt. B�
 
 - Xây một phòng: 15 triệu × (hệ số cỡ)^0,8.
 - Nâng cấp phòng lên cấp kế: 7 triệu × hệ số cỡ × 1,22^(cấp − 1).
-- Nâng cấp khu giặt phơi chung: 3 triệu × 1,25^(cấp − 1), lợi cho mọi phòng nhỏ của tầng. Cấp 1 đủ chỗ cho 2 phòng, cấp 7 trở lên đủ cho 6; phòng thừa ra phải chờ lượt nên kém vui.
+- Nâng cấp khu giặt phơi chung: 3 triệu × 1,25^(cấp − 1), lợi cho mọi phòng nhỏ của tầng. Cấp 1 đủ chỗ cho 2 phòng, cấp 7 đủ cho 6, cấp 10 đủ cho 9; phòng thừa ra phải chờ lượt nên kém vui.
 - Tầng mới: 90 triệu × hệ số sàn × 1,25^(số tầng ở đã có − 1), giao sẵn 2 phòng. Mức 120 triệu của kế hoạch đầu làm nhịp chơi quá chậm.
+- Lô đất bên cạnh: 250 triệu, có sẵn tầng trệt, thêm 2 triệu tiền thuê đất mỗi tháng. Tầng của toà mới tính giá lại từ đầu nên rẻ hơn xây tiếp lên cao ở toà cũ.
 - Thang máy: 80 triệu, thêm 20 triệu cho mỗi tầng ở; bảo trì 500.000đ cộng 150.000đ mỗi tầng một tháng. Không có thang máy thì từ tầng 4 trở lên mỗi tầng rẻ đi 4%, người già và nhà có con nhỏ ngại thuê.
 
 | Kiểu sàn | Xây đủ phòng | Tổng thuê cấp 1 | Tổng thuê cấp 10 |
 |---|---|---|---|
+| 9 phòng | 160 triệu | 11,3 triệu | 24,4 triệu |
 | 6 phòng | 150 triệu | 10,8 triệu | 24,3 triệu |
 | 4 phòng | 196 triệu | 11,4 triệu | 26,4 triệu |
 | 3A | 212 triệu | 11,2 triệu | 27,9 triệu |
@@ -249,18 +243,20 @@ Giá xây tính cho tầng ở thứ hai, đã gồm 2 phòng được giao sẵ
 
 Kết quả `npm run sim -- --xay --years 20 --runs 6`: người chơi máy đặt đúng giá, có tiền là xây hoặc nâng cấp, chưa có sự kiện.
 
-| Cách xây | Tầng ở thứ hai | Đủ 8 tầng | Mọi thứ cấp 10 | Lãi tháng năm 20 | Tiền cuối |
-|---|---|---|---|---|---|
-| Toàn sàn 6 phòng | năm 2,2 | năm 11,3 | năm 13,5 | 169 triệu | 13,5 tỷ |
-| Toàn sàn 4 phòng | năm 3,0 | năm 9,3 | năm 12,4 | 203 triệu | 18,6 tỷ |
-| Toàn sàn 3A | năm 3,2 | năm 10,6 | năm 13,1 | 212 triệu | 18,1 tỷ |
-| Toàn sàn 3B | năm 3,4 | năm 11,1 | năm 13,1 | 219 triệu | 17,5 tỷ |
-| Toàn sàn 2 phòng | năm 4,2 | năm 11,7 | năm 13,5 | 224 triệu | 17,7 tỷ |
-| Pha trộn | năm 2,2 | năm 10,3 | năm 12,6 | 212 triệu | 18,8 tỷ |
+| Cách xây | Tầng ở thứ hai | Toà thứ hai | Đủ 8 tầng | Mọi thứ cấp 10 | Lãi tháng năm 20 | Tiền cuối |
+|---|---|---|---|---|---|---|
+| Toàn sàn 9 phòng | năm 2,0 | | chưa, 4,8 tầng | | 85 triệu | 8,9 tỷ |
+| Toàn sàn 6 phòng | năm 2,2 | | năm 10,6 | năm 13,9 | 173 triệu | 13,7 tỷ |
+| Toàn sàn 4 phòng | năm 2,9 | | năm 9,1 | năm 12,3 | 199 triệu | 18,5 tỷ |
+| Toàn sàn 3A | năm 3,3 | | năm 10,7 | năm 13,1 | 208 triệu | 17,7 tỷ |
+| Toàn sàn 3B | năm 3,5 | | năm 11,1 | năm 13,1 | 219 triệu | 17,7 tỷ |
+| Toàn sàn 2 phòng | năm 3,7 | | năm 11,5 | năm 13,2 | 228 triệu | 18,5 tỷ |
+| Pha trộn, một toà | năm 2,2 | | năm 10,1 | năm 12,4 | 215 triệu | 19,6 tỷ |
+| Pha trộn, mở cả ba toà | năm 2,2 | năm 4,6 | chưa, 20 tầng cả ba toà | | 431 triệu | 19,7 tỷ |
 
-Không kiểu nào tốt nhất ở mọi mặt: sàn 6 phòng lên tầng sớm nhất, sàn 4 phòng xây xong sớm nhất, sàn 2 phòng lãi cuối cao nhất, pha trộn dư nhiều tiền nhất. Xây toàn một cỡ phòng thì khách cỡ đó cạn dần, rõ nhất ở sàn 6 phòng (kín 84%, các kiểu khác 96-97%).
+Không kiểu nào tốt nhất ở mọi mặt: sàn 9 phòng lên tầng sớm nhất, sàn 4 phòng xây xong sớm nhất, sàn 2 phòng lãi cuối cao nhất trong một toà. Xây toàn một cỡ phòng thì khách cỡ đó cạn dần: sàn 9 phòng kín 82%, sàn 6 phòng 84%, các kiểu khác 96-97%. Vì vậy sàn 9 phòng hợp để khởi đầu ít vốn, không hợp để xây cả toà.
 
-Sau khi xây hết, tiền tăng mãi mà không có chỗ tiêu. Vì vậy khu trọ thứ hai cần mở được từ khoảng năm 6-8 (giai đoạn 6), và phòng cũ phải tu sửa định kỳ.
+Ba toà lãi gấp đôi một toà, và tới năm 20 vẫn còn chỗ để xây. Xây hết ba toà rồi thì tiền lại tăng mãi, nên khu trọ thứ hai ở tỉnh khác (giai đoạn 6) và việc tu sửa định kỳ vẫn cần.
 
 ### 5.6 Mức hài lòng (0-100)
 
@@ -304,11 +300,11 @@ Kết quả `npm run sim -- --years 3 --runs 50`, từ 2 phòng trống và 50 t
 | Thận trọng | 95% | 0% | 1,3 triệu | 96% |
 | Đúng giá | 100% | 0% | 1,4 triệu | 96% |
 | Hơi cao | 112% | 0% | 1,5 triệu | 91% |
-| Tham lam | 150% | 100%, khoảng năm thứ 2 | −3,4 triệu | 1% |
+| Tham lam | 150% | 100%, khoảng năm thứ 2 | −3,4 triệu | 2% |
 | Phá giá | 40% | 0% | −0,8 triệu | 97% |
 | Bỏ mặc phòng trống | | 100%, khoảng năm thứ 3 | −2,2 triệu | 0% |
 
-Khi chỉ có 2 phòng, đòi cao hơn mặt bằng một chút vẫn đủ khách. Ở toà 5 tầng (`--toa --years 20`), giá 112% chỉ kín 70% phòng và lãi kém giá đúng hơn một phần tư, vì mỗi nhóm khách có trần nhu cầu.
+Khi chỉ có 2 phòng, đòi cao hơn mặt bằng một chút vẫn đủ khách. Ở toà 6 tầng (`--toa --years 20`), giá 112% chỉ kín 56% phòng và lãi kém giá đúng hơn một phần ba, vì mỗi nhóm khách có trần nhu cầu.
 
 ---
 
@@ -392,12 +388,12 @@ Nhìn chếch từ trên xuống. Đơn vị là đơn vị cảnh, 16 đơn v�
 
 | Phần | Kích thước |
 |---|---|
-| Phòng 6 / 9 / 12 / 15 / 18 ô | rộng 96 / 144 / 192 / 240 / 288 |
+| Rất Nhỏ / Nhỏ / Nhỏ+ / Vừa / To Vừa / Lớn | rộng 96 / 144 / 216 / 288 / 360 / 432 |
 | Chiều cao một tầng | 208: tường sau 70, sàn sâu 96 (6 ô), hành lang trước 32 (2 ô), mặt tấm sàn 10 |
 | Đầu tầng | 96 (6 ô): cầu thang 40, còn lại là khu giặt phơi hoặc sảnh |
-| Bề ngang toà nhà | 672 |
+| Bề ngang toà nhà | 960, dãy phòng 864 |
 | Tháp thang máy | 48, sát hồi trái |
-| Sân và cổng bên trái | 360 |
+| Sân và cổng | 360, nằm giữa toà B và toà A |
 
 - Tầng trệt để xe, tầng ở đầu tiên là tầng 2.
 - Khách đi dọc hành lang phía trước rồi bước vào phòng mình.
@@ -409,7 +405,9 @@ Dùng bộ vẽ của repo `halsa121/school`, thu còn 80% để hai người n�
 
 ### 9.3 Phòng
 
-5 hạng × 10 cấp = 50 hình, thêm 10 cấp của khu giặt phơi chung. Các cấp dùng chung bộ đồ đạc trong `art/ve/do-dac.ts` và `art/ve/noi-that.ts`, mỗi cấp thêm hoặc thay vài món theo lộ trình trong tài liệu. Đã vẽ đủ.
+6 hạng × 10 cấp = 60 hình, thêm 10 cấp của khu giặt phơi chung. Các cấp dùng chung bộ đồ đạc trong `art/ve/do-dac.ts` và `art/ve/noi-that.ts`, mỗi cấp thêm hoặc thay vài món theo lộ trình trong tài liệu. Đã vẽ đủ, trừ nội thất các phòng ngủ phụ.
+
+Căn chia phòng vẽ ở `art/ve/can-ho.ts`: phòng ngủ là phòng kín có tường trước cắt thấp để nhìn vào, cửa mở ra lối đi ở mép trước, lối đi dẫn tới phòng khách và cửa ra hành lang.
 
 Phòng chưa có khách dùng bản riêng: bỏ đồ khách mang tới, chỉ còn đồ gắn liền, cây chổi và biển "Cho thuê".
 
@@ -448,7 +446,7 @@ Từ giai đoạn 1 đến 5 dùng một khu vực cố định, nhưng đã đ�
 ## 11. Kiểm thử
 
 - **Test đơn vị:** giá, sổ thu chi, hợp đồng, vòng đời, sự kiện, lưu/tải, seed cho cùng kết quả.
-- **Mô phỏng nhanh:** `npm run sim -- --years 3 --runs 50 --seed 1`, thêm `--toa` để thử toà 5 tầng. Sáu kiểu người chơi máy trong `scripts/bot.ts`. In bảng tiền, tỉ lệ kín phòng, hài lòng, dân số.
+- **Mô phỏng nhanh:** `npm run sim -- --years 3 --runs 50 --seed 1`, thêm `--toa` để thử toà 6 tầng. Sáu kiểu người chơi máy trong `scripts/bot.ts`. In bảng tiền, tỉ lệ kín phòng, hài lòng, dân số.
 - **Điều luôn phải đúng, kiểm tra mỗi tuần khi mô phỏng:**
   - quan hệ hai chiều khớp nhau, không ai là cha mẹ của chính mình;
   - mỗi người ở nhiều nhất một phòng, người đã mất không ở phòng nào;

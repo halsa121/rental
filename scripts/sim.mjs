@@ -9,10 +9,10 @@ const { values } = parseArgs({ args: isMainThread ? process.argv.slice(2) : work
 const years = Number(values.years), runs = Number(values.runs), seed = Number(values.seed);
 if (![years, runs, seed].every((n) => Number.isInteger(n) && n > 0)) throw new Error('--years, --runs, --seed phải là số nguyên dương');
 
-const kinds = values.xay ? 7 : 6;
+const kinds = values.xay ? 9 : 6;
 
 if (isMainThread) {
-  console.log(`${years} năm, ${runs} ván mỗi kiểu, seed từ ${seed}, ${values.toa ? 'toà 5 tầng đủ phòng' : 'khởi đầu 2 phòng'}. Tiền tính bằng triệu đồng.`);
+  console.log(`${years} năm, ${runs} ván mỗi kiểu, seed từ ${seed}, ${values.toa ? 'toà 6 tầng đủ phòng' : 'khởi đầu 2 phòng'}. Tiền tính bằng triệu đồng.`);
   const rows = [], next = [...Array(kinds).keys()];
   await Promise.all(Array.from({ length: Math.min(kinds, availableParallelism()) }, () => new Promise((resolve, reject) => {
     const worker = new Worker(new URL(import.meta.url), { workerData: { args: process.argv.slice(2) } });
@@ -43,8 +43,8 @@ try {
     const cash = reports.map((r) => r.cash).sort((a, b) => a - b), broke = reports.filter((r) => r.bankruptWeek !== null);
     if (values.xay) {
       return {
-        'Phá sản': `${Math.round((broke.length / runs) * 100)}%`, 'Tầng 3 (năm)': years1(reports, 'second'), 'Đủ tầng (năm)': years1(reports, 'tallest'), 'Cấp 10 hết (năm)': years1(reports, 'finished'),
-        'Số tầng': mean(reports, 'floors').toFixed(1), 'Lãi/tháng năm cuối': million(mean(reports, 'lastYear')), 'Tiền cuối': million(cash[Math.floor(runs / 2)]),
+        'Phá sản': `${Math.round((broke.length / runs) * 100)}%`, 'Tầng 3 (năm)': years1(reports, 'second'), 'Toà 2 (năm)': years1(reports, 'annex'), 'Đủ tầng (năm)': years1(reports, 'tallest'), 'Cấp 10 hết (năm)': years1(reports, 'finished'),
+        'Số toà': mean(reports, 'buildings').toFixed(1), 'Số tầng': mean(reports, 'floors').toFixed(1), 'Lãi/tháng năm cuối': million(mean(reports, 'lastYear')), 'Tiền cuối': million(cash[Math.floor(runs / 2)]),
         'Kín phòng': `${Math.round(mean(reports, 'occupancy') * 100)}%`, 'Hài lòng': Math.round(mean(reports, 'mood')),
       };
     }

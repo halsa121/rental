@@ -49,35 +49,43 @@ describe('đồng hồ', () => {
   });
 });
 
+/** Ghi ván đang chơi theo cấu trúc trước bản 5: tầng và thang máy nằm thẳng trong khu trọ. */
+const older = (state: GameState, version: number): object => ({
+  ...state, version,
+  properties: state.properties.map(({ buildings, ...property }) => ({ ...property, floors: buildings[0]!.floors, hasElevator: buildings[0]!.hasElevator })),
+});
+
 describe('khởi đầu', () => {
   it('có tầng 2 loại 6 ô với 2 phòng nhỏ cấp 1', () => {
     const state = start();
     const property = state.properties[0]!;
-    expect(property.floors).toHaveLength(1);
-    expect(property.floors[0]).toMatchObject({ level: 2, type: '6', laundryLevel: 1 });
-    expect(property.floors[0]!.slots.map((r) => r?.level ?? null)).toEqual([1, 1, null, null, null, null]);
+    expect(property.buildings).toMatchObject([{ side: 'giua', hasElevator: false }]);
+    expect(property.buildings[0]!.floors).toHaveLength(1);
+    expect(property.buildings[0]!.floors[0]).toMatchObject({ level: 2, type: '6', laundryLevel: 1 });
+    expect(property.buildings[0]!.floors[0]!.slots.map((r) => r?.level ?? null)).toEqual([1, 1, null, null, null, null]);
     expect(state.cash).toBe(50_000_000);
     expect(findProblems(state)).toEqual([]);
   });
 
-  it('5 kiểu sàn đúng tài liệu: số phòng, giá tăng dần, phòng nhỏ gần cầu thang', () => {
-    const order: FloorType[] = ['6', '4', '3A', '3B', '2'];
+  it('6 kiểu sàn: số phòng, giá tăng dần, phòng nhỏ gần cầu thang', () => {
+    const order: FloorType[] = ['9', '6', '4', '3A', '3B', '2'];
     expect(Object.keys(floors.floorTypes).sort()).toEqual([...order].sort());
-    expect(order.map((id) => floors.floorTypes[id].slots.length)).toEqual([6, 4, 3, 3, 2]);
-    expect(order.map((id) => floors.floorTypes[id].buildFactor)).toEqual([1, 1.6, 1.95, 2.15, 2.5]);
+    expect(order.map((id) => floors.floorTypes[id].slots.length)).toEqual([9, 6, 4, 3, 3, 2]);
+    expect(order.map((id) => floors.floorTypes[id].buildFactor)).toEqual([0.9, 1, 1.6, 1.95, 2.15, 2.5]);
     for (const id of order) {
       const units = floors.floorTypes[id].slots.map((size) => floors.roomSizes[size].units);
       expect(units).toEqual([...units].sort((a, b) => a - b));
+      expect(floors.floorTypes[id].slots.reduce((sum, size) => sum + floors.roomSizes[size].width, 0)).toBe(floors.slotWidth);
     }
-    expect(order.map(hasSharedLaundry)).toEqual([true, true, true, true, false]);
-    expect(roomNumber(2, 0)).toBe('201');
+    expect(order.map(hasSharedLaundry)).toEqual([true, true, true, true, true, false]);
+    expect([roomNumber('giua', 2, 0), roomNumber('trai', 3, 11)]).toEqual(['201', 'B312']);
   });
 
-  it('phòng 6 và 9 ô giặt chung, có gác lửng mới ở được hai người', () => {
-    const tiles = (size: RoomSize) => floors.roomSizes[size].units * 6;
-    const sizes: RoomSize[] = ['nho', 'nhoRong', 'vua', 'toVua', 'lon'];
-    expect(sizes.map(tiles)).toEqual([6, 9, 12, 15, 18]);
-    for (const size of sizes) expect(floors.roomSizes[size].hasPrivateLaundry).toBe(tiles(size) >= 12);
+  it('phòng dưới 18 ô giặt chung, có gác lửng mới ở được hai người', () => {
+    const tiles = (size: RoomSize) => floors.roomSizes[size].width * 6;
+    const sizes: RoomSize[] = ['ratNho', 'nho', 'nhoRong', 'vua', 'toVua', 'lon'];
+    expect(sizes.map(tiles)).toEqual([6, 9, 13.5, 18, 22.5, 27]);
+    for (const size of sizes) expect(floors.roomSizes[size].hasPrivateLaundry).toBe(tiles(size) >= 18);
     expect([maxAdults('nho', 4), maxAdults('nho', 5), maxAdults('nhoRong', 3), maxAdults('nhoRong', 4)]).toEqual([1, 2, 1, 2]);
     expect([maxAdults('vua', 10), maxAdults('toVua', 1), maxAdults('toVua', 10), maxAdults('lon', 10)]).toEqual([2, 2, 3, 3]);
   });
@@ -134,7 +142,7 @@ describe('lưu và tải', () => {
       const loaded = fromJson(JSON.stringify(old(version)));
       if (!loaded.ok) throw new Error(loaded.reason);
       expect(loaded.state).toMatchObject({ week: 30, cash: 41_000_000, people: [], ledger: [{ month: 7, opening: 41_000_000 }] });
-      expect(loaded.state.properties[0]!.floors).toEqual(state.properties[0]!.floors);
+      expect(loaded.state.properties[0]!.buildings).toEqual(state.properties[0]!.buildings);
       for (let i = 0; i < 60; i++) tick(loaded.state);
       expect(findProblems(loaded.state)).toEqual([]);
     }
@@ -143,24 +151,33 @@ describe('lưu và tải', () => {
   it('đọc được file lưu bản 3 đang có khách thuê và khách hỏi', () => {
     const state = start(7);
     for (let i = 0; i < 40; i++) { act(state, { name: 'thử', rent: 1, utilities: 1, ad: 'hoi-nhom' }); tick(state); }
+    // Kín cả hai phòng thì không ai tới hỏi, nên lấy lại một phòng
+    execute(state, { type: 'endContract', roomId: roomsOf(state.properties[0]!)[1]!.room.id });
     execute(state, { type: 'buyAd', propertyId: state.properties[0]!.id, channelId: 'hoi-nhom' });
-    for (let i = 0; i < 2; i++) tick(state);
+    for (let i = 0; i < 8 && state.properties[0]!.applicants.length === 0; i++) tick(state);
     expect(roomsOf(state.properties[0]!).some(({ room }) => room.contract)).toBe(true);
     expect(state.properties[0]!.applicants.length).toBeGreaterThan(0);
-    const old = JSON.parse(toJson({ ...state, version: 3 }), (key, value: unknown) => (key === 'minUnits' ? undefined : value)) as object;
-    const loaded = fromJson(JSON.stringify(old));
+    const loaded = fromJson(JSON.stringify(older(state, 3), (key, value: unknown) => (key === 'minUnits' ? undefined : value)));
     if (!loaded.ok) throw new Error(loaded.reason);
     for (const { room } of roomsOf(loaded.state.properties[0]!)) if (room.contract) expect(room.contract.minUnits).toBe(1);
     for (let i = 0; i < 60; i++) tick(loaded.state);
     expect(findProblems(loaded.state)).toEqual([]);
   });
 
+  it('đọc được file lưu bản 4, lúc mới có một toà nhà', () => {
+    const state = start(7);
+    for (let i = 0; i < 40; i++) { act(state, { name: 'thử', rent: 1, utilities: 1, ad: 'hoi-nhom' }); tick(state); }
+    state.properties[0]!.buildings[0]!.hasElevator = true;
+    const loaded = fromJson(JSON.stringify(older(state, 4)));
+    expect(loaded.ok && loaded.state).toEqual(state);
+  });
+
   it('từ chối file hỏng, file lạ, file từ bản mới hơn', () => {
     const state = start();
     const broken = structuredClone(state);
-    broken.properties[0]!.floors[0]!.slots[0]!.level = 99;
+    broken.properties[0]!.buildings[0]!.floors[0]!.slots[0]!.level = 99;
     const dry = structuredClone(state);
-    dry.properties[0]!.floors[0]!.laundryLevel = null;
+    dry.properties[0]!.buildings[0]!.floors[0]!.laundryLevel = null;
     const bad = ['', 'xin chào', '{}', 'null', '[]', toJson({ ...state, version: 999 }), toJson({ ...state, version: 0 }),
       toJson({ ...state, cash: 1.5 }), toJson(broken), toJson(dry), '{"version":1}'];
     for (const text of bad) expect(fromJson(text).ok, text.slice(0, 40)).toBe(false);

@@ -2,7 +2,7 @@ import { economy, findArea, floors, hasSharedLaundry, type FloorType, type Gende
 import { usualPrices } from './pricing';
 import { createRng, type RngState } from './rng';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 /** Giá một phòng: thuê mỗi tháng, điện mỗi kWh, nước mỗi m³, dịch vụ mỗi người mỗi tháng. */
 export interface Prices {
@@ -71,13 +71,30 @@ export interface Floor {
   laundryLevel: number | null;
 }
 
+/** Vị trí lô đất: `giua` có sẵn từ đầu, hai bên mua thêm. */
+export const SIDES = ['giua', 'trai', 'phai'] as const;
+export type Side = (typeof SIDES)[number];
+/** `letter` đứng trước số phòng. Toà đầu không cần vì có từ trước. */
+export const BUILDING_NAMES: Record<Side, { name: string; letter: string; where: string }> = {
+  giua: { name: 'Toà A', letter: '', where: 'ở giữa' },
+  trai: { name: 'Toà B', letter: 'B', where: 'bên trái' },
+  phai: { name: 'Toà C', letter: 'C', where: 'bên phải' },
+};
+
+/** Một toà nhà trên một lô đất, có cầu thang và thang máy riêng. Lô mới mua chỉ có tầng trệt nên `floors` rỗng. */
+export interface Building {
+  side: Side;
+  floors: Floor[];
+  hasElevator: boolean;
+}
+
 export interface Property {
   id: number;
   regionId: string;
   areaId: string;
   name: string;
-  floors: Floor[];
-  hasElevator: boolean;
+  /** Xếp theo thứ tự mua, toà giữa luôn đứng đầu. */
+  buildings: Building[];
   /** 0 đến 100. */
   reputation: number;
   ads: { channelId: string; endWeek: number; visits: number }[];
@@ -196,13 +213,14 @@ export function newGame(options: NewGameOptions): GameState {
     regionId: options.regionId,
     areaId: options.areaId,
     name: options.name ?? 'Khu trọ của tôi',
-    floors: [],
-    hasElevator: false,
+    buildings: [],
     reputation: economy.reputation.start,
     ads: [],
     applicants: [],
   };
-  property.floors.push(createFloor(state, property, 2, floors.start.floorType, floors.start.rooms));
+  const building: Building = { side: 'giua', floors: [], hasElevator: false };
+  property.buildings.push(building);
+  building.floors.push(createFloor(state, { property, building }, 2, floors.start.floorType, floors.start.rooms));
   state.properties.push(property);
   return state;
 }
@@ -214,7 +232,7 @@ export function takeId(state: GameState): number {
 }
 
 /** Tạo một tầng với `builtRooms` phòng cấp 1 đầu tiên, các ô còn lại để trống. */
-export function createFloor(state: GameState, property: Property, level: number, type: FloorType, builtRooms: number): Floor {
+export function createFloor(state: GameState, site: Omit<Place, 'floor'>, level: number, type: FloorType, builtRooms: number): Floor {
   const floor: Floor = {
     level,
     type,
@@ -224,14 +242,19 @@ export function createFloor(state: GameState, property: Property, level: number,
   floor.slots = floors.floorTypes[type].slots.map((size, i) => {
     if (i >= builtRooms) return null;
     const room = { size, level: 1 };
-    return { id: takeId(state), ...room, listed: usualPrices(property, floor, room), contract: null };
+    return { id: takeId(state), ...room, listed: usualPrices({ ...site, floor }, room), contract: null };
   });
   return floor;
 }
 
-export interface RoomSpot {
+/** Một tầng kèm toà nhà và khu trọ chứa nó. */
+export interface Place {
   property: Property;
+  building: Building;
   floor: Floor;
+}
+
+export interface RoomSpot extends Place {
   room: Room;
   /** Vị trí trên tầng, từ cầu thang ra. */
   index: number;
@@ -240,9 +263,9 @@ export interface RoomSpot {
 
 /** Mọi phòng đã xây của một khu trọ. */
 export function roomsOf(property: Property): RoomSpot[] {
-  return property.floors.flatMap((floor) =>
-    floor.slots.flatMap((room, index) => (room ? [{ property, floor, room, index, number: roomNumber(floor.level, index) }] : [])),
-  );
+  return property.buildings.flatMap((building) => building.floors.flatMap((floor) =>
+    floor.slots.flatMap((room, index) => (room ? [{ property, building, floor, room, index, number: roomNumber(building.side, floor.level, index) }] : [])),
+  ));
 }
 
 export function findRoom(state: GameState, roomId: number): RoomSpot | undefined {
@@ -271,7 +294,7 @@ export function addNews(state: GameState, tone: News['tone'], text: string, stop
   if (state.news.length > MAX_NEWS) state.news.splice(0, state.news.length - MAX_NEWS);
 }
 
-/** Số phòng như trên cửa: tầng 2 ô thứ nhất là 201. */
-export function roomNumber(floorLevel: number, slotIndex: number): string {
-  return `${floorLevel}${String(slotIndex + 1).padStart(2, '0')}`;
+/** Số phòng như trên cửa: tầng 2 ô thứ nhất là 201, bên toà B là B201. */
+export function roomNumber(side: Side, floorLevel: number, slotIndex: number): string {
+  return `${BUILDING_NAMES[side].letter}${floorLevel}${String(slotIndex + 1).padStart(2, '0')}`;
 }

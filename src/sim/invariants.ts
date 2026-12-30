@@ -29,25 +29,29 @@ export function findProblems(state: GameState): string[] {
       problems.push(`Khu trọ ${property.id} ở khu vực không có thật`);
       continue;
     }
-    if (property.floors.length === 0 || property.floors.length > maxFloors) {
-      problems.push(`Khu trọ ${property.id} có ${property.floors.length} tầng ở`);
-    }
-    property.floors.forEach((floor, i) => {
-      if (floor.level !== i + 2) problems.push(`Tầng thứ ${i} mang số ${floor.level}`);
-      const sizes = floors.floorTypes[floor.type].slots;
-      if (floor.slots.length !== sizes.length) problems.push(`Tầng ${floor.level} sai số ô`);
-      if (floor.slots.filter(Boolean).length < 2) problems.push(`Tầng ${floor.level} có ít hơn 2 phòng`);
-      if ((floor.laundryLevel !== null) !== hasSharedLaundry(floor.type)) problems.push(`Tầng ${floor.level} sai khu đầu tầng`);
-      if (floor.laundryLevel !== null && !isLevel(floor.laundryLevel)) {
-        problems.push(`Khu giặt tầng ${floor.level} có cấp ${floor.laundryLevel}`);
-      }
-      floor.slots.forEach((room, s) => {
-        if (!room) return;
-        checkId(room.id, 'Phòng');
-        if (room.size !== sizes[s]) problems.push(`Phòng ${room.id} sai loại`);
-        if (!isLevel(room.level)) problems.push(`Phòng ${room.id} có cấp ${room.level}`);
+    const { buildings } = property;
+    if (buildings[0]?.side !== 'giua' || new Set(buildings.map((b) => b.side)).size !== buildings.length) problems.push(`Khu trọ ${property.id} sai vị trí các toà`);
+    for (const { side, floors: built, hasElevator } of buildings) {
+      // Lô mới mua chỉ có tầng trệt, riêng toà đầu luôn có tầng ở
+      if (built.length < (side === 'giua' ? 1 : 0) || built.length > maxFloors) problems.push(`Toà ${side} có ${built.length} tầng ở`);
+      if (hasElevator && built.length === 0) problems.push(`Toà ${side} có thang máy mà chưa có tầng ở`);
+      built.forEach((floor, i) => {
+        if (floor.level !== i + 2) problems.push(`Tầng thứ ${i} mang số ${floor.level}`);
+        const sizes = floors.floorTypes[floor.type].slots;
+        if (floor.slots.length !== sizes.length) problems.push(`Tầng ${floor.level} sai số ô`);
+        if (floor.slots.filter(Boolean).length < 2) problems.push(`Tầng ${floor.level} có ít hơn 2 phòng`);
+        if ((floor.laundryLevel !== null) !== hasSharedLaundry(floor.type)) problems.push(`Tầng ${floor.level} sai khu đầu tầng`);
+        if (floor.laundryLevel !== null && !isLevel(floor.laundryLevel)) {
+          problems.push(`Khu giặt tầng ${floor.level} có cấp ${floor.laundryLevel}`);
+        }
+        floor.slots.forEach((room, s) => {
+          if (!room) return;
+          checkId(room.id, 'Phòng');
+          if (room.size !== sizes[s]) problems.push(`Phòng ${room.id} sai loại`);
+          if (!isLevel(room.level)) problems.push(`Phòng ${room.id} có cấp ${room.level}`);
+        });
       });
-    });
+    }
     if (!(property.reputation >= 0 && property.reputation <= 100)) problems.push(`Danh tiếng khu ${property.id} là ${property.reputation}`);
   }
   if (problems.length === 0) problems.push(...tenancyProblems(state, checkId), ...ledgerProblems(state));

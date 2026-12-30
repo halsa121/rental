@@ -19,14 +19,14 @@ await withArt(async (load) => {
 
   // Phòng: phong-<hạng>-<cấp>, thêm bản phong-trong-… khi chưa có người thuê. Khu giặt chung: giat-phoi-<cấp>.
   for (let level = 1; level <= 10; level++) {
-    for (const size of ['nho', 'nhoRong', 'vua', 'toVua', 'lon']) {
+    for (const size of ['ratNho', 'nho', 'nhoRong', 'vua', 'toVua', 'lon']) {
       const door = doorOf(size, level) + DOOR_W / 2;
       save(`phong-${size}-${level}`, paintRoom(size, level), { door });
       save(`phong-trong-${size}-${level}`, paintRoom(size, level, null), { door });
     }
     save(`giat-phoi-${level}`, paintLaundry(level));
   }
-  for (const w of [96, 144, 192, 240, 288]) save(`o-trong-${w}`, khung.emptySlot(w));
+  for (const w of [96, 144, 216, 288, 360, 432]) save(`o-trong-${w}`, khung.emptySlot(w));
 
   save('sanh', khung.lounge());
   save('dau-tang-tret', khung.groundBay());
@@ -54,6 +54,7 @@ await withArt(async (load) => {
   save('cay', canh.streetTree());
   save('cay-phuong', canh.flameTree());
   save('bon-hoa', canh.planter());
+  save('bien-dat', canh.landSign());
   for (const dye of ['do', 'xanh', 'den', 'kem']) save(`xe-may-${dye}`, canh.motorbike(dye));
   save('xe-dap', canh.bicycle());
   save('xe-banh-mi', canh.breadCart());

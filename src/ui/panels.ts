@@ -153,10 +153,10 @@ export function priceVerdict(ratio: number): string {
 export function openPrices(session: Session, roomId: number, toast: Toast): void {
   const spot = findRoom(session.state, roomId);
   if (!spot) return;
-  const { floor, room, number } = spot;
+  const { room, number } = spot;
   openPanel(session, `Giá niêm yết phòng ${number}`, (panel) => {
     const summary = el('div', { className: 'summary' }), error = errorLine();
-    const fair = roundMoney(fairRent(spot.property, floor, room), 10_000);
+    const fair = roundMoney(fairRent(spot, room), 10_000);
     const fields = priceFields(room.listed, update);
     const save = (all: boolean) => {
       if (!attempt(session, { type: 'setPrices', roomId, prices: fields.value(), all }, error)) return;
@@ -169,7 +169,7 @@ export function openPrices(session: Session, roomId: number, toast: Toast): void
       error.textContent = '';
       for (const b of buttons) b.disabled = problem !== null;
       if (problem) return summary.replaceChildren(el('p', { className: 'warn' }, problem));
-      const ratio = listedRatio(spot!.property, floor, room, prices), chance = acceptance(ratio);
+      const ratio = listedRatio(spot!, room, prices), chance = acceptance(ratio);
       summary.replaceChildren(rows([
         ['Mặt bằng khu vực', `${formatMoney(fair)}/tháng`],
         ['Mức giá này', `${priceVerdict(ratio)}, bằng ${formatPercent(ratio)} mặt bằng`],

@@ -23,9 +23,9 @@ export const hardToClimb = (people: readonly Person[], week: number): boolean =>
 
 /** Các khoản làm khách vui hay buồn, chung cho cả phòng. */
 export function roomFactors(state: GameState, spot: RoomSpot, contract: Contract): MoodFactor[] {
-  const { property, floor, room } = spot;
+  const { building, floor, room } = spot;
   const people = tenantsOf(state, contract), size = floors.roomSizes[room.size];
-  const ratio = costRatio(property, floor, room, contract.prices, people);
+  const ratio = costRatio(spot, room, contract.prices, people);
   const price = clamp((1 - ratio) * 100 * rules.pricePerPercent, rules.priceRange);
   const spare = room.level - contract.minLevel;
   const laundry = size.hasPrivateLaundry || floor.laundryLevel === null ? 0 : ((floor.laundryLevel - 1) / (floors.maxRoomLevel - 1)) * rules.sharedLaundryMax;
@@ -35,7 +35,7 @@ export function roomFactors(state: GameState, spot: RoomSpot, contract: Contract
     { label: spare < 0 ? 'Phòng dưới mong đợi' : 'Phòng tốt hơn mong đợi', value: clamp(spare * rules.perSpareLevel, rules.levelRange) },
     { label: 'Khu giặt phơi chung', value: laundry },
     { label: 'Chờ lượt giặt đồ', value: size.hasPrivateLaundry ? 0 : -laundryQueue(floor) * rules.laundryQueue },
-    { label: 'Leo cầu thang cao', value: hardToClimb(people, state.week) ? -climbFloors(property, floor) * rules.climbPerFloor : 0 },
+    { label: 'Leo cầu thang cao', value: hardToClimb(people, state.week) ? -climbFloors(building, floor) * rules.climbPerFloor : 0 },
     { label: 'Ở đông', value: -Math.min(rules.crowdMax, Math.max(0, extra) * rules.perExtraPerson) },
   ].map((f) => ({ ...f, value: Math.round(f.value) })).filter((f) => f.value !== 0);
 }

@@ -1,10 +1,10 @@
 import { ads, economy, findAd, type FloorType } from '../data';
-import { buildElevator, buildFloor, buildRoom, upgradeLaundry, upgradeRoom } from './building';
+import { buildElevator, buildFloor, buildRoom, buyLot, upgradeLaundry, upgradeRoom } from './building';
 import { evict, offerBlocker, offerChance, sign, type Offer } from './contracts';
 import { book } from './ledger';
 import { costRatio, fairRent, priceProblem, roundMoney } from './pricing';
 import { chance } from './rng';
-import { findRoom, roomsOf, type Applicant, type GameState, type Prices, type Property } from './state';
+import { findRoom, roomsOf, type Applicant, type GameState, type Prices, type Property, type Side } from './state';
 
 export const MAX_NAME_LENGTH = 30;
 
@@ -18,11 +18,12 @@ export type Command =
   | { type: 'dismissApplicant'; applicantId: number }
   | { type: 'setRenewal'; roomId: number; renew: boolean }
   | { type: 'endContract'; roomId: number }
-  | { type: 'buildRoom'; propertyId: number; floorLevel: number; slot: number }
+  | { type: 'buildRoom'; propertyId: number; side: Side; floorLevel: number; slot: number }
   | { type: 'upgradeRoom'; roomId: number }
-  | { type: 'upgradeLaundry'; propertyId: number; floorLevel: number }
-  | { type: 'buildFloor'; propertyId: number; floorType: FloorType }
-  | { type: 'buildElevator'; propertyId: number }
+  | { type: 'upgradeLaundry'; propertyId: number; side: Side; floorLevel: number }
+  | { type: 'buildFloor'; propertyId: number; side: Side; floorType: FloorType }
+  | { type: 'buildElevator'; propertyId: number; side: Side }
+  | { type: 'buyLot'; propertyId: number; side: Side }
   | { type: 'takeFamilyLoan' }
   | { type: 'continueFree' };
 
@@ -54,11 +55,11 @@ export function execute(state: GameState, command: Command): CommandResult {
       if (!spot) return fail(NO_ROOM);
       const problem = priceProblem(command.prices);
       if (problem) return fail(problem);
-      const { property, floor, room } = spot, level = command.prices.rent / fairRent(property, floor, room);
+      const { property, room } = spot, level = command.prices.rent / fairRent(spot, room);
       const others = command.all ? roomsOf(property).filter((other) => other.room.id !== room.id) : [];
       room.listed = { ...command.prices };
       for (const other of others) {
-        const rent = Math.min(economy.pricing.maxRent, roundMoney(fairRent(property, other.floor, other.room) * level, 10_000));
+        const rent = Math.min(economy.pricing.maxRent, roundMoney(fairRent(other, other.room) * level, 10_000));
         other.room.listed = { ...command.prices, rent };
       }
       return done;
@@ -89,7 +90,7 @@ export function execute(state: GameState, command: Command): CommandResult {
         return done;
       }
       applicant.offersLeft -= 1;
-      const dear = costRatio(property, spot.floor, spot.room, offer.prices, applicant.people) > 1.03;
+      const dear = costRatio(spot, spot.room, offer.prices, applicant.people) > 1.03;
       const why = dear ? 'Khách chê giá cao hơn chỗ khác.' : offer.depositMonths > 1 ? 'Khách thấy tiền cọc hơi nhiều.' : 'Khách còn phân vân, chưa ưng hẳn.';
       if (applicant.offersLeft > 0) return { ok: true, refusal: `${why} Bạn có thể đổi điều kiện và mời thêm ${applicant.offersLeft} lần.` };
       dismiss(property, applicant);
@@ -121,11 +122,17 @@ export function execute(state: GameState, command: Command): CommandResult {
     case 'buildElevator': {
       const property = findProperty(state, command.propertyId);
       if (!property) return fail('Không tìm thấy khu trọ này.');
+      const building = property.buildings.find((b) => b.side === command.side);
+      if (!building) return fail('Bạn chưa có toà nhà ở lô đất này.');
       return outcome(
-        command.type === 'buildFloor' ? buildFloor(state, property, command.floorType)
-        : command.type === 'buildElevator' ? buildElevator(state, property)
-        : command.type === 'buildRoom' ? buildRoom(state, property, command.floorLevel, command.slot)
-        : upgradeLaundry(state, property, command.floorLevel));
+        command.type === 'buildFloor' ? buildFloor(state, property, building, command.floorType)
+        : command.type === 'buildElevator' ? buildElevator(state, property, building)
+        : command.type === 'buildRoom' ? buildRoom(state, property, building, command.floorLevel, command.slot)
+        : upgradeLaundry(state, property, building, command.floorLevel));
+    }
+    case 'buyLot': {
+      const property = findProperty(state, command.propertyId);
+      return property ? outcome(buyLot(state, property, command.side)) : fail('Không tìm thấy khu trọ này.');
     }
     case 'upgradeRoom': {
       const spot = findRoom(state, command.roomId);

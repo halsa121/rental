@@ -176,3 +176,14 @@ export const breadCart = (): Px => labelled(paintBreadCart(), 'BÁNH MÌ', 0xb83
 export const juiceCart = (): Px => labelled(paintJuiceCart(), 'NƯỚC MÍA', 0x3f7f3f);
 export const streetTree = (): Px => paintStreetTree(3);
 export const flameTree = (): Px => paintPhuong(0.5);
+
+/** Biển cắm trên lô đất trống hai bên khu trọ. */
+export function landSign(): Px {
+  const px = finePx(78, 54), base = 51;
+  for (const x of [14, 64]) { shadow(px, x, base, 6, 2, 0.4); px.part(line(R.woodDark), (p) => p.rect(x - 2, 8, 4, base - 8, (i) => (i < x - 0.8 ? R.wood[0] : R.wood[2]))); }
+  px.part(line(R.woodDark), (p) => p.slab(2, 3, 74, 31, 1.6, (i, j) => (i < 4 || j < 5 ? R.wood[0] : j > 32 || i > 74 ? R.wood[3] : R.wood[1]), undefined, 1, true));
+  px.part(R.wood[4], (p) => p.slab(5, 6, 68, 25, 1, (_, j) => (j < 7.4 ? PAPER : 0xfbf0d6), undefined, 1, true));
+  caption(px, 'ĐẤT TRỐNG', 6, 7, 66, 14, 0xb8382c, 1);
+  caption(px, 'BẤM ĐỂ MUA', 6, 21, 66, 9, 0x5a4334, 0.5);
+  return px;
+}

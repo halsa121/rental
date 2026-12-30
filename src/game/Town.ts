@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { tenantsOf, type GameState, type Property } from '../sim/state';
+import { tenantsOf, type GameState, type Property, type Side } from '../sim/state';
 import { stripOf, type Manifest } from './assets';
-import { BUILDING_X, BUILDING_W, DEPTH, GATE_WAY, LANE_FEET, laneY, STAIR_X, YARD_FEET, YARD_FRONT, YARD_RIGHT } from './layout';
+import { BUILDING_X, BUILDING_W, DEPTH, GATE_WAY, LANE_FEET, laneY, stairX, YARD_FEET, YARD_FRONT, yardEnds } from './layout';
 import { planRoute, type Doors, type Place } from './routes';
 import { Walker } from './Walker';
 
@@ -66,10 +66,11 @@ export class Town {
     /** Chỗ khách hay ghé trên vỉa hè. */
     private stalls: readonly number[],
   ) {
+    const { left, right } = yardEnds(this.property);
     const groups = Phaser.Math.RND.shuffle(this.strangers());
     this.passers = Array.from({ length: PASSERS_AT_ONCE }, (_, i) => {
       const heading = i % 2 ? 1 : -1, row = PAVEMENT[i % 2]! + Between(-1, 1);
-      const x = -120 + ((i + 0.5) * (YARD_RIGHT + 220)) / PASSERS_AT_ONCE + Between(-50, 50);
+      const x = left - 120 + ((i + 0.5) * (right - left + 220)) / PASSERS_AT_ONCE + Between(-50, 50);
       const group = groups[i]!;
       const passer: Passer = { group, walkers: group.map((name, k) => new Walker(scene, manifest, name, x - k * heading * 15, row - k)), heading, row, stopped: false };
       this.cross(passer);
@@ -98,7 +99,8 @@ export class Town {
     for (const { walker, y } of this.rovers) {
       walker.update(ms);
       if (!walker.free) continue;
-      walker.go([{ x: Between(-140, YARD_RIGHT + 60), y, zone: 'street' }]);
+      const { left, right } = yardEnds(this.property);
+      walker.go([{ x: Between(left - 140, right + 60), y, zone: 'street' }]);
       walker.waitMs = Between(4000, 9000);
     }
     for (const lane of this.lanes) this.flow(lane, ms);
@@ -118,7 +120,7 @@ export class Town {
       const local = this.locals.get(key);
       if (!local) {
         this.arrive(key, look, home, settled);
-      } else if (local.home?.level !== home?.level || local.home?.slot !== home?.slot) {
+      } else if (local.home?.side !== home?.side || local.home?.level !== home?.level || local.home?.slot !== home?.slot) {
         local.home = home;
         local.walker.waitMs = 0;
       }
@@ -136,12 +138,12 @@ export class Town {
 
   /** Những người phải có mặt lúc này, theo khoá riêng của từng người. */
   private residents(): Map<string, { look: string; home: Home | null }> {
-    const state = this.state(), { floors, applicants } = this.property;
+    const state = this.state(), { buildings, applicants } = this.property;
     const all = new Map<string, { look: string; home: Home | null }>([[KEEPER, { look: KEEPER, home: null }]]);
-    for (const floor of floors) {
+    for (const { side, floors } of buildings) for (const floor of floors) {
       floor.slots.forEach((room, slot) => {
         if (!room?.contract) return;
-        tenantsOf(state, room.contract).forEach((person, i) => all.set(`${person.id}`, { look: person.look, home: { at: 'room', level: floor.level, slot, dx: [0, -8, 8][i % 3]! } }));
+        tenantsOf(state, room.contract).forEach((person, i) => all.set(`${person.id}`, { look: person.look, home: { at: 'room', side, level: floor.level, slot, dx: [0, -8, 8][i % 3]! } }));
       });
     }
     for (const { people } of applicants.slice(0, WAITING_AT_ONCE)) for (const person of people) all.set(`${person.id}`, { look: person.look, home: null });
@@ -154,12 +156,12 @@ export class Town {
     const { left, right } = this.ends(), start: Place = { at: 'street', x: chance(0.5) ? left : right, y: pick(PAVEMENT) };
     const local: Local = { look, home, walker: new Walker(this.scene, this.manifest, look, start.x, start.y), place: start, mood: 'here' };
     this.locals.set(key, local);
-    if (settled) this.settle(local, home && chance(0.7) ? home : { at: 'yard', x: Between(GATE_WAY + 40, 345) });
+    if (settled) this.settle(local, home && chance(0.7) ? home : home && chance(0.7) ? this.inYard() : { at: 'yard', x: Between(GATE_WAY + 40, 345) });
   }
 
   /** Đặt vào chỗ mà không đi bộ tới. Chỗ không có thì ra sân. */
   private settle(local: Local, place: Place): void {
-    const door = place.at === 'room' ? this.doorX(place.level, place.slot) : null;
+    const door = place.at === 'room' ? this.doorX(place.side, place.level, place.slot) : null;
     if (place.at === 'room' && door !== null) local.walker.warp(door, laneY(place.level) - 11);
     else if (place.at === 'lane') local.walker.warp(place.x, laneY(place.level) + LANE_FEET);
     else {
@@ -171,7 +173,7 @@ export class Town {
   }
 
   private stroll(local: Local): void {
-    const to = this.choosePlace(local), route = planRoute(local.place, to, this.doorX, this.property.hasElevator);
+    const to = this.choosePlace(local), route = planRoute(local.place, to, this.doorX, (side) => this.property.buildings.some((b) => b.side === side && b.hasElevator));
     if (local.mood === 'leaving') local.mood = 'gone';
     if (!route) return this.settle(local, { at: 'yard', x: 300 });
     local.place = to;
@@ -186,18 +188,25 @@ export class Town {
     if (!home) {
       // Khách chờ xem phòng quanh quẩn gần cổng, bác trông xóm thì đi khắp nơi
       if (look !== KEEPER || chance(0.4)) return nearGate;
-      return chance(0.4) ? this.onLane(pick(this.property.floors).level) : { at: 'yard', x: Between(420, YARD_RIGHT - 60) };
+      const { side, floors } = pick(this.property.buildings);
+      return chance(0.4) && floors.length ? this.onLane(side, pick(floors).level) : this.inYard();
     }
     const dice = Phaser.Math.RND.frac();
     // Vừa dọn tới hoặc vừa ở ngoài phố về thì vào phòng
-    if (dice < 0.5 || now.at === 'street') return now.at === 'room' ? this.onLane(home.level) : home;
-    if (dice < 0.65) return this.onLane(home.level);
+    if (dice < 0.5 || now.at === 'street') return now.at === 'room' ? this.onLane(home.side, home.level) : home;
+    if (dice < 0.65) return this.onLane(home.side, home.level);
     if (dice < 0.8) return out;
-    return chance(0.6) ? nearGate : { at: 'yard', x: Between(420, YARD_RIGHT - 60) };
+    return chance(0.3) ? nearGate : this.inYard();
   }
 
-  private onLane(level: number): Place {
-    return { at: 'lane', level, x: Between(STAIR_X + 50, BUILDING_X + BUILDING_W - 24) };
+  /** Một chỗ bất kỳ trước mặt các toà nhà. */
+  private inYard(): Place {
+    const { left, right } = yardEnds(this.property);
+    return { at: 'yard', x: Between(Math.max(left + 60, BUILDING_X.trai), right - 60) };
+  }
+
+  private onLane(side: Side, level: number): Place {
+    return { at: 'lane', side, level, x: Between(stairX(side) + 50, BUILDING_X[side] + BUILDING_W - 24) };
   }
 
   // ---- Khách qua đường ------------------------------------------------------
@@ -211,8 +220,8 @@ export class Town {
 
   /** Hai đầu phố, luôn nằm ngoài khung nhìn. */
   private ends(): { left: number; right: number } {
-    const view = this.scene.cameras.main.worldView;
-    return { left: Math.min(-170, view.x) - 60, right: Math.max(YARD_RIGHT + 130, view.right) + 60 };
+    const view = this.scene.cameras.main.worldView, yard = yardEnds(this.property);
+    return { left: Math.min(yard.left - 230, view.x) - 60, right: Math.max(yard.right + 230, view.right) + 60 };
   }
 
   /** Đi về phía trước: có khi ghé một xe hàng, còn không thì đi hết phố. */

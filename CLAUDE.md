@@ -6,7 +6,7 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 
 - `npm run dev`: chạy game. Ở chế độ này có `window.khuTro` (session, scene, game) để gỡ lỗi.
 - `npm test`: toàn bộ test. `npm run check`: kiểm tra kiểu. `npm run build`: kiểm tra kiểu và đóng gói.
-- `npm run sim -- --years 3 --runs 50`: người chơi máy chơi thử để cân bằng, kiểm tra dữ liệu mỗi tuần. Thêm `--toa` để thử toà 5 tầng, `--xay` để so các cách xây (dùng với `--years 20 --runs 6`). Đổi số trong `data/economy.json` thì chạy lại lệnh này.
+- `npm run sim -- --years 3 --runs 50`: người chơi máy chơi thử để cân bằng, kiểm tra dữ liệu mỗi tuần. Thêm `--toa` để thử toà 6 tầng, `--xay` để so các cách xây (dùng với `--years 20 --runs 6`). Đổi số trong `data/economy.json` thì chạy lại lệnh này.
 - `npm run art`: xuất lại `public/assets/` từ nguồn vẽ trong `art/ve/`. Không sửa tay file đã xuất.
 - `npm run mau`: xuất bảng mẫu để duyệt ra `art/mau/`.
 
@@ -44,9 +44,11 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 
 ## Quyết định đã chốt
 
-- 5 kiểu sàn (6, 4, 3A, 3B, 2 phòng) và 5 hạng phòng (6, 9, 12, 15, 18 ô), số liệu ở `data/floors.json`, giải thích ở `PLAN.md` mục 1.
-- Phòng nào cũng có nhà vệ sinh khép kín. Phòng 6 và 9 ô giặt ở khu chung đầu tầng, phòng to hơn có chỗ giặt phơi riêng.
-- Tầng mới được giao 2 phòng, các ô còn lại xây dần. Không đổi loại sàn sau khi xây. Tối đa 8 tầng ở.
+- 6 kiểu sàn (9, 6, 4, 3A, 3B, 2 phòng) và 6 hạng phòng (`ratNho` là phòng liền, năm hạng còn lại chia phòng ngủ và phòng khách), số liệu ở `data/floors.json`, giải thích ở `PLAN.md` mục 1. `width` là bề ngang, `units` là hệ số giá.
+- Căn từ 2 phòng ngủ: phòng ngủ phụ để thô, chủ dự án sẽ đưa nội thất sau khi xong PLAN. Đừng tự vẽ trước.
+- Khu trọ tối đa 3 toà (`giua`, `trai`, `phai`), mua lô đất hai bên. Mỗi toà có tầng, cầu thang, thang máy riêng; chung cổng, sân, uy tín, sổ thu chi. Hàm giá nhận `Place` (khu trọ, toà, tầng).
+- Phòng nào cũng có nhà vệ sinh khép kín. Rất Nhỏ, Nhỏ, Nhỏ+ giặt ở khu chung đầu tầng, phòng to hơn có chỗ giặt phơi riêng.
+- Tầng mới được giao 2 phòng, các ô còn lại xây dần. Không đổi loại sàn sau khi xây. Mỗi toà tối đa 8 tầng ở.
 - Người lớn tối đa phụ thuộc cả hạng lẫn cấp phòng: dùng `maxAdults(size, level)`.
 - Một tuần là 6 giây ở x1. Một ngày đêm trên màn hình là một tháng trong game, chỉ để ngắm.
 - Phá sản: tiền âm 3 lần chốt tháng liên tiếp, hoặc nợ quá 3 tháng doanh thu. Vay gia đình một lần để cứu.

@@ -17,7 +17,7 @@ export function openRooms(state: GameState, property: Property): RoomSpot[] {
 export function priceInterest(state: GameState, property: Property): number {
   const open = openRooms(state, property);
   if (open.length === 0) return rules.interestWhenFull;
-  const total = open.reduce((sum, { floor, room }) => sum + Math.min(1.25, acceptance(listedRatio(property, floor, room, room.listed)) / acceptance(1)), 0);
+  const total = open.reduce((sum, spot) => sum + Math.min(1.25, acceptance(listedRatio(spot, spot.room, spot.room.listed)) / acceptance(1)), 0);
   return total / open.length;
 }
 

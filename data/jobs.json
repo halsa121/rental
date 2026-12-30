@@ -7,7 +7,7 @@
     ],
     "households": { "single": 0.72, "roommates": 0.28 },
     "minLevels": [0.75, 0.2, 0.05],
-    "minUnits": { "1": 0.9, "2": 0.1 },
+    "minUnits": { "0.7": 0.6, "1": 0.3, "2": 0.1 },
     "termMonths": { "6": 0.6, "12": 0.4 }
   },
   {
@@ -19,7 +19,7 @@
     ],
     "households": { "single": 0.55, "roommates": 0.15, "couple": 0.15, "singleParent": 0.1, "family": 0.05 },
     "minLevels": [0.7, 0.25, 0.05],
-    "minUnits": { "1": 0.8, "1.5": 0.1, "2": 0.1 },
+    "minUnits": { "0.7": 0.5, "1": 0.3, "1.5": 0.1, "2": 0.1 },
     "termMonths": { "6": 0.5, "12": 0.5 }
   },
   {
@@ -60,7 +60,7 @@
     ],
     "households": { "single": 0.75, "couple": 0.15, "singleParent": 0.1 },
     "minLevels": [0.5, 0.3, 0.15, 0.05],
-    "minUnits": { "1": 0.65, "1.5": 0.2, "2": 0.15 },
+    "minUnits": { "0.7": 0.4, "1": 0.25, "1.5": 0.2, "2": 0.15 },
     "termMonths": { "6": 0.7, "12": 0.3 }
   }
 ]

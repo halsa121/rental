@@ -49,7 +49,7 @@ async function start(): Promise<void> {
     closeCard: () => scene.select(null),
     openApplicants: () => openApplicants(session, toast, () => openAds(session)),
     openAds: () => openAds(session),
-    openBuild: () => openBuild(session, build),
+    openBuild: () => openBuild(session, build, scene.selectedSide ?? 'giua'),
     build,
     openLedger: () => openLedger(session),
     openNews: () => openNews(session),
@@ -66,7 +66,8 @@ async function start(): Promise<void> {
     if (!result.ok) toast(result.reason);
     else {
       hud.toast(session.state.news.at(-1)!.text, 'good');
-      if (command.type === 'buildFloor') scene.showFloor(session.state.properties[0]!.floors.at(-1)!.level);
+      if (command.type === 'buyLot') scene.showFloor(command.side, 1);
+      else if (command.type === 'buildFloor') scene.showFloor(command.side, session.state.properties[0]!.buildings.find((b) => b.side === command.side)!.floors.length + 1);
       save();
     }
     return result.ok;
@@ -74,6 +75,7 @@ async function start(): Promise<void> {
   const scene = new WorldScene(session, manifest, {
     onSelect: (slot) => hud.setSlot(slot),
     onZoom: (zoom) => hud.setZoom(zoom),
+    onLot: (side) => openBuild(session, build, side),
   });
   const game = new Phaser.Game({
     type: Phaser.AUTO,
@@ -174,9 +176,9 @@ async function start(): Promise<void> {
       },
       ...(import.meta.env.DEV
         ? [{
-            label: 'Gỡ lỗi: dựng toà 5 tầng',
-            run: () => confirm('Dựng toà 5 tầng để kiểm tra?', 'Khu trọ đang chơi sẽ được thay bằng toà nhà đủ 5 kiểu sàn. Muốn giữ ván này thì xuất file lưu trước.',
-              'Dựng toà nhà', () => replaceGame(withDebugTower(session.state), 'Đã dựng toà 5 tầng.')),
+            label: 'Gỡ lỗi: dựng 3 toà 6 tầng',
+            run: () => confirm('Dựng 3 toà 6 tầng để kiểm tra?', 'Khu trọ đang chơi sẽ được thay bằng ba toà nhà đủ 6 kiểu sàn. Muốn giữ ván này thì xuất file lưu trước.',
+              'Dựng toà nhà', () => replaceGame(withDebugTower(session.state, 3), 'Đã dựng 3 toà 6 tầng.')),
           }, { label: 'Gỡ lỗi: kéo cấp phòng 1 đến 10', run: () => openLevelSliders(document.getElementById('ui')!, session) }]
         : []),
     ]);

@@ -2,7 +2,7 @@
   "startCash": 50000000,
   "roundTo": 1000,
   "pricing": {
-    "levelGain": { "nho": 0.12, "nhoRong": 0.13, "vua": 0.15, "toVua": 0.17, "lon": 0.18 },
+    "levelGain": { "ratNho": 0.11, "nho": 0.12, "nhoRong": 0.13, "vua": 0.15, "toVua": 0.17, "lon": 0.18 },
     "privateLaundry": 0.08,
     "sharedLaundryPerLevel": 0.009,
     "highFloor": { "from": 4, "penalty": 0.04 },
@@ -21,7 +21,8 @@
     "upgrade": { "base": 7000000, "growth": 1.22 },
     "laundry": { "base": 3000000, "growth": 1.25 },
     "floor": { "base": 90000000, "growth": 1.25, "rooms": 2 },
-    "elevator": { "base": 80000000, "perFloor": 20000000, "upkeep": 500000, "upkeepPerFloor": 150000 }
+    "elevator": { "base": 80000000, "perFloor": 20000000, "upkeep": 500000, "upkeepPerFloor": 150000 },
+    "lot": { "cost": 250000000 }
   },
   "maintenance": { "perRoom": 40000, "perUnit": 40000, "rentShare": 0.03 },
   "acceptance": {

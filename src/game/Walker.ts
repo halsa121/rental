@@ -96,7 +96,7 @@ export class Walker {
     }
     const dx = target.x - this.x, dy = target.y - this.y, left = Math.hypot(dx, dy);
     const climbing = target.zone === this.zone && target.zone.startsWith('stair');
-    const riding = target.zone === LIFT && this.zone === LIFT;
+    const riding = target.zone === this.zone && target.zone.startsWith(LIFT);
     const step = ((riding ? LIFT_SPEED : climbing ? STAIR_SPEED : WALK_SPEED) * this.pace * ms) / 1000;
     if (left <= step) {
       this.moveTo(target.x, target.y);

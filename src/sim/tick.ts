@@ -32,8 +32,8 @@ export function tick(state: GameState): void {
         if (spot.room.contract) billRoom(state, spot, spot.room.contract);
         else book(state, 'maintenance', roomUpkeep(state, spot.room));
       }
-      book(state, 'elevator', elevatorUpkeep(property));
-      book(state, 'landRent', findArea(property.regionId, property.areaId).area.landRent);
+      book(state, 'elevator', property.buildings.reduce((sum, building) => sum + elevatorUpkeep(building), 0));
+      book(state, 'landRent', findArea(property.regionId, property.areaId).area.landRent * property.buildings.length);
     }
     closeMonth(state);
   }

@@ -42,15 +42,16 @@ function rented(depositMonths = 1, traits = ['dung-hen']) {
 describe('giá', () => {
   it('giá hợp lý theo hạng, cấp, chỗ giặt và tầng', () => {
     const state = withDebugTower(start()), property = state.properties[0]!;
-    const rent = (number: string) => { const { floor, room } = roomsOf(property).find((r) => r.number === number)!; return Math.round(fairRent(property, floor, room)); };
-    expect(rent('201')).toBe(1_800_000);
-    expect(rent('303')).toBe(Math.round(1_800_000 * 2 * 1.08));
-    expect(rent('401')).toBe(Math.round(1_800_000 * 1.5 * 0.96));
-    property.hasElevator = true;
-    expect(rent('401')).toBe(1_800_000 * 1.5);
-    const { floor, room } = rooms(state)[0]!;
-    expect(fairRent(property, floor, { ...room, level: 10 })).toBeCloseTo(1_800_000 * (1 + 9 * 0.12));
-    expect(usualPrices(property, floor, room)).toEqual({ rent: 1_800_000, electricity: 3800, water: 18_000, service: 100_000 });
+    const rent = (number: string) => { const spot = roomsOf(property).find((r) => r.number === number)!; return Math.round(fairRent(spot, spot.room)); };
+    expect(rent('201')).toBe(1_800_000 * 0.7);
+    expect(rent('301')).toBe(1_800_000);
+    expect(rent('403')).toBe(Math.round(1_800_000 * 2 * 1.08 * 0.96));
+    expect(rent('501')).toBe(Math.round(1_800_000 * 1.5 * 0.92));
+    property.buildings[0]!.hasElevator = true;
+    expect(rent('501')).toBe(1_800_000 * 1.5);
+    const spot = roomsOf(property).find((r) => r.number === '301')!, { room } = spot;
+    expect(fairRent(spot, { ...room, level: 10 })).toBeCloseTo(1_800_000 * (1 + 9 * 0.12));
+    expect(usualPrices(spot, room)).toEqual({ rent: 1_800_000, electricity: 3800, water: 18_000, service: 100_000 });
   });
 
   it('xác suất nhận thuê đúng bảng trong PLAN.md', () => {
@@ -58,9 +59,9 @@ describe('giá', () => {
   });
 
   it('tăng giá điện cũng làm phòng đắt hơn mặt bằng', () => {
-    const state = start(), { property, floor, room } = rooms(state)[0]!, people = [person(state)];
-    expect(costRatio(property, floor, room, room.listed, people)).toBeCloseTo(1);
-    expect(costRatio(property, floor, room, { ...room.listed, electricity: 9000 }, people)).toBeGreaterThan(1.1);
+    const state = start(), spot = rooms(state)[0]!, { room } = spot, people = [person(state)];
+    expect(costRatio(spot, room, room.listed, people)).toBeCloseTo(1);
+    expect(costRatio(spot, room, { ...room.listed, electricity: 9000 }, people)).toBeGreaterThan(1.1);
   });
 
   it('đổi giá niêm yết không đụng hợp đồng đang chạy; áp dụng tất cả giữ cùng mức giá', () => {
@@ -70,8 +71,8 @@ describe('giá', () => {
     expect(rooms(state)[1]!.room.listed).toEqual({ rent: 900_000, electricity: 3000, water: 15_000, service: 50_000 });
 
     const tower = withDebugTower(start()), [first] = rooms(tower);
-    run(tower, { type: 'setPrices', roomId: first!.room.id, prices: { ...first!.room.listed, rent: 1_980_000 }, all: true });
-    for (const { property, floor, room } of rooms(tower)) expect(room.listed.rent / fairRent(property, floor, room)).toBeCloseTo(1.1, 1);
+    run(tower, { type: 'setPrices', roomId: first!.room.id, prices: { ...first!.room.listed, rent: 1_390_000 }, all: true });
+    for (const spot of rooms(tower)) expect(spot.room.listed.rent / fairRent(spot, spot.room)).toBeCloseTo(1.1, 1);
   });
 
   it('giá âm, lẻ hoặc quá lớn thì bị từ chối', () => {

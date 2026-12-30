@@ -5,7 +5,7 @@ import { withDebugTower } from '../src/debug';
 import type { Manifest } from '../src/game/assets';
 import { daylightAt } from '../src/game/daylight';
 import {
-  BAY_W, BUILDING_W, clampScroll, defaultZoom, ELEVATOR_W, LANE_H, laneY, nextZoom, refRect, ROOF_H, ROOM_H, ROOMS_X, SLAB_H, slotAt, slotRect, STAIR_W, UNIT_W,
+  BAY_W, BUILDING_W, BUILDING_X, clampScroll, defaultZoom, ELEVATOR_W, LANE_H, laneY, lotAt, lotSigns, nextZoom, refRect, ROOF_H, ROOM_H, SLAB_H, slotAt, slotRect, STAIR_W, worldBounds,
 } from '../src/game/layout';
 import { formatDate, formatMoney } from '../src/ui/format';
 import { findProblems } from '../src/sim/invariants';
@@ -16,21 +16,35 @@ const start = () => newGame({ seed: 1, regionId: 'tp-hcm', areaId: 'lang-dai-hoc
 
 describe('bố cục', () => {
   it('bấm vào giữa ô nào thì ra đúng ô đó, với mọi loại sàn', () => {
-    const state = withDebugTower(start());
+    const state = withDebugTower(start(), 3);
     const property = state.properties[0]!;
     expect(findProblems(state)).toEqual([]);
-    expect(property.floors.map((floor) => floor.laundryLevel)).toEqual([1, 1, 1, 1, null]);
-    for (const floor of property.floors) {
+    expect(property.buildings[0]!.floors.map((floor) => floor.laundryLevel)).toEqual([1, 1, 1, 1, 1, null]);
+    for (const { side, floors: list } of property.buildings) for (const floor of list) {
       for (const slotIndex of ['bay', ...floor.slots.keys()] as const) {
-        const r = refRect(floor, slotIndex);
+        const r = refRect(side, floor, slotIndex);
         expect(Number.isInteger(r.x) && Number.isInteger(r.w)).toBe(true);
-        expect(slotAt(property, r.x + r.w / 2, r.y + r.h / 2)).toMatchObject({ floorLevel: floor.level, slotIndex });
+        expect(slotAt(property, r.x + r.w / 2, r.y + r.h / 2)).toMatchObject({ side, floorLevel: floor.level, slotIndex });
       }
-      const last = slotRect(floor, floor.slots.length - 1);
-      expect(last.x + last.w).toBe(ROOMS_X + UNIT_W * floors.slotUnits);
+      const last = slotRect(side, floor, floor.slots.length - 1);
+      expect(last.x + last.w).toBe(BUILDING_X[side] + BUILDING_W);
     }
     expect(slotAt(property, 100, -150)).toBeNull();
-    expect(slotAt(property, ROOMS_X + 10, laneY(1) - 10)).toBeNull();
+    expect(slotAt(property, BUILDING_X.giua + BAY_W + 10, laneY(1) - 10)).toBeNull();
+  });
+
+  it('lô nào chưa mua thì có biển bấm được, nằm trong vùng nhìn và ngoài các toà nhà', () => {
+    const property = start().properties[0]!, bounds = worldBounds(property), signs = lotSigns(property);
+    expect(signs.map(({ side }) => side)).toEqual(['trai', 'phai']);
+    for (const { side, x, y, w, h } of signs) {
+      expect(lotAt(property, x + w / 2, y + h / 2)).toBe(side);
+      expect(slotAt(property, x + w / 2, y + h / 2)).toBeNull();
+      expect(x).toBeGreaterThan(bounds.x);
+      expect(x + w).toBeLessThan(bounds.x + bounds.w);
+    }
+    const full = withDebugTower(start(), 3).properties[0]!;
+    expect(lotSigns(full)).toEqual([]);
+    expect(worldBounds(full).w).toBeGreaterThan(bounds.w);
   });
 
   it('camera không ra khỏi cảnh', () => {
@@ -96,7 +110,7 @@ describe('hình đã xuất', () => {
   it('ô nào của kiểu sàn nào cũng có hình đúng cỡ, dù đã xây hay chưa, ở mọi cấp', () => {
     for (const [type, { slots }] of Object.entries(floors.floorTypes)) {
       slots.forEach((id: RoomSize, i) => {
-        const { w, h } = slotRect({ level: 2, type: type as FloorType }, i);
+        const { w, h } = slotRect('giua', { level: 2, type: type as FloorType }, i);
         expect(size(`o-trong-${w}`)).toEqual([w, h]);
         for (let level = 1; level <= floors.maxRoomLevel; level++) for (const prefix of ['phong', 'phong-trong']) expect(size(`${prefix}-${id}-${level}`)).toEqual([w, h]);
       });

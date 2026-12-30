@@ -5,7 +5,7 @@ import { monthIndex } from './clock';
 import { findProblems } from './invariants';
 import { usualPrices } from './pricing';
 import { createRng } from './rng';
-import { EXPENSE_LINES, INCOME_LINES, newFinance, SAVE_VERSION, type Floor, type GameState, type Property } from './state';
+import { EXPENSE_LINES, INCOME_LINES, newFinance, SAVE_VERSION, SIDES, type Floor, type GameState, type Property } from './state';
 
 const int = z.number().int();
 const uint32 = int.min(0).max(0xffff_ffff);
@@ -78,15 +78,18 @@ const stateSchema: z.ZodType<GameState> = z.strictObject({
       regionId: z.string(),
       areaId: z.string(),
       name: z.string(),
-      floors: z.array(
-        z.strictObject({
-          level: int,
-          type: floorTypeSchema,
-          slots: z.array(z.strictObject({ id: int, size: roomSizeSchema, level: int, listed: pricesSchema, contract: contractSchema.nullable() }).nullable()),
-          laundryLevel: int.nullable(),
-        }),
-      ),
-      hasElevator: z.boolean(),
+      buildings: z.array(z.strictObject({
+        side: z.enum(SIDES),
+        floors: z.array(
+          z.strictObject({
+            level: int,
+            type: floorTypeSchema,
+            slots: z.array(z.strictObject({ id: int, size: roomSizeSchema, level: int, listed: pricesSchema, contract: contractSchema.nullable() }).nullable()),
+            laundryLevel: int.nullable(),
+          }),
+        ),
+        hasElevator: z.boolean(),
+      })),
       reputation: percent,
       ads: z.array(z.strictObject({ channelId: z.string(), endWeek: int, visits: money })),
       applicants: z.array(applicantSchema),
@@ -105,6 +108,9 @@ const stateSchema: z.ZodType<GameState> = z.strictObject({
   news: z.array(z.strictObject({ week: int, tone: z.enum(['good', 'bad', 'plain']), text: z.string(), stop: z.enum(['visitors', 'money']).nullable() })),
 });
 
+/** Trước bản 5, khu trọ chỉ có một toà nên tầng và thang máy nằm thẳng trong khu trọ. */
+type OldProperty = Omit<Property, 'buildings'> & { floors: Floor[]; hasElevator: boolean };
+
 /** Đổi save bản n sang bản n+1. Tăng SAVE_VERSION thì thêm một mục ở đây. */
 const migrations: Record<number, (old: Record<string, unknown>) => Record<string, unknown>> = {
   // Bản 1 chỉ có sàn 6 phòng nhỏ, chưa có khu giặt phơi chung.
@@ -119,14 +125,14 @@ const migrations: Record<number, (old: Record<string, unknown>) => Record<string
   2: (old) => ({
     ...old,
     rng: { ...(old['rng'] as object), tenants: createRng(old['seed'] as number).tenants },
-    properties: (old['properties'] as Property[]).map((property) => ({
+    properties: (old['properties'] as OldProperty[]).map((property) => ({
       ...property,
       reputation: economy.reputation.start,
       ads: [],
       applicants: [],
       floors: property.floors.map((floor: Floor) => ({
         ...floor,
-        slots: floor.slots.map((room) => room && { ...room, listed: usualPrices(property, floor, room), contract: null }),
+        slots: floor.slots.map((room) => room && { ...room, listed: usualPrices({ property: { ...property, buildings: [] }, building: { side: 'giua', floors: property.floors, hasElevator: property.hasElevator }, floor }, room), contract: null }),
       })),
     })),
     people: [],
@@ -137,11 +143,16 @@ const migrations: Record<number, (old: Record<string, unknown>) => Record<string
   // Bản 3 chưa ghi khách đòi phòng rộng cỡ nào.
   3: (old) => ({
     ...old,
-    properties: (old['properties'] as Property[]).map((property) => ({
+    properties: (old['properties'] as OldProperty[]).map((property) => ({
       ...property,
       applicants: property.applicants.map((a) => ({ ...a, minUnits: 1 })),
       floors: property.floors.map((floor) => ({ ...floor, slots: floor.slots.map((room) => (room?.contract ? { ...room, contract: { ...room.contract, minUnits: 1 } } : room)) })),
     })),
+  }),
+  // Bản 4 chỉ có một toà nhà.
+  4: (old) => ({
+    ...old,
+    properties: (old['properties'] as OldProperty[]).map(({ floors, hasElevator, ...property }) => ({ ...property, buildings: [{ side: 'giua', floors, hasElevator }] })),
   }),
 };
 

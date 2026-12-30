@@ -1,19 +1,81 @@
-import { PAPER, SHADE, UMBER, basin, boxFan, clothWardrobe, doormat, doubleBed, floorMattress, hooks, laundryBasket, line, lowTable, shoeRack, slippers, standFan, stool, diningTable, tap, tubeLight, wallShelf, waterJug, windowBars, dryingBay, type Five } from './do-dac';
-import { CREAM, airCon, awning, bookcase, coffeeTable, dryingRack, floorLamp, fridge, glassWindow, kitchenSet, ledPanel, picture, rattanBasket, rug, sideChair, sofa, tallPlant, tvStand, wardrobe, washer, woodBed, workDesk, type KitchenItem } from './noi-that';
-import { EDGE, FRESH, LOW, PLAIN, WALL, at, broomAt, compose, floorTone, glazed, own, rentSignAt, sun, wetFloor, type Finish, type Guests, type Item, type Look } from './phong';
+import {
+  PAPER, SHADE, UMBER, basin, boxFan, clothWardrobe, deskChair, diningTable, doormat, doubleBed, dryingBay, floorMattress, hooks, laundryBasket, line, lowTable, shoeRack, slippers, standFan, stool, tap,
+  tubeLight, wallFan, wallShelf, waterJug, windowBars, type Five,
+} from './do-dac';
+import {
+  BRASS, CREAM, WALNUT, airCon, awning, bookcase, coffeeTable, dryingRack, floorLamp, fridge, glassWindow, hangingPlant, ironCot, kitchenSet, ledPanel, ledStrip, officeChair, pendant, picture, purifier,
+  rattanBasket, router, rug, sconce, shoeCabinet, sideChair, slats, sofa, tallPlant, television, tvStand, wardrobe, washer, waterCooler, woodBed, workDesk, type KitchenItem,
+} from './noi-that';
+import { EDGE, FRESH, LOW, WALL, at, broomAt, compose, floorTone, glazed, marble, own, rentSignAt, sun, wetFloor, type Finish, type Guests, type Item, type Look } from './phong';
 import { hash2, mixHex, smoothNoise, type Px } from './px';
 import { R } from './ramps';
 
 /**
- * Mẫu căn hộ chia phòng: phòng ngủ, phòng khách, bếp, nhà vệ sinh ngăn bằng tường. Chưa duyệt, chưa dùng trong game.
- * Phòng ngủ là phòng kín: tường trước hạ thấp để nhìn vào, cửa mở ra lối đi ở mép trước dẫn tới phòng khách. Căn nhiều phòng ngủ thì lúc đầu chỉ phòng ngủ chính có đồ.
+ * Các hạng phòng chia ngăn: phòng ngủ là phòng kín, tường trước hạ thấp để nhìn vào, cửa mở ra lối đi ở mép trước dẫn tới phòng khách.
+ * Căn nhiều phòng ngủ thì chỉ phòng ngủ chính có đồ, các phòng ngủ phụ còn để thô.
+ * Mọi hạng dùng chung `paintFlat`; chỗ đặt đồ và cấp có đồ của từng hạng nằm trong `FLATS`.
  */
 const five = (ramp: readonly number[]): Five => ramp as unknown as Five;
-const PINE = five(R.woodPale), OAK = five(R.wood), DUSK: Five = [0x9db7cf, 0x7898b6, 0x5b7b9b, 0x43607e, 0x2f4660], MOSS: Five = [0xa9c4a0, 0x86a980, 0x678a66, 0x4b6b4e, 0x34503a], TERRA: Five = [0xf0b48c, 0xdd9166, 0xc07349, 0x965435, 0x6b3a26];
-const SAGE: Five = [0xf8f6e2, 0xeef0d4, 0xdfe4c1, 0xb9c098, 0x878f6b], ROSE: Five = [0xfdf2e4, 0xfae6d2, 0xf1d4bb, 0xd0ab90, 0x9f7e68], SKY: Five = [0xf6f6ee, 0xe8efea, 0xd6e3e0, 0xabc0c1, 0x788f96];
+const PINE = five(R.woodPale), OAK = five(R.wood);
+const DUSK: Five = [0x9db7cf, 0x7898b6, 0x5b7b9b, 0x43607e, 0x2f4660], MOSS: Five = [0xa9c4a0, 0x86a980, 0x678a66, 0x4b6b4e, 0x34503a];
+const TERRA: Five = [0xf0b48c, 0xdd9166, 0xc07349, 0x965435, 0x6b3a26], LINEN: Five = [0xf3e6cd, 0xe2cfae, 0xcbb38d, 0xa38964, 0x746045];
+const SAGE: Five = [0xf8f6e2, 0xeef0d4, 0xdfe4c1, 0xb9c098, 0x878f6b], ROSE: Five = [0xfdf2e4, 0xfae6d2, 0xf1d4bb, 0xd0ab90, 0x9f7e68];
+const SKY: Five = [0xf6f6ee, 0xe8efea, 0xd6e3e0, 0xabc0c1, 0x788f96], LUX: Five = [0xfdf5e6, 0xf8ebd4, 0xeedcbd, 0xc9ac86, 0x9a7e5d];
 /** Chân tường trước của phòng ngủ, phía ngoài là lối đi. */
 const AISLE = 64;
 const DOOR_H = 43, LEAF = 16;
+
+export type FlatSize = 'nho' | 'nhoRong' | 'vua' | 'toVua' | 'lon';
+type Span = readonly [x: number, w: number];
+interface Flat {
+  w: number;
+  /** Mép trái cửa ra hành lang. */
+  door: number;
+  /** Mép phải phòng ngủ chính, cũng là mép trái tường ngăn dày 4. */
+  main: number;
+  /** Mép trái cửa phòng ngủ chính. */
+  mainDoor: number;
+  bed: Span;
+  closet: Span;
+  /** Các phòng ngủ phụ: mép trái, mép phải, mép trái cửa. */
+  spares: readonly (readonly [number, number, number])[];
+  /** Mép trái góc giặt phơi riêng; bỏ trống là giặt ở khu chung. */
+  wash?: number;
+  bath: { x0: number; gap: number; depth: number };
+  kitchen: Span;
+  sofa: Span;
+  tv: Span;
+  fridge: Span;
+  /** Bàn ăn lúc chưa có sofa. */
+  table: Span;
+  /** Bàn ăn ở mép trước, cho căn đủ rộng. */
+  dining?: Span;
+  /** Từ cấp nào thì có món này. */
+  from: { desk: number; rack: number; fridge: number; air: number; bed: number; sofa: number; tv: number; cabinet: number; cozy: number; stone: number };
+}
+
+const FLATS: Record<FlatSize, Flat> = {
+  nho: {
+    w: 144, door: 72, main: 57, mainDoor: 38, bed: [5, 30], closet: [37, 18], spares: [], bath: { x0: 104, gap: 126, depth: 40 }, kitchen: [101, 25],
+    sofa: [64, 34], tv: [64, 20], fridge: [85, 14], table: [68, 26], from: { desk: 99, rack: 3, fridge: 7, air: 6, bed: 5, sofa: 7, tv: 8, cabinet: 9, cozy: 8, stone: 9 },
+  },
+  nhoRong: {
+    w: 216, door: 108, main: 84, mainDoor: 62, bed: [6, 38], closet: [51, 27], spares: [], bath: { x0: 164, gap: 194, depth: 48 }, kitchen: [155, 39],
+    sofa: [98, 42], tv: [92, 38], fridge: [142, 16], table: [102, 34], from: { desk: 3, rack: 3, fridge: 6, air: 5, bed: 4, sofa: 6, tv: 7, cabinet: 9, cozy: 8, stone: 9 },
+  },
+  vua: {
+    w: 288, door: 158, main: 80, mainDoor: 58, bed: [7, 38], closet: [50, 26], spares: [[84, 141, 112]], wash: 206, bath: { x0: 243, gap: 268, depth: 48 }, kitchen: [225, 43],
+    sofa: [154, 38], tv: [148, 36], fridge: [186, 17], table: [156, 36], from: { desk: 3, rack: 3, fridge: 4, air: 5, bed: 6, sofa: 6, tv: 7, cabinet: 7, cozy: 8, stone: 9 },
+  },
+  toVua: {
+    w: 360, door: 196, main: 100, mainDoor: 76, bed: [8, 42], closet: [57, 32], spares: [[104, 170, 136]], wash: 262, bath: { x0: 310, gap: 340, depth: 48 }, kitchen: [293, 47],
+    sofa: [182, 50], tv: [178, 44], fridge: [238, 18], table: [194, 40], dining: [268, 40], from: { desk: 1, rack: 2, fridge: 3, air: 4, bed: 5, sofa: 5, tv: 5, cabinet: 6, cozy: 8, stone: 9 },
+  },
+  lon: {
+    w: 432, door: 244, main: 98, mainDoor: 74, bed: [8, 42], closet: [55, 33], spares: [[102, 161, 130], [165, 224, 193]], wash: 322, bath: { x0: 374, gap: 412, depth: 48 }, kitchen: [358, 54],
+    sofa: [236, 54], tv: [231, 46], fridge: [300, 18], table: [250, 42], dining: [332, 42], from: { desk: 1, rack: 1, fridge: 2, air: 3, bed: 4, sofa: 4, tv: 4, cabinet: 6, cozy: 7, stone: 8 },
+  },
+};
 
 /** Sơn tường và lát nền riêng cho một phòng trong căn. */
 function paint(px: Px, x0: number, x1: number, wall: Five, floor: Finish): void {
@@ -29,16 +91,15 @@ const partition = (x: number): Item => at(AISLE - 1, (px, y) => {
  * Tường trước của phòng ngủ, từ `x0` tới `x1`, cửa bắt đầu ở `door`. Tường cắt thấp ngang ngực như nhà vệ sinh, khung cửa giữ nguyên chiều cao.
  * Cửa mở thì cánh áp vào trong phòng, cửa đóng là phòng chưa dùng.
  */
-const bedroomFront = (x0: number, x1: number, door: number, open: boolean): Item => at(AISLE, (px, y) => {
-  const edge = mixHex(CREAM[4], UMBER, 0.4), top = y - LOW, z = door + LEAF, head = y - DOOR_H, wood = PINE, frame = OAK;
+const bedroomFront = (x0: number, x1: number, door: number, open: boolean, wood: Five, frame: Five): Item => at(AISLE, (px, y) => {
+  const edge = mixHex(CREAM[4], UMBER, 0.4), top = y - LOW, z = door + LEAF, head = y - DOOR_H;
   px.tintPoly([[x0, y], [x1, y], [x1, y + 3.4], [x0 + 2, y + 3.4]], SHADE, 0.2);
   px.part(edge, (p) => {
-    for (const [a, b] of [[x0, door], [z, x1]] as const) if (b - a > 1) p.rect(a, top - 3, b - a, LOW + 3, (_, j) => (j < top - 2 ? PAPER : j < top ? 0xfff1d6 : j > y - 3.4 ? OAK[1] : j > y - 4 ? OAK[3] : j < top + 1 ? CREAM[2] : CREAM[1]));
+    for (const [a, b] of [[x0, door], [z, x1]] as const) if (b - a > 1) p.rect(a, top - 3, b - a, LOW + 3, (_, j) => (j < top - 2 ? PAPER : j < top ? 0xfff1d6 : j > y - 3.4 ? frame[1] : j > y - 4 ? frame[3] : j < top + 1 ? CREAM[2] : CREAM[1]));
   });
   const panel = (a: number, b: number, up: number) => px.part(line(wood), (p) => p.polyFine([[a, head + 1], [b, head + 1], [b, y - up], [a, y]], (i, j) => {
-    if (j < head + 1) return null;
     const u = (i - a) / (b - a), v = y - up * u - j;
-    return u > 0.2 && u < 0.8 && ((v > 5 && v < 18) || (v > 22 && v < 37)) ? (u < 0.28 || (v > 35.6 || (v > 16.6 && v < 18)) ? wood[3] : wood[0]) : wood[1];
+    return u > 0.2 && u < 0.8 && ((v > 5 && v < 18) || (v > 22 && v < 37)) ? (u < 0.28 || v > 35.6 || (v > 16.6 && v < 18) ? wood[3] : wood[0]) : wood[1];
   }));
   if (open) { px.tintPoly([[door, y - 9], [z, y - 9], [z, y], [door, y]], SHADE, 0.1); panel(door + 1, door + 6, 7); } else { panel(door, z, 0); px.part(line(R.gold), (p) => p.ellipse(z - 2.8, y - 19.6, 1, 1, R.gold[0])); }
   // Khung cửa và ngưỡng cửa.
@@ -54,69 +115,93 @@ function bareRoom(px: Px, x0: number, x1: number): void {
   px.rect(mid + 19, 3, 0.5, 9, 0x5b5450); px.part(line(R.gold), (p) => p.ellipse(mid + 19.2, 14, 2, 2.4, 0xfff0b8));
 }
 /** Góc giặt phơi riêng cạnh nhà vệ sinh. */
-function washCorner(px: Px, a: number, b: number, L: number, empty: boolean): void {
-  px.rect(a, WALL - 22, b - a, 22, (x, y) => (y < WALL - 20.6 ? R.blue[0] : glazed(x - a, WALL - y)));
-  px.rect(a, WALL, b - a, 46, (x, y) => mixHex(wetFloor(x - a, y - WALL), SHADE, y < WALL + 3 ? 0.2 : 0));
-  px.part(0x7d6a58, (p) => { p.rect(a - 2.5, WALL, 2.5, 48, (x) => (x < a - 1.5 ? 0xfdf8ee : 0xe6d6b8)); p.rect(a - 2.5, WALL + 45, b - a + 3, 3, (_, y) => (y < WALL + 46 ? 0xfdf8ee : 0xdcc9a8)); });
-  dryingBay(px, a + 2, 11, b - a - 4, 35, false); dryingRack(px, a + 1, 16, b - a - 2, L >= 6 ? 2 : 1, !empty, a); if (L >= 5) awning(px, a + 1, 6, b - a - 2, true);
-  if (L >= 4) { washer(px, a + 2, WALL + 21, L >= 6 ? 'front' : 'top', { w: 15 }); tap(px, a + 24, WALL + 2); } else { tap(px, a + 8, WALL - 13); if (!empty) { basin(px, a + 11, WALL + 14, R.red, true); basin(px, a + 20, WALL + 32, R.blue, false); } }
-}
-const cook = (L: number, wide: boolean): KitchenItem[] => (L >= 6 ? (wide ? ['sink', 'double', 'microwave'] : ['sink', 'hob']) : wide ? ['sink', 'gas', 'cooker'] : ['sink', 'gas']);
-const styleOf = (L: number, base: Look): Look => (L >= 7 ? { floor: 'san-go', upper: ROSE, lower: null, worn: false } : base);
-
-/** 1 ngủ 1 khách, rộng 144: thay cho Phòng Nhỏ. Vẫn giặt phơi ở khu chung. */
-export function oneBed(L: number, guests: Guests = []): Px {
-  const w = 144, wood = L >= 7, look = styleOf(L, FRESH), split = 57;
-  return compose(w, look, 72, { x0: 104, x1: w - EDGE, depth: 40, gap: 126, tiled: 34, fresh: wood, mirror: true, towel: wood, heater: wood }, (px, empty) => {
-    paint(px, EDGE, split, wood ? SKY : SAGE, look.floor);
-    if (wood) { glassWindow(px, 10, 10, 26, 22, DUSK, 3); airCon(px, 38, 4, 18); ledPanel(px, 76, 6, 14); picture(px, 66, 16, 22, 14, PINE); } else { windowBars(px, 10, 13, 24, 25, R.blue); tubeLight(px, 68, 7, 26); if (!empty) { hooks(px, 66, 22); } }
-    sun(px, 6, 22, 40);
-  }, [
-    broomAt(97), partition(split), bedroomFront(EDGE, split + 4, 38, true),
-    wood ? at(48, (px, y) => woodBed(px, 5, y, 30, 38, { quilt: MOSS })) : own(50, (px, y) => floorMattress(px, 5, y, 45, 29)),
-    wood ? at(14, (px, y) => wardrobe(px, 37, y, 19, 38, { mirror: true })) : at(14, (px, y) => clothWardrobe(px, 37, y, 18, 36, guests ? R.purple : R.floorGrey)),
-    ...(wood ? [own(88, (px: Px, y: number) => shoeRack(px, 8, y)), at(16, (px: Px, y: number) => fridge(px, 85, y, 14, 32)), at(36, (px: Px, y: number) => sofa(px, 64, y, 34, TERRA)), at(53, (px: Px, y: number) => coffeeTable(px, 71, y, 19, PINE, guests !== null)), own(66, (px, y) => rattanBasket(px, 134, y, 0.8))]
-      : [own(82, (px: Px, y: number) => boxFan(px, 8, y)), own(38, (px: Px, y: number) => lowTable(px, 68, y, 26, 14)), own(20, (px: Px, y: number) => stool(px, 80, y, R.blue)), own(66, (px: Px, y: number) => laundryBasket(px, 134, y))]),
-    at(56, (px, y) => kitchenSet(px, 101, y, wood ? 25 : 25, cook(L, false), { front: wood ? 'cream' : 'tile' })),
-    own(88, (px, y) => shoeRack(px, 122, y)), own(84, (px, y) => { doormat(px, 74, y + 1, 20, R.flame); if (!wood) slippers(px, 98, y + 1, R.blue[1]); }),
-  ], guests, rentSignAt(102));
+function washCorner(px: Px, a: number, b: number, L: number, { from }: Flat, empty: boolean): void {
+  const lux = L === 10, stone = L >= from.stone, front = L >= from.sofa, machine = L >= from.fridge, w = b - a;
+  px.rect(a, WALL - 22, w, 22, (x, y) => (y < WALL - 20.6 ? (lux ? BRASS[1] : stone ? CREAM[0] : R.blue[0]) : stone ? marble(x - a, WALL - y) : glazed(x - a, WALL - y)));
+  px.rect(a, WALL, w, 46, (x, y) => mixHex(stone ? mixHex(marble(x - a, y - WALL), 0xa9b4b4, 0.35) : wetFloor(x - a, y - WALL), SHADE, y < WALL + 3 ? 0.2 : 0));
+  px.part(0x7d6a58, (p) => { p.rect(a - 2.5, WALL, 2.5, 48, (x) => (x < a - 1.5 ? 0xfdf8ee : 0xe6d6b8)); p.rect(a - 2.5, WALL + 45, w + 3, 3, (_, y) => (y < WALL + 46 ? 0xfdf8ee : 0xdcc9a8)); });
+  dryingBay(px, a + 2, 11, w - 4, 35, false);
+  dryingRack(px, a + 1, 16, w - 2, front ? 2 : 1, !empty, a);
+  if (L >= from.air) awning(px, a + 1, 6, w - 2, front);
+  if (L >= from.cozy) for (let i = 0; i < (w > 40 ? 2 : 1); i++) hangingPlant(px, a + 7 + i * (w - 13), 13, 13);
+  if (machine) {
+    washer(px, a + 2, WALL + 21, front ? 'front' : 'top', { w: w > 40 ? 16 : 15, dryer: L >= 9, ...(lux ? { c: CREAM } : {}) }); tap(px, a + 24, WALL + 2);
+    if (!empty && !stone) basin(px, a + 12, WALL + 40, R.blue, false);
+  } else { tap(px, a + 8, WALL - 13); if (!empty) { basin(px, a + 11, WALL + 14, R.red, true); basin(px, a + 20, WALL + 32, R.blue, false); } }
 }
 
-/** 2 ngủ nhỏ 1 khách, rộng 288: thay cho Phòng Vừa. */
-export function twoBed(L: number, guests: Guests = []): Px {
-  const w = 288, wood = L >= 7, look = styleOf(L, { ...PLAIN, floor: 'gach-men', lower: null }), a = 80, b = 141, bay = 206, wc = 243;
-  return compose(w, look, 158, { x0: wc, x1: w - EDGE, depth: 48, gap: 268, tiled: 34, fresh: wood, mirror: true, towel: wood, heater: wood }, (px, empty) => {
-    paint(px, EDGE, a, wood ? SKY : SAGE, look.floor); bareRoom(px, a + 4, b);
-    if (wood) { glassWindow(px, 10, 10, 30, 24, DUSK, 3); airCon(px, 47, 6, 26); ledPanel(px, 166, 5, 16); picture(px, 150, 13, 20, 14, PINE); } else { windowBars(px, 10, 11, 30, 26, R.blue); tubeLight(px, 46, 6, 28); tubeLight(px, 162, 6, 30); if (!empty) wallShelf(px, 152, 28, 18); }
-    sun(px, 30, 26, 46);
-    washCorner(px, bay, wc - EDGE, L, empty);
+/** Vẽ một căn ở cấp `L`. Đồ chủ trọ sắm dùng `at`, đồ khách mang tới dùng `own`. */
+export function paintFlat(size: FlatSize, L: number, guests: Guests): Px {
+  const flat = FLATS[size], { w, from, main, bath, spares, wash } = flat, full = guests !== null, small = size === 'nho', wide = flat.dining;
+  const has = (what: keyof Flat['from']) => L >= from[what];
+  const wood = L >= 7, lux = L === 10, stone = has('stone'), cozy = has('cozy'), timber = lux ? WALNUT : PINE, desk = lux ? WALNUT : OAK;
+  const look: Look = { floor: lux ? 'go-xuong-ca' : wood ? 'san-go' : 'gach-men', upper: lux ? LUX : wood ? ROSE : FRESH.upper, lower: null, worn: false };
+  /** Phòng khách nằm giữa tường ngăn cuối và góc giặt hoặc nhà vệ sinh. */
+  const left = (spares.at(-1)?.[1] ?? main) + 4, right = (wash ?? bath.x0) - 3, mid = (left + right) / 2, wetTop = bath.x0 + 14;
+  const drape = lux ? LINEN : wood ? DUSK : L >= 2 ? five(size === 'lon' ? R.blue : R.leafCool) : five(R.blue);
+  const [bx, bw] = flat.bed, [cx, cw] = flat.closet, [sx, sw] = flat.sofa, [tx, tw] = flat.table, [kx, kw] = flat.kitchen, [fx, fw] = flat.fridge, [vx, vw] = flat.tv;
+  const food: KitchenItem[] = !has('rack') ? (kw < 36 ? ['sink', 'gas'] : ['sink', 'gas', 'cooker'])
+    : kw < 36 ? (has('cabinet') ? ['sink', 'microwave'] : ['sink', 'hob'])
+    : has('cabinet') ? ['sink', kw < 42 ? 'hob' : 'double', 'microwave'] : ['sink', 'hob', kw < 42 ? 'kettle' : 'cooker', ...(kw > 50 ? ['dishes' as const] : [])];
+  const inMain = main - EDGE;
+  return compose(w, look, flat.door, {
+    x0: bath.x0, x1: w - EDGE, depth: bath.depth, gap: bath.gap, tiled: stone ? 50 : 34, fresh: L >= 3 || size === 'lon', mirror: true, towel: L >= 2, heater: has('air'), led: stone, glass: stone && w > 200, stone, trim: lux,
+  }, (px, empty) => {
+    paint(px, EDGE, main, lux ? LUX : wood ? SKY : SAGE, look.floor);
+    for (const [a, b] of spares) bareRoom(px, a, b);
+    // Phòng ngủ chính
+    const winW = Math.min(34, bw - 4);
+    if (cozy) slats(px, EDGE + 1, 40, bx + bw, WALL - 43, lux);
+    if (lux) { ledStrip(px, EDGE + 1, 4, inMain - 2, 12); ledStrip(px, left, 4, right - left, 12); }
+    if (wood) glassWindow(px, bx + 4, 10, winW, small ? 20 : 24, drape, 3); else windowBars(px, bx + 4, small ? 13 : 11, winW, 25, drape);
+    if (has('air')) airCon(px, main - (small ? 20 : 34), 5, small ? 18 : 28); else if (small && L >= 4) wallFan(px, main - 10, 14); else tubeLight(px, main - (small ? 21 : 34), 6, small ? 16 : 28);
+    if (cozy && !small) { sconce(px, bx + 4, 50); sconce(px, bx + bw - 4, 50); }
+    sun(px, bx + bw * 0.55, winW, 46);
+    // Phòng khách
+    const broad = right - left > 80;
+    if (wood) ledPanel(px, mid - (broad ? 34 : 9), 5, 16); else tubeLight(px, mid - 15, 6, 30);
+    if (broad) { if (wood) glassWindow(px, left + 8, 12, 32, 21, drape, 3); else windowBars(px, left + 8, 12, 30, 24, drape); }
+    if (small && has('tv')) television(px, left + 6, 22, 26, 15);
+    else if (wood) picture(px, broad ? left + 47 : left + 6, 14, 22, 14, timber);
+    else if (!empty) { if (small && L < 3) hooks(px, left + 6, 22); else wallShelf(px, broad ? left + 52 : left + 8, 28, 20); }
+    if (wood && !small) router(px, right - 14, 27);
+    if (cozy && broad) for (const x of [0, 18]) pendant(px, (wide?.[0] ?? mid) + 12 + x, 3, 9);
+    if (wash) washCorner(px, wash, bath.x0 - EDGE, L, flat, empty); else if (L >= 3 && !stone) tubeLight(px, wetTop, 8, 22);
   }, [
-    broomAt(198), partition(a), partition(b), bedroomFront(EDGE, a + 4, 58, true), bedroomFront(a + 4, b + 4, 112, false),
-    wood ? at(52, (px, y) => woodBed(px, 7, y, 40, 40, { quilt: MOSS })) : at(52, (px, y) => doubleBed(px, 7, y, 38, 40)),
-    wood ? at(16, (px, y) => wardrobe(px, 50, y, 28, 42, { mirror: true })) : at(16, (px, y) => wardrobe(px, 50, y, 26, 40)),
-    at(84, (px, y) => (wood ? bookcase(px, 10, y, 30, 24) : lowTable(px, 12, y, 26, 14))), own(20, (px, y) => { if (!wood) standFan(px, 196, y); }),
-    ...(wood ? [at(16, (px: Px, y: number) => fridge(px, 186, y, 17, 38)), at(16, (px: Px, y: number) => tvStand(px, 148, y, 36, 28)), at(0.5, (px: Px) => rug(px, 147, WALL + 34, 50, 24, TERRA)), at(46, (px: Px, y: number) => sofa(px, 154, y, 38, DUSK)), at(60, (px: Px, y: number) => coffeeTable(px, 162, y, 22, PINE, guests !== null)), at(88, (px: Px, y: number) => tallPlant(px, 150, y, 0.7))]
-      : [own(44, (px: Px, y: number) => diningTable(px, 158, y, 36, 16)), own(24, (px: Px, y: number) => stool(px, 170, y, R.red)), own(24, (px: Px, y: number) => stool(px, 184, y, R.blue))]),
-    at(62, (px, y) => kitchenSet(px, wood ? 224 : 230, y, wood ? 43 : 37, cook(L, true), wood ? { front: 'cream', rack: 'cabinet', hood: true } : { front: 'tile' })),
-    own(86, (px, y) => waterJug(px, 278, y)), own(88, (px, y) => shoeRack(px, 192, y)), own(84, (px, y) => doormat(px, 160, y + 1, 20, R.flame)),
-  ], guests, rentSignAt(188));
+    ...(has('fridge') ? [] : [broomAt(right - 5)]),
+    ...[main, ...spares.map(([, b]) => b)].map((x) => partition(x)),
+    bedroomFront(EDGE, main + 4, flat.mainDoor, true, timber, desk),
+    ...spares.map(([a, b, door]) => bedroomFront(a, b + 4, door, false, timber, desk)),
+    // Phòng ngủ chính: nệm hoặc giường sắt, rồi giường gỗ
+    has('bed') ? at(52, (px, y) => woodBed(px, bx, y, bw, small ? 38 : 40, { wood: timber, quilt: lux ? LINEN : cozy ? TERRA : wood ? MOSS : DUSK, thick: lux ? 2 : 0, padded: stone, trim: lux }))
+      : spares.length ? at(52, (px, y) => doubleBed(px, bx, y, bw, 40))
+      : L >= 4 ? at(48, (px, y) => ironCot(px, 5, y, 45, 29)) : own(48, (px, y) => floorMattress(px, 5, y, small ? 45 : 52, 29)),
+    has('bed') || spares.length ? at(15, (px, y) => wardrobe(px, cx, y, cw, small ? 38 : 42, { wood: timber, mirror: L >= 3, glass: lux && !small, trim: lux })) : at(15, (px, y) => clothWardrobe(px, cx, y, cw, small ? 36 : 40, full ? (L >= 2 ? R.blue : R.purple) : R.floorGrey)),
+    // Lối đi trước phòng ngủ: bàn làm việc, hoặc đồ lặt vặt
+    ...(has('desk') ? [at(80, (px, y) => workDesk(px, 10, y, size === 'nhoRong' ? 36 : Math.min(44, flat.mainDoor - 22), { full, wood: desk, monitor: wood, trim: lux })), at(91, (px, y) => (wood ? officeChair(px, 28, y, stone) : deskChair(px, 26, y, R.leafCool)))]
+      : small ? [L >= 6 ? own(88, (px, y) => shoeRack(px, 8, y)) : own(84, (px, y) => boxFan(px, 8, y))] : [own(84, (px, y) => boxFan(px, 12, y))]),
+    ...(!small && !has('air') ? [own(spares.length ? 82 : 34, (px, y) => standFan(px, spares.length ? flat.door - 14 : right - 8, y))] : []),
+    ...(cozy && !small ? [at(84, (px, y) => floorLamp(px, main + 6, y))] : []),
+    ...(spares.length > 0 && L >= 2 ? [at(90, (px, y) => shoeCabinet(px, main + (cozy ? 18 : 10), y, 22, timber))] : []),
+    ...(spares.length > 1 && L >= 5 ? [at(91, (px, y) => bookcase(px, main + 60, y, 26, 26, timber))] : []),
+    ...(size === 'nhoRong' && cozy ? [at(91, (px, y) => bookcase(px, 162, y, 18, 26, timber))] : []),
+    // Phòng khách: bàn ăn, rồi sofa và tivi
+    ...(has('fridge') ? [at(16, (px, y) => fridge(px, fx, y, fw, small ? 32 : 40, lux ? CREAM : undefined))] : []),
+    ...(has('sofa') ? [
+      ...(wood || L >= from.tv ? [at(0.5, (px) => rug(px, sx - 5, WALL + (small ? 24 : 34), Math.min(sw + 11, right - sx + 4), small ? 30 : 27, lux ? LINEN : wood ? TERRA : five(R.pinkCloth)))] : []),
+      at(small ? 36 : 46, (px, y) => sofa(px, sx, y, sw, lux ? MOSS : cozy ? MOSS : wood ? DUSK : TERRA)), at(small ? 53 : 60, (px, y) => coffeeTable(px, sx + sw / 2 - (small ? 10 : 12), y, small ? 19 : 24, timber, full, lux)),
+    ] : small ? [own(38, (px, y) => lowTable(px, tx, y, tw, 14)), own(20, (px, y) => stool(px, tx + 12, y, R.blue))]
+      : [at(44, (px, y) => diningTable(px, tx, y, tw, 16, full)), at(24, (px, y) => stool(px, tx + 9, y, R.red)), at(24, (px, y) => stool(px, tx + tw - 9, y, R.blue))]),
+    ...(has('tv') && !small ? [at(16, (px, y) => tvStand(px, vx, y, vw, Math.min(34, vw - 6), timber, stone, lux))] : []),
+    ...(wide && has('sofa') ? [at(88, (px, y) => diningTable(px, wide[0], y, wide[1], 17, full)), at(82, (px, y) => sideChair(px, wide[0] - 7, y, 1, R.leafCool, timber)), at(85, (px, y) => sideChair(px, wide[0] + wide[1] + 6, y, -1, R.leafCool, timber))] : []),
+    ...(cozy ? [at(wash ? 62 : 91, (px, y) => tallPlant(px, wash ? right - 6 : small ? 116 : 191, y, small ? 0.65 : 0.75))] : []),
+    ...(wash && L >= 9 ? [at(40, (px, y) => purifier(px, right - 4, y))] : []),
+    // Bếp và cửa ra vào
+    at(bath.depth + (small ? 16 : 14), (px, y) => kitchenSet(px, kx, y, kw, full || L >= 3 ? food : kw < 36 ? ['sink', 'gap'] : ['sink', 'gap', 'gap'], has('cabinet') ? { front: lux ? 'wood' : 'cream', rack: 'cabinet', hood: kw > 38, trim: lux } : has('rack') ? { front: 'tile', rack: 'shelf' } : { front: 'tile' })),
+    ...(wash && wood ? [own(88, (px, y) => waterCooler(px, wide ? flat.door + 36 : wash + 10, y))] : small ? [] : [own(86, (px, y) => waterJug(px, w - 11, y))]),
+    ...(wash ? [] : [own(68, (px, y) => (wood ? rattanBasket(px, w - 10, y, 0.8) : laundryBasket(px, w - 11, y)))]),
+    ...((wide && has('sofa')) || (small && L >= 6) ? [] : [own(89, (px, y) => shoeRack(px, small ? 116 : flat.door + 34, y))]),
+    own(84, (px, y) => { doormat(px, flat.door + 2, y + 1, 20, size === 'lon' || size === 'nhoRong' ? R.leafCool : R.flame); if (L === 1) slippers(px, flat.door + 26, y + 1, R.blue[1]); }),
+  ], guests, rentSignAt(small ? 14 : flat.door + 30));
 }
-
-/** 3 ngủ 1 khách, rộng 432: căn của Sàn 2 phòng, thay cho Phòng Lớn. */
-export function threeBed(L: number, guests: Guests = []): Px {
-  const w = 432, wood = L >= 7, look = styleOf(L, { ...FRESH, lower: null }), a = 98, b = 161, c = 224, bay = 322, wc = 374;
-  return compose(w, look, 244, { x0: wc, x1: w - EDGE, depth: 48, gap: 412, tiled: 36, fresh: true, towel: true, heater: wood, stone: L >= 8, glass: L >= 8 }, (px, empty) => {
-    paint(px, EDGE, a, wood ? SKY : SAGE, look.floor); bareRoom(px, a + 4, b); bareRoom(px, b + 4, c);
-    if (wood) { glassWindow(px, 12, 10, 34, 23, DUSK, 4); airCon(px, 58, 6, 30); ledPanel(px, 262, 5, 18); picture(px, 288, 13, 20, 14, PINE); glassWindow(px, 236, 9, 32, 21, DUSK, 3); } else { windowBars(px, 12, 10, 34, 27, R.blue); tubeLight(px, 56, 6, 34); windowBars(px, 238, 11, 30, 24, R.leafCool); tubeLight(px, 276, 6, 34); if (!empty) wallShelf(px, 278, 27, 20); }
-    sun(px, 40, 32, 46); sun(px, 240, 28, 30);
-    washCorner(px, bay, wc - EDGE, L, empty);
-  }, [
-    broomAt(316), partition(a), partition(b), partition(c), bedroomFront(EDGE, a + 4, 74, true), bedroomFront(a + 4, b + 4, 130, false), bedroomFront(b + 4, c + 4, 193, false),
-    wood ? at(54, (px, y) => woodBed(px, 8, y, 42, 42, { quilt: TERRA, padded: true })) : at(54, (px, y) => doubleBed(px, 8, y, 40, 42)),
-    at(17, (px, y) => wardrobe(px, 55, y, 33, 43, { mirror: wood })), at(87, (px, y) => workDesk(px, 10, y, 44, { full: guests !== null, wood: OAK, monitor: wood })), own(wood ? 82 : 40, (px, y) => (wood ? floorLamp(px, 63, y) : standFan(px, 312, y))),
-    ...(wood ? [at(17, (px: Px, y: number) => tvStand(px, 231, y, 46, 34)), at(17, (px: Px, y: number) => fridge(px, 300, y, 18, 42)), at(0.5, (px: Px) => rug(px, 232, WALL + 33, 66, 27, TERRA)), at(47, (px: Px, y: number) => sofa(px, 236, y, 54, MOSS)), at(61, (px: Px, y: number) => coffeeTable(px, 250, y, 26, PINE, guests !== null)), at(60, (px: Px, y: number) => tallPlant(px, 307, y, 0.85)), at(92, (px: Px, y: number) => bookcase(px, 286, y, 22, 28)), at(90, (px: Px, y: number) => diningTable(px, 332, y, 42, 17, guests !== null)), at(82, (px: Px, y: number) => sideChair(px, 325, y, 1, R.leafCool)), at(86, (px: Px, y: number) => sideChair(px, 382, y, -1, R.leafCool))]
-      : [own(46, (px: Px, y: number) => diningTable(px, 250, y, 42, 18)), own(40, (px: Px, y: number) => stool(px, 244, y, R.red)), own(40, (px: Px, y: number) => stool(px, 299, y, R.blue)), own(88, (px: Px, y: number) => shoeRack(px, 290, y))]),
-    at(62, (px, y) => kitchenSet(px, 358, y, 52, cook(L, true).concat('dishes'), wood ? { front: 'cream', rack: 'cabinet', hood: true } : { front: 'tile', rack: 'shelf' })),
-    own(86, (px, y) => waterJug(px, 420, y)), own(84, (px, y) => doormat(px, 246, y + 1, 20, R.leafCool)),
-  ], guests, rentSignAt(276));
-}
+export const flatDoor = (size: FlatSize): number => FLATS[size].door;

@@ -5,10 +5,10 @@ import { R } from './ramps';
 import { plant } from './noi-that';
 
 /**
- * Khung toà nhà dùng chung cho mọi kiểu sàn: trục cầu thang và ô tiện ích đầu tầng 6 ô, dãy phòng 36 ô, hành lang trước 2 ô.
+ * Khung toà nhà dùng chung cho mọi kiểu sàn: trục cầu thang và ô tiện ích đầu tầng 6 ô, dãy phòng 54 ô, hành lang trước 2 ô.
  * Nhìn chếch từ trên giống các phòng. Kích thước phải khớp `src/game/layout.ts` (có test).
  */
-export const BAY_W = 96, ROOMS_W = 576, HOUSE_W = BAY_W + ROOMS_W, LANE_H = 32, SLAB_H = 10;
+export const BAY_W = 96, ROOMS_W = 864, HOUSE_W = BAY_W + ROOMS_W, LANE_H = 32, SLAB_H = 10;
 /** Vế thang rộng 40, đi thẳng từ ô tiện ích lên hành lang tầng trên. */
 export const STAIR_W = 40, STAIR_H = 160;
 
@@ -229,10 +229,10 @@ export function roof(): Px {
     for (const [x, c, w, h] of [[10, R.red, 11, 13], [27, R.wallWhite, 15, 18], [48, R.leafCool, 11, 13], [66, R.gold, 13, 17]] as const) { px.part(line(c), (p) => p.polyFine(roundCorners([[x, foot - 31.4], [x + w, foot - 31], [x + w + 0.6, foot - 31 + h], [x - 0.4, foot - 31.4 + h]], 0.8), (i, j) => (i < x + 1.6 ? lift(c[0], 0.4) : i > x + w - 1.6 ? c[2] : j > foot - 34 + h ? c[1] : c[0]))); }
   });
   // Giàn mái tôn che nửa phải.
-  const gx = 330, gw = 300, foot = y0 + 32;
+  const gx = 330, gw = ROOF_W - 372, foot = y0 + 32;
   px.tintPoly([[gx, y0 + 4], [gx + gw, y0 + 4], [gx + gw + 8, foot + 4], [gx + 8, foot + 4]], SHADE, 0.2);
-  px.part(line(STEEL), (p) => { for (let k = 0; k <= 4; k++) bar(p, gx + 8 + (k * (gw - 18)) / 4, y0 - 44, 2.6, foot - y0 + 44); });
-  for (let k = 0; k < 6; k++) plant(px, gx + 26 + k * 50, y0 + 14, 1, [0xf9b6c4, 0xfbd98a, 0xf28a6a][k % 3]);
+  px.part(line(STEEL), (p) => { for (let k = 0; k <= 8; k++) bar(p, gx + 8 + (k * (gw - 18)) / 8, y0 - 44, 2.6, foot - y0 + 44); });
+  for (let k = 0; k * 50 < gw - 30; k++) plant(px, gx + 26 + k * 50, y0 + 14, 1, [0xf9b6c4, 0xfbd98a, 0xf28a6a][k % 3]);
   px.part(line(tin), (p) => p.polyFine([[gx + 6, y0 - 88], [gx + gw - 6, y0 - 88], [gx + gw + 4, y0 - 40], [gx - 4, y0 - 40]], (x, y) => { const u = (y - y0 + 88) / 48, w = (((x - gx) % 6) + 6) % 6; return y > y0 - 42 ? tin[3] : w < 1 ? tin[0] : w > 4.4 ? tin[2] : mixHex(tin[1], smoothNoise(x / 17, y / 9, 8) > 0.62 ? 0xa86a4a : tin[1], 0.5 - u * 0.2); }));
   slabFace(px, ROOF_W, y0 + floor);
   return px;

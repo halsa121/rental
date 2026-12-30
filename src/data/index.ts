@@ -18,8 +18,8 @@ const timeSchema = z.strictObject({
   monthsPerYear: positiveInt,
 });
 
-export const roomSizeSchema = z.enum(['nho', 'nhoRong', 'vua', 'toVua', 'lon']);
-export const floorTypeSchema = z.enum(['6', '4', '3A', '3B', '2']);
+export const roomSizeSchema = z.enum(['ratNho', 'nho', 'nhoRong', 'vua', 'toVua', 'lon']);
+export const floorTypeSchema = z.enum(['9', '6', '4', '3A', '3B', '2']);
 export type RoomSize = z.infer<typeof roomSizeSchema>;
 export type FloorType = z.infer<typeof floorTypeSchema>;
 
@@ -61,6 +61,8 @@ const economySchema = z.strictObject({
     floor: z.strictObject({ base: positiveInt, growth: z.number().min(1), rooms: positiveInt.min(2) }),
     /** Tính theo số tầng ở. Xây thêm tầng sau này phải trả thêm `perFloor`. */
     elevator: z.strictObject({ base: positiveInt, perFloor: money, upkeep: money, upkeepPerFloor: money }),
+    /** Sang lô đất bên cạnh, san nền và xây tầng trệt. Tiền thuê đất hằng tháng tính thêm như lô đầu. */
+    lot: z.strictObject({ cost: positiveInt }),
   }),
   maintenance: z.strictObject({ perRoom: money, perUnit: money, rentShare: share }),
   /** Xác suất nhận thuê = 1 / (1 + e^(steepness × (r − middle))). Các khoản còn lại cộng vào r. */
@@ -168,13 +170,16 @@ const levelNames = z.array(z.string().min(1));
 
 const floorsSchema = z
   .strictObject({
-    slotUnits: positiveInt,
+    /** Bề ngang dãy phòng, 1 là 6 ô sàn. */
+    slotWidth: positiveInt,
     maxRoomLevel: positiveInt,
     roomSizes: z.record(
       roomSizeSchema,
       z.strictObject({
         name: z.string(),
-        /** 1 đơn vị là 6 ô sàn, cũng là hệ số diện tích để tính giá. */
+        /** Bề ngang trên màn hình, 1 là 6 ô sàn. */
+        width: z.number().positive(),
+        /** Hệ số diện tích để tính giá thuê, giá xây. Phòng ngủ phụ còn để thô nên chưa tính vào đây. */
         units: z.number().positive(),
         /** Số người lớn tối đa, tăng khi phòng có thêm chỗ ngủ. */
         adultsByLevel: z.array(z.strictObject({ from: positiveInt, max: positiveInt })).min(1),
@@ -202,8 +207,8 @@ const floorsSchema = z
   .superRefine((floors, ctx) => {
     const fail = (message: string) => ctx.addIssue({ code: 'custom', message });
     for (const [id, type] of Object.entries(floors.floorTypes)) {
-      const units = type.slots.reduce((sum, size) => sum + floors.roomSizes[size].units, 0);
-      if (units !== floors.slotUnits) fail(`Sàn ${id} rộng ${units} đơn vị, phải là ${floors.slotUnits}`);
+      const width = type.slots.reduce((sum, size) => sum + floors.roomSizes[size].width, 0);
+      if (width !== floors.slotWidth) fail(`Sàn ${id} rộng ${width}, phải là ${floors.slotWidth}`);
     }
     if (floors.sharedLaundry.serves.length !== floors.maxRoomLevel) fail('Khu giặt chung thiếu sức phục vụ theo cấp');
     for (const { name, adultsByLevel, levelNames: names } of [...Object.values(floors.roomSizes), { ...floors.sharedLaundry, adultsByLevel: null }]) {
@@ -227,7 +232,7 @@ const regionSchema = z.strictObject({
         maxLivingFloors: positiveInt,
         /** Giá thuê phổ biến của Phòng Nhỏ cấp 1. */
         baseRent: positiveInt,
-        /** Tiền thuê đất chủ trọ trả mỗi tháng, dù có khách hay không. */
+        /** Tiền thuê đất chủ trọ trả mỗi tháng cho mỗi lô, dù có khách hay không. */
         landRent: money,
         demand: z.number().positive(),
         demandByMonth: byMonth,
