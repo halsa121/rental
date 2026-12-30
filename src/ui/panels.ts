@@ -4,7 +4,7 @@ import { storePauseForVisitors } from '../storage';
 import { monthDemand, openRooms, priceInterest, describeHousehold } from '../sim/applicants';
 import { monthIndex } from '../sim/clock';
 import { findApplicant, type Command } from '../sim/commands';
-import { budgetOf, offerBlocker, offerChance, offerCost, roomBlocker } from '../sim/contracts';
+import { budgetOf, offerBlocker, offerChance, offerCost, roomBlocker, sizeFrom } from '../sim/contracts';
 import { closingCash, mergeMonths, totalExpense, totalIncome } from '../sim/ledger';
 import { acceptance, fairRent, listedRatio, priceProblem, roundMoney } from '../sim/pricing';
 import { EXPENSE_LINES, findRoom, INCOME_LINES, roomsOf, type Applicant, type ExpenseLine, type IncomeLine, type LedgerMonth, type Prices } from '../sim/state';
@@ -29,6 +29,8 @@ const errorLine = () => el('p', { className: 'error', role: 'alert' });
 export function openApplicants(session: Session, toast: Toast, openAds: () => void): void {
   openPanel(session, 'Khách hỏi phòng', (panel) => applicantList(session, panel, toast, openAds));
 }
+
+const wish = ({ minLevel, minUnits }: Applicant): string => (minUnits > 1 ? `Từ ${sizeFrom(minUnits)}, cấp ${minLevel} trở lên` : `Phòng từ cấp ${minLevel}`);
 
 function applicantList(session: Session, panel: Panel, toast: Toast, openAds: () => void): Node[] {
   const { state } = session, { applicants } = property(session), vacant = openRooms(state, property(session)).filter(({ room }) => !room.contract);
@@ -60,7 +62,7 @@ function applicantList(session: Session, panel: Panel, toast: Toast, openAds: ()
           ['Khách', describeHousehold(applicant)],
           ['Thu nhập', `${formatMoney(people.reduce((sum, p) => sum + p.income, 0))}/tháng`],
           ['Chịu được tối đa', `${formatMoney(budgetOf(people))}/tháng`],
-          ['Yêu cầu', `Phòng từ cấp ${applicant.minLevel}, ký ${applicant.months} tháng`],
+          ['Yêu cầu', `${wish(applicant)}, ký ${applicant.months} tháng`],
           ['Biết tới từ', findAd(applicant.channelId).name],
           ['Còn chờ', `${applicant.leaveWeek - state.week} tuần`],
         ]),
@@ -129,7 +131,7 @@ function offerForm(session: Session, panel: Panel, applicant: Applicant, toast: 
   }
   pickRoom(spot);
   return [
-    el('p', { className: 'muted' }, `${describeHousehold(applicant)}. Muốn phòng từ cấp ${applicant.minLevel}, ký ${applicant.months} tháng.`),
+    el('p', { className: 'muted' }, `${describeHousehold(applicant)}. Muốn ${wish(applicant).toLowerCase()}, ký ${applicant.months} tháng.`),
     choices('Phòng', vacant.map((v) => [v, `${v.number} (${floors.roomSizes[v.room.size].name.toLowerCase()}, cấp ${v.room.level})`] as const), spot, pickRoom),
     el('div', { className: 'fields' },
       choices('Thời hạn', economy.contract.termMonths.map((m) => [m, `${m} tháng`] as const), months, (m) => { months = m; update(); }),
@@ -229,7 +231,7 @@ const INCOME_NAMES: Record<IncomeLine, string> = {
   rent: 'Tiền thuê phòng', electricity: 'Tiền điện thu khách', water: 'Tiền nước thu khách', service: 'Phí dịch vụ', debtCollected: 'Thu nợ cũ', depositKept: 'Giữ tiền cọc', loan: 'Vay gia đình',
 };
 const EXPENSE_NAMES: Record<ExpenseLine, string> = {
-  landRent: 'Thuê đất', electricityCost: 'Trả tiền điện', waterCost: 'Trả tiền nước', serviceCost: 'Rác, internet, vệ sinh', maintenance: 'Bảo trì', ads: 'Quảng cáo', compensation: 'Đền bù hợp đồng', loanRepayment: 'Trả nợ gia đình',
+  landRent: 'Thuê đất', electricityCost: 'Trả tiền điện', waterCost: 'Trả tiền nước', serviceCost: 'Rác, internet, vệ sinh', maintenance: 'Bảo trì phòng', elevator: 'Bảo trì thang máy', building: 'Xây dựng, nâng cấp', ads: 'Quảng cáo', compensation: 'Đền bù hợp đồng', loanRepayment: 'Trả nợ gia đình',
 };
 
 export function openLedger(session: Session): void {

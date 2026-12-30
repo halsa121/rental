@@ -27,7 +27,7 @@ function person(state: GameState, more: Partial<Person> = {}): Person {
   };
 }
 function applicant(state: GameState, people: Person[] = [person(state)], more: Partial<Applicant> = {}): Applicant {
-  const found: Applicant = { id: takeId(state), channelId: 'to-roi', segmentId: 'sinh-vien', people, minLevel: 1, months: 6, arrivedWeek: state.week, leaveWeek: state.week + 6, offersLeft: 2, ...more };
+  const found: Applicant = { id: takeId(state), channelId: 'to-roi', segmentId: 'sinh-vien', people, minLevel: 1, minUnits: 1, months: 6, arrivedWeek: state.week, leaveWeek: state.week + 6, offersLeft: 2, ...more };
   state.properties[0]!.applicants.push(found);
   return found;
 }
@@ -217,7 +217,7 @@ describe('hợp đồng', () => {
     expect(bill.total).toBe(bill.rent + bill.electricity + bill.water + bill.service);
     expect(Math.abs(bill.total - offerCost(spot.room, contract.prices, tenantsOf(state, contract)))).toBeLessThan(40_000);
     expect(totalIncome(month!)).toBe(bill.total);
-    expect(month!.expense).toMatchObject({ landRent: 2_000_000, serviceCost: 40_000, maintenance: 114_000 + 60_000 });
+    expect(month!.expense).toMatchObject({ landRent: 2_000_000, serviceCost: 40_000, maintenance: 134_000 + 80_000 });
     expect(month!.expense.electricityCost! / bill.electricity).toBeCloseTo(2500 / 3800, 1);
     expect(state.cash).toBe(closingCash(month!));
   });

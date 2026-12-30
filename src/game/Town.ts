@@ -171,7 +171,7 @@ export class Town {
   }
 
   private stroll(local: Local): void {
-    const to = this.choosePlace(local), route = planRoute(local.place, to, this.doorX);
+    const to = this.choosePlace(local), route = planRoute(local.place, to, this.doorX, this.property.hasElevator);
     if (local.mood === 'leaving') local.mood = 'gone';
     if (!route) return this.settle(local, { at: 'yard', x: 300 });
     local.place = to;

@@ -8,6 +8,7 @@ import { WorldScene } from './game/WorldScene';
 import { withDebugTower } from './debug';
 import { Session, type Speed } from './session';
 import { dateOf, monthIndex } from './sim/clock';
+import type { Command } from './sim/commands';
 import { fromJson, toJson } from './sim/save';
 import { findRoom, newGame, type GameState } from './sim/state';
 import { loadGame, loadPauseForVisitors, storeGame } from './storage';
@@ -16,6 +17,8 @@ import { evictionCost } from './sim/contracts';
 import { askText, choose, confirm, openMenu } from './ui/dialogs';
 import { el } from './ui/dom';
 import { formatDate, formatMoney } from './ui/format';
+import { openBuild } from './ui/building';
+import { openLevelSliders } from './ui/levelSliders';
 import { Hud } from './ui/Hud';
 import { openAds, openApplicants, openLedger, openNews, openPrices } from './ui/panels';
 
@@ -46,6 +49,8 @@ async function start(): Promise<void> {
     closeCard: () => scene.select(null),
     openApplicants: () => openApplicants(session, toast, () => openAds(session)),
     openAds: () => openAds(session),
+    openBuild: () => openBuild(session, build),
+    build,
     openLedger: () => openLedger(session),
     openNews: () => openNews(session),
     openPrices: (roomId) => openPrices(session, roomId, toast),
@@ -56,6 +61,16 @@ async function start(): Promise<void> {
     endContract: askEndContract,
   });
   const toast = (message: string) => hud.toast(message);
+  function build(command: Command): boolean {
+    const result = session.run(command);
+    if (!result.ok) toast(result.reason);
+    else {
+      hud.toast(session.state.news.at(-1)!.text, 'good');
+      if (command.type === 'buildFloor') scene.showFloor(session.state.properties[0]!.floors.at(-1)!.level);
+      save();
+    }
+    return result.ok;
+  }
   const scene = new WorldScene(session, manifest, {
     onSelect: (slot) => hud.setSlot(slot),
     onZoom: (zoom) => hud.setZoom(zoom),
@@ -162,7 +177,7 @@ async function start(): Promise<void> {
             label: 'Gỡ lỗi: dựng toà 5 tầng',
             run: () => confirm('Dựng toà 5 tầng để kiểm tra?', 'Khu trọ đang chơi sẽ được thay bằng toà nhà đủ 5 kiểu sàn. Muốn giữ ván này thì xuất file lưu trước.',
               'Dựng toà nhà', () => replaceGame(withDebugTower(session.state), 'Đã dựng toà 5 tầng.')),
-          }]
+          }, { label: 'Gỡ lỗi: kéo cấp phòng 1 đến 10', run: () => openLevelSliders(document.getElementById('ui')!, session) }]
         : []),
     ]);
   }

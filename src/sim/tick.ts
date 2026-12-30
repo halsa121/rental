@@ -1,5 +1,6 @@
 import { economy, findArea } from '../data';
 import { updateApplicants } from './applicants';
+import { elevatorUpkeep } from './building';
 import { isLastWeekOfMonth } from './clock';
 import { billRoom, checkExpiry, checkUnhappy, liveOneWeek, roomUpkeep } from './contracts';
 import { book, closeMonth } from './ledger';
@@ -31,6 +32,7 @@ export function tick(state: GameState): void {
         if (spot.room.contract) billRoom(state, spot, spot.room.contract);
         else book(state, 'maintenance', roomUpkeep(state, spot.room));
       }
+      book(state, 'elevator', elevatorUpkeep(property));
       book(state, 'landRent', findArea(property.regionId, property.areaId).area.landRent);
     }
     closeMonth(state);

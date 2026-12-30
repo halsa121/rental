@@ -2,7 +2,7 @@ import { economy, findArea, floors, hasSharedLaundry, type FloorType, type Gende
 import { usualPrices } from './pricing';
 import { createRng, type RngState } from './rng';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 /** Giá một phòng: thuê mỗi tháng, điện mỗi kWh, nước mỗi m³, dịch vụ mỗi người mỗi tháng. */
 export interface Prices {
@@ -31,6 +31,8 @@ export interface Contract {
   signerId: number;
   /** Cấp phòng thấp nhất khách chịu ở. */
   minLevel: number;
+  /** Hệ số diện tích phòng nhỏ nhất khách chịu ở. */
+  minUnits: number;
   /** Giá chụp lúc ký, đổi giá niêm yết không ảnh hưởng. */
   prices: Prices;
   /** Chủ trọ giữ hộ, không nằm trong tiền mặt. */
@@ -108,6 +110,8 @@ export interface Applicant {
   segmentId: string;
   people: Person[];
   minLevel: number;
+  /** Hệ số diện tích phòng nhỏ nhất chịu ở. */
+  minUnits: number;
   /** Thời hạn muốn ký, tính bằng tháng. */
   months: number;
   arrivedWeek: number;
@@ -117,7 +121,7 @@ export interface Applicant {
 }
 
 export const INCOME_LINES = ['rent', 'electricity', 'water', 'service', 'debtCollected', 'depositKept', 'loan'] as const;
-export const EXPENSE_LINES = ['landRent', 'electricityCost', 'waterCost', 'serviceCost', 'maintenance', 'ads', 'compensation', 'loanRepayment'] as const;
+export const EXPENSE_LINES = ['landRent', 'electricityCost', 'waterCost', 'serviceCost', 'maintenance', 'elevator', 'building', 'ads', 'compensation', 'loanRepayment'] as const;
 export type IncomeLine = (typeof INCOME_LINES)[number];
 export type ExpenseLine = (typeof EXPENSE_LINES)[number];
 

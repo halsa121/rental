@@ -6,7 +6,7 @@ import { createPeopleAnims, createPixelText, levelTexture, personKey, pixelTextW
 import { daylightAt, mix } from './daylight';
 import {
   BUILDING_W, BUILDING_X, CURB_Y, DEPTH, GATE_X, IN_HOUSE, LANE_H, ROOF_H, ROOM_H, ROOMS_X, YARD_BACK, YARD_FRONT, YARD_RIGHT,
-  clampScroll, defaultZoom, laneY, nextZoom, refRect, slotAt, slotRect, worldBounds, type SlotRef,
+  ELEVATOR_W, clampScroll, defaultZoom, laneY, nextZoom, refRect, slotAt, slotRect, worldBounds, type SlotRef,
 } from './layout';
 import { STALL_FEET, Town } from './Town';
 
@@ -279,6 +279,15 @@ export class WorldScene extends Phaser.Scene {
     const roof = this.info('mai');
     const top = laneY(property.floors.length + 1) - ROOM_H;
     put('mai', BUILDING_X - (roof.w - BUILDING_W) / 2, top - ROOF_H);
+    if (property.hasElevator) {
+      const x = BUILDING_X - ELEVATOR_W, cap = this.info('thang-may-noc'), landing = this.info('thang-may-lan-can');
+      put('thang-may-tret', x, -ROOM_H);
+      for (const { level } of property.floors) {
+        put('thang-may', x, laneY(level) - ROOM_H);
+        put('thang-may-lan-can', x, laneY(level) + LANE_H - landing.h, IN_HOUSE.rail);
+      }
+      put('thang-may-noc', x - (cap.w - ELEVATOR_W) / 2, top - cap.h, IN_HOUSE.stairs);
+    }
     this.applyFilter();
   }
 
@@ -389,6 +398,12 @@ export class WorldScene extends Phaser.Scene {
       this.stepZoom(-Math.sign(wheel), p);
       wheel = 0;
     });
+  }
+
+  /** Đưa một tầng vào giữa khung nhìn. */
+  showFloor(level: number): void {
+    this.center = { x: BUILDING_X + BUILDING_W / 2, y: laneY(level) - ROOM_H / 2 };
+    this.applyCamera();
   }
 
   select(slot: SlotRef | null): void {

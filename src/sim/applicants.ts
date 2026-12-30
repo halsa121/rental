@@ -1,9 +1,9 @@
-import { ads, economy, findAd, findArea, findSegment, looks, maxAdults, floors, names, segments, traits, type Gender, type HouseholdKind, type Segment } from '../data';
+import { ads, economy, findAd, findArea, findSegment, looks, names, segments, traits, type Gender, type HouseholdKind, type Segment } from '../data';
 import { ageOf, dateOf, WEEKS_PER_YEAR } from './clock';
-import { roomBlocker } from './contracts';
+import { roomBlocker, unsuited } from './contracts';
 import { acceptance, listedRatio } from './pricing';
 import { chance, pick, pickWeighted, poisson, randomInt } from './rng';
-import { addNews, roomsOf, splitHousehold, takeId, type Applicant, type GameState, type Person, type Property, type Room, type RoomSpot } from './state';
+import { addNews, roomsOf, splitHousehold, takeId, type Applicant, type GameState, type Person, type Property, type RoomSpot } from './state';
 
 const STREAM = 'applicants';
 const rules = economy.applicants;
@@ -27,15 +27,22 @@ export function monthDemand(property: Property, week: number): number {
   return area.demand * area.demandByMonth[dateOf(week).month - 1]!;
 }
 
-/** Mỗi nhóm khách có trần riêng: đang ở nhiều rồi thì khó kiếm thêm. */
+/**
+ * Khu vực chỉ có chừng ấy người muốn ở phòng cỡ này, trong nhóm này. Đang ở trọ nhiều rồi thì khó kiếm thêm,
+ * nên xây toàn một cỡ phòng sẽ dần ế.
+ */
+function unitWeights(property: Property, segment: Segment): [number, number][] {
+  const { capacity } = findArea(property.regionId, property.areaId).area.segments[segment.id]!;
+  const living = roomsOf(property).flatMap(({ room }) => (room.contract?.segmentId === segment.id ? [room.contract.minUnits] : []));
+  return Object.entries(segment.minUnits).map(([units, part]) => [Number(units), part * Math.max(0, 1 - living.filter((u) => u === Number(units)).length / (capacity * part))]);
+}
+
 function segmentWeights(property: Property, channelId: string): [Segment, number][] {
   const { area } = findArea(property.regionId, property.areaId);
-  const living = new Map<string, number>();
-  for (const { room } of roomsOf(property)) if (room.contract) living.set(room.contract.segmentId, (living.get(room.contract.segmentId) ?? 0) + 1);
   return segments.map((segment) => {
     const local = area.segments[segment.id];
     if (!local) return [segment, 0];
-    return [segment, (findAd(channelId).segments[segment.id] ?? 0) * local.weight * Math.max(0, 1 - (living.get(segment.id) ?? 0) / local.capacity)];
+    return [segment, (findAd(channelId).segments[segment.id] ?? 0) * local.weight * unitWeights(property, segment).reduce((sum, [, weight]) => sum + weight, 0)];
   });
 }
 
@@ -81,16 +88,19 @@ export function updateApplicants(state: GameState, property: Property): void {
 
 // ---- Tạo người ------------------------------------------------------------
 
-/** Người tới hỏi thường đã nghe về phòng, nên cho thử lại vài lần để hộ vừa với một phòng đang trống. */
-const FIT_TRIES = 3;
+/** Tin đăng có ghi giá và loại phòng, nên cho thử lại vài lần để hộ tới hỏi vừa với một phòng đang trống. */
+const FIT_TRIES = 4;
 
 function createApplicant(state: GameState, property: Property, segment: Segment, channelId: string): Applicant {
   const open = openRooms(state, property).map(({ room }) => room);
-  let kind: HouseholdKind = 'single', minLevel = 1;
+  const sizes = unitWeights(property, segment);
+  let people: Person[] = [], minLevel = 1, minUnits = 1;
   for (let i = 0; i < FIT_TRIES; i++) {
-    kind = pickWeighted(state.rng, STREAM, Object.entries(segment.households) as [HouseholdKind, number][])!;
+    const kind = pickWeighted(state.rng, STREAM, Object.entries(segment.households) as [HouseholdKind, number][])!;
     minLevel = pickWeighted(state.rng, STREAM, segment.minLevels.map((weight, level) => [level + 1, weight] as const))!;
-    if (open.length === 0 || open.some((room) => couldFit(room, kind, minLevel))) break;
+    minUnits = pickWeighted(state.rng, STREAM, sizes)!;
+    people = createHousehold(state, property, segment, kind);
+    if (open.length === 0 || open.some((room) => unsuited(room, { people, minLevel, minUnits }, room.listed) === null)) break;
   }
   const months = Number(pickWeighted(state.rng, STREAM, Object.entries(segment.termMonths))!);
   const [shortest, longest] = rules.waitWeeks;
@@ -98,8 +108,9 @@ function createApplicant(state: GameState, property: Property, segment: Segment,
     id: takeId(state),
     channelId,
     segmentId: segment.id,
-    people: createHousehold(state, property, segment, kind),
+    people,
     minLevel,
+    minUnits,
     months,
     arrivedWeek: state.week,
     leaveWeek: state.week + randomInt(state.rng, STREAM, shortest, longest),
@@ -109,10 +120,6 @@ function createApplicant(state: GameState, property: Property, segment: Segment,
 
 const ADULTS: Record<HouseholdKind, number> = { single: 1, singleParent: 1, roommates: 2, couple: 2, family: 2 };
 const hasChild = (kind: HouseholdKind): boolean => kind === 'singleParent' || kind === 'family';
-
-function couldFit(room: Room, kind: HouseholdKind, minLevel: number): boolean {
-  return ADULTS[kind] <= maxAdults(room.size, room.level) && room.level >= minLevel && (!hasChild(kind) || floors.roomSizes[room.size].maxChildren > 0);
-}
 
 function createHousehold(state: GameState, property: Property, segment: Segment, kind: HouseholdKind): Person[] {
   const used = new Set([...state.people, ...property.applicants.flatMap((a) => a.people)].map((p) => p.look));

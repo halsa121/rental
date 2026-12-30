@@ -21,6 +21,7 @@ const contractSchema = z.strictObject({
   tenantIds: z.array(int).min(1),
   signerId: int,
   minLevel: int.positive(),
+  minUnits: z.number().positive(),
   prices: pricesSchema,
   deposit: money,
   months: int.positive(),
@@ -57,6 +58,7 @@ const applicantSchema = z.strictObject({
   segmentId: z.string(),
   people: z.array(personSchema).min(1),
   minLevel: int.positive(),
+  minUnits: z.number().positive(),
   months: int.positive(),
   arrivedWeek: int,
   leaveWeek: int,
@@ -131,6 +133,15 @@ const migrations: Record<number, (old: Record<string, unknown>) => Record<string
     ledger: [{ month: monthIndex(old['week'] as number), opening: old['cash'], income: {}, expense: {} }],
     finance: newFinance(),
     news: [],
+  }),
+  // Bản 3 chưa ghi khách đòi phòng rộng cỡ nào.
+  3: (old) => ({
+    ...old,
+    properties: (old['properties'] as Property[]).map((property) => ({
+      ...property,
+      applicants: property.applicants.map((a) => ({ ...a, minUnits: 1 })),
+      floors: property.floors.map((floor) => ({ ...floor, slots: floor.slots.map((room) => (room?.contract ? { ...room, contract: { ...room.contract, minUnits: 1 } } : room)) })),
+    })),
   }),
 };
 

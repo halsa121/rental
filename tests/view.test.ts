@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { floors, type FloorType, type RoomSize } from '../src/data';
 import { withDebugTower } from '../src/debug';
-import { levelTexture, type Manifest } from '../src/game/assets';
+import type { Manifest } from '../src/game/assets';
 import { daylightAt } from '../src/game/daylight';
 import {
-  BAY_W, BUILDING_W, clampScroll, defaultZoom, LANE_H, laneY, nextZoom, refRect, ROOF_H, ROOM_H, ROOMS_X, SLAB_H, slotAt, slotRect, STAIR_W, UNIT_W,
+  BAY_W, BUILDING_W, clampScroll, defaultZoom, ELEVATOR_W, LANE_H, laneY, nextZoom, refRect, ROOF_H, ROOM_H, ROOMS_X, SLAB_H, slotAt, slotRect, STAIR_W, UNIT_W,
 } from '../src/game/layout';
 import { formatDate, formatMoney } from '../src/ui/format';
 import { findProblems } from '../src/sim/invariants';
@@ -78,7 +78,9 @@ describe('hình đã xuất', () => {
   it('khung nhà khớp bố cục', () => {
     expect(size('hanh-lang')).toEqual([BUILDING_W, LANE_H + SLAB_H]);
     expect(size('tang-tret')).toEqual([BUILDING_W - BAY_W, ROOM_H]);
-    for (const key of ['giat-phoi-1', 'sanh', 'dau-tang-tret']) expect(size(key)).toEqual([BAY_W, ROOM_H]);
+    for (const key of ['sanh', 'dau-tang-tret', ...Array.from({ length: floors.maxRoomLevel }, (_, i) => `giat-phoi-${i + 1}`)]) expect(size(key)).toEqual([BAY_W, ROOM_H]);
+    expect(size('thang-may')).toEqual([ELEVATOR_W, ROOM_H + LANE_H + SLAB_H]);
+    expect(size('thang-may-tret')).toEqual([ELEVATOR_W, ROOM_H]);
     expect(manifest.sprites['cau-thang']?.w).toBe(STAIR_W);
     expect(manifest.sprites['mai']?.h).toBe(ROOF_H);
   });
@@ -96,10 +98,8 @@ describe('hình đã xuất', () => {
       slots.forEach((id: RoomSize, i) => {
         const { w, h } = slotRect({ level: 2, type: type as FloorType }, i);
         expect(size(`o-trong-${w}`)).toEqual([w, h]);
-        for (let level = 1; level <= floors.maxRoomLevel; level++) for (const prefix of ['phong', 'phong-trong']) expect(size(levelTexture(manifest, `${prefix}-${id}`, level))).toEqual([w, h]);
+        for (let level = 1; level <= floors.maxRoomLevel; level++) for (const prefix of ['phong', 'phong-trong']) expect(size(`${prefix}-${id}-${level}`)).toEqual([w, h]);
       });
     }
-    expect(levelTexture(manifest, 'phong-nho', 4)).toBe('phong-nho-1');
-    expect(levelTexture(manifest, 'phong-nho', 7)).toBe('phong-nho-5');
   });
 });

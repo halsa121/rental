@@ -1,9 +1,9 @@
 import { economy, findArea, findTrait, floors, maxAdults, time } from '../data';
 import { dateOf } from './clock';
 import { book } from './ledger';
-import { acceptance, costRatio, monthlyCost, monthlyKwh, roundMoney } from './pricing';
+import { acceptance, climbFloors, costRatio, monthlyCost, monthlyKwh, roundMoney } from './pricing';
 import { chance, random } from './rng';
-import { averageMood, renewChance, updateMood } from './satisfaction';
+import { averageMood, hardToClimb, renewChance, updateMood } from './satisfaction';
 import { addNews, splitHousehold, takeId, tenantsOf, type Applicant, type Bill, type Contract, type GameState, type Person, type Prices, type Room, type RoomSpot } from './state';
 
 const STREAM = 'tenants';
@@ -26,11 +26,19 @@ export const budgetOf = (people: readonly Person[]): number => roundMoney(people
 
 /** Lý do chắc chắn không thuê được, hoặc null. */
 export function offerBlocker(room: Room, applicant: Applicant, prices: Prices): string | null {
+  return room.contract ? 'Phòng này đang có người ở.' : unsuited(room, applicant, prices);
+}
+
+/** Tên hạng phòng nhỏ nhất đạt diện tích này. */
+export const sizeFrom = (units: number): string => Object.values(floors.roomSizes).filter((size) => size.units >= units).sort((a, b) => a.units - b.units)[0]!.name;
+
+/** Như `offerBlocker` nhưng không xét phòng đang có người. */
+export function unsuited(room: Room, applicant: Pick<Applicant, 'people' | 'minLevel' | 'minUnits'>, prices: Prices): string | null {
   const { adults, children } = splitHousehold(applicant.people);
   const adultLimit = maxAdults(room.size, room.level), childLimit = floors.roomSizes[room.size].maxChildren;
-  if (room.contract) return 'Phòng này đang có người ở.';
   if (adults.length > adultLimit) return `Phòng chỉ đủ chỗ cho ${adultLimit} người lớn.`;
   if (children.length > childLimit) return `Phòng chỉ nhận tối đa ${childLimit} trẻ em.`;
+  if (floors.roomSizes[room.size].units < applicant.minUnits) return `Khách muốn phòng rộng hơn, từ ${sizeFrom(applicant.minUnits)}.`;
   if (room.level < applicant.minLevel) return `Khách muốn phòng từ cấp ${applicant.minLevel} trở lên.`;
   const cost = offerCost(room, prices, applicant.people), budget = budgetOf(applicant.people);
   if (cost > budget) return `Mỗi tháng tốn khoảng ${vnd(cost)}, quá sức khách (tối đa ${vnd(budget)}).`;
@@ -42,13 +50,14 @@ export const roomBlocker = (room: Room, applicant: Applicant): string | null => 
 
 /** Xác suất khách nhận lời, khi đã qua `offerBlocker`. */
 export function offerChance({ property, floor, room }: RoomSpot, applicant: Applicant, offer: Offer): number {
-  const { perDepositMonth, wrongTerm, perSpareLevel } = economy.acceptance;
+  const { perDepositMonth, wrongTerm, perSpareLevel, climbPerFloor } = economy.acceptance;
   const { adults } = splitHousehold(applicant.people);
   const taste = adults.reduce((sum, p) => sum + p.traitIds.reduce((x, id) => x + (findTrait(id).priceSense ?? 0), 0), 0) / adults.length;
   const ratio = costRatio(property, floor, room, offer.prices, applicant.people)
     + (offer.depositMonths - 1) * perDepositMonth
     + (offer.months === applicant.months ? 0 : wrongTerm)
     - (room.level - applicant.minLevel) * perSpareLevel
+    + (hardToClimb(applicant.people, applicant.arrivedWeek) ? climbFloors(property, floor) * climbPerFloor : 0)
     + taste;
   return acceptance(ratio);
 }
@@ -61,6 +70,7 @@ export function sign(state: GameState, { property, room, number }: RoomSpot, app
     tenantIds: applicant.people.map((p) => p.id),
     signerId: adults[0]!.id,
     minLevel: applicant.minLevel,
+    minUnits: applicant.minUnits,
     prices: { ...offer.prices },
     deposit: offer.prices.rent * offer.depositMonths,
     months: offer.months,
@@ -129,9 +139,9 @@ export function billRoom(state: GameState, { room, number }: RoomSpot, contract:
 }
 
 export function roomUpkeep(state: GameState, room: Room): number {
-  const { perUnit, rentShare } = economy.maintenance;
+  const { perRoom, perUnit, rentShare } = economy.maintenance;
   const wear = room.contract ? tenantsOf(state, room.contract).reduce((x, p) => p.traitIds.reduce((y, id) => y * (findTrait(id).wear ?? 1), x), 1) : 1;
-  return roundMoney((perUnit * floors.roomSizes[room.size].units + (room.contract?.prices.rent ?? 0) * rentShare) * wear);
+  return roundMoney((perRoom + perUnit * floors.roomSizes[room.size].units + (room.contract?.prices.rent ?? 0) * rentShare) * wear);
 }
 
 // ---- Hằng tuần ------------------------------------------------------------

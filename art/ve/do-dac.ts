@@ -17,15 +17,15 @@ export const IRON: Five = [0x9cc3cf, 0x74a3b4, 0x578698, 0x40697b, 0x2f4e5e];
 export const PORCELAIN: Five = [0xfaf7f0, 0xeef0ec, 0xd5dfe2, 0xb2c3cb, 0x71848f];
 export const GLAZE: Five = [0xf3f7f2, 0xe2edea, 0xc9dedd, 0xa5c3c8, 0x7698a1];
 const MAT: Five = [0xf6e3a8, 0xe9cd84, 0xd3ae62, 0xa88343, 0x7c5c30];
-const PLASTIC: Five = [0xf4f0e4, 0xdfe0da, 0xc2c9c9, 0x98a4a8, 0x667479];
+export const PLASTIC: Five = [0xf4f0e4, 0xdfe0da, 0xc2c9c9, 0x98a4a8, 0x667479];
 
 export function shadow(px: Px, cx: number, cy: number, rx: number, ry: number, a = 0.3): void {
   px.tintEllipse(cx + 0.8, cy, rx, ry, SHADE, a * 0.5); px.tintEllipse(cx + 0.8, cy, rx * 0.8, ry * 0.74, SHADE, a * 0.5);
 }
-type Shade = (x: number, y: number) => Hex;
-const solid = (c: Hex): Shade => () => c;
+export type Shade = (x: number, y: number) => Hex;
+export const solid = (c: Hex): Shade => () => c;
 /** Khối hộp bo góc: mặt trên sâu `d`, mặt trước cao `h`. */
-function block(px: Px, x: number, base: number, w: number, d: number, h: number, ramp: Ramp, top?: Shade, front?: Shade, r = 1.6): void {
+export function block(px: Px, x: number, base: number, w: number, d: number, h: number, ramp: Ramp, top?: Shade, front?: Shade, r = 1.6): void {
   const [a, b, c] = ramp as Five, y = base - h;
   px.part(line(ramp), (p) => {
     p.slab(x, y - d, w, d + h, r, (i, j) => {
@@ -36,7 +36,7 @@ function block(px: Px, x: number, base: number, w: number, d: number, h: number,
     }, undefined, 1, true);
   });
 }
-const grain = (ramp: Ramp, seed: number): Shade => (i, j) => { const v = (((j / 2.4 + smoothNoise(i / 9, j / 4, seed) * 1.6) % 1) + 1) % 1; return mixHex(ramp[0] as Hex, ramp[1] as Hex, v < 0.22 ? 0.85 : 0.25); };
+export const grain = (ramp: Ramp, seed: number): Shade => (i, j) => { const v = (((j / 2.4 + smoothNoise(i / 9, j / 4, seed) * 1.6) % 1) + 1) % 1; return mixHex(ramp[0] as Hex, ramp[1] as Hex, v < 0.22 ? 0.85 : 0.25); };
 
 // ───── Trên tường ─────
 
@@ -47,7 +47,7 @@ export function tubeLight(px: Px, x: number, y: number, w: number): void {
 }
 
 /** Phong cảnh nhìn qua cửa: trời, mây, lùm cây. */
-function outside(gx: number, gy: number, gw: number, gh: number): Shade {
+export function outside(gx: number, gy: number, gw: number, gh: number): Shade {
   return (i, j) => {
     const a = i - gx, b = j - gy;
     let leaf = 9;
@@ -106,7 +106,7 @@ export function wallShelf(px: Px, x: number, y: number, w: number): void {
 
 // ───── Ngủ nghỉ ─────
 
-function pillow(px: Px, x: number, y: number, w: number, h: number, tint: Hex): void {
+export function pillow(px: Px, x: number, y: number, w: number, h: number, tint: Hex): void {
   const c = (t: number) => mixHex(mixHex(0xf6f2ea, 0xcac5d8, t), tint, 0.3);
   px.part(mixHex(0x8d86a0, tint, 0.15), (p) => p.slab(x, y, w, h, Math.min(w, h) * 0.38, (i, j) => (i < x + 1.6 || j < y + 1.2 ? c(0) : i > x + w - 1.8 || j > y + h - 1.6 ? c(0.9) : c(0.3)), undefined, 1, true));
   px.curve([[x + w * 0.35, y + h * 0.5], [x + w * 0.6, y + h * 0.42]], c(1), 0.5);
@@ -149,7 +149,7 @@ function turned(src: Px): Px {
   return out;
 }
 /** Đặt người nằm ngửa, đỉnh đầu ở `y`; trả về độ cao mép chăn. */
-function lay(px: Px, who: Figure, cx: number, y: number): number {
+export function lay(px: Px, who: Figure, cx: number, y: number): number {
   const top = y - (who.image.bounds()?.y0 ?? 0);
   px.tintEllipse(cx + 0.6, y + 10 * who.scale, 9.4 * who.scale, 9 * who.scale, SHADE, 0.16);
   px.blit(who.image, cx - who.footX, top);
@@ -157,7 +157,7 @@ function lay(px: Px, who: Figure, cx: number, y: number): number {
 }
 type Weave = (x: number, y: number) => Hex;
 /** Chăn đắp: gồ lên theo từng người nằm ở `bodies`, mép trên gập lại. */
-function cover(px: Px, x: number, y: number, w: number, end: number, ramp: Ramp, weave: Weave, bodies: readonly number[], feet: number, half: number): void {
+export function cover(px: Px, x: number, y: number, w: number, end: number, ramp: Ramp, weave: Weave, bodies: readonly number[], feet: number, half: number): void {
   const deep = ramp[2] as Hex;
   px.part(line(ramp), (p) => p.slab(x, y, w, end - y, 2, (i, j) => {
     let c = j < y + 3.4 ? (j < y + 1 ? PAPER : 0xf1ead6) : weave(i, j);
@@ -231,7 +231,7 @@ export function ladder(px: Px, x: number, foot: number, top: number, w = 10): vo
 
 // ───── Bàn ghế, tủ ─────
 
-const leg = (p: Px, x: number, y0: number, y1: number, c: Hex, t = 2) => p.slab(x, y0, t, y1 - y0, 0.8, (i) => (i < x + 0.7 ? lift(c, 0.25) : c), undefined, 1, true);
+export const leg = (p: Px, x: number, y0: number, y1: number, c: Hex, t = 2) => p.slab(x, y0, t, y1 - y0, 0.8, (i) => (i < x + 0.7 ? lift(c, 0.25) : c), undefined, 1, true);
 /** Bàn gấp ngồi bệt: tô mì, đũa, quyển vở. */
 export function lowTable(px: Px, x: number, base: number, w = 30, d = 15): void {
   const top = base - 7, wood = R.woodPale;
@@ -278,11 +278,12 @@ export function stool(px: Px, x: number, base: number, c: Ramp): void {
   px.slab(x - 1.4, base - 9.3, 2.8, 0.9, 0.4, c[2] as Hex);
 }
 /** Bàn gỗ mộc: ấm trà, hai cốc, đĩa trái cây. */
-export function diningTable(px: Px, x: number, base: number, w = 38, d = 17): void {
+export function diningTable(px: Px, x: number, base: number, w = 38, d = 17, food = true): void {
   const top = base - 13, wood = R.woodPale;
   shadow(px, x + w / 2, base - 2, w / 2 + 2, 5, 0.42);
   px.part(line(wood), (p) => { leg(p, x + 5, top, base - 5, wood[3]); leg(p, x + w - 7, top, base - 5, wood[3]); leg(p, x + 1.6, top, base, wood[2], 2.6); leg(p, x + w - 4.2, top, base, wood[2], 2.6); });
   block(px, x, top + 3, w, d, 3, wood, grain(wood, 11), solid(wood[2]), 2);
+  if (!food) return;
   const cy = top - d / 2 + 1, tea = R.leafCool;
   shadow(px, x + 11, cy + 3, 5, 1.6, 0.32);
   px.part(line(tea), (p) => { p.curve([[x + 14, cy + 0.4], [x + 17.4, cy - 2.6]], tea[1], 1.4); p.ellipse(x + 11, cy, 4, 3.2, (i, j) => (i < x + 9.6 && j < cy ? lift(tea[0], 0.2) : i > x + 13 ? tea[2] : tea[1])); p.slab(x + 9.8, cy - 4.8, 2.4, 1.6, 0.8, tea[0]); });

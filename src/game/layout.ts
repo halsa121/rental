@@ -17,8 +17,9 @@ export const BAY_W = 96;
 export const STAIR_W = 40;
 export const ROOMS_X = BUILDING_X + BAY_W;
 export const BUILDING_W = BAY_W + UNIT_W * floors.slotUnits;
-/** Chỗ chừa sát hồi trái cho tháp thang máy, xây ở giai đoạn 3. */
+/** Tháp thang máy đứng sát hồi trái. */
 export const ELEVATOR_W = 48;
+export const LIFT_X = BUILDING_X - ELEVATOR_W / 2;
 /** Hình mái cao bấy nhiêu, đã gồm mặt tấm sàn ở đáy. */
 export const ROOF_H = 146;
 /** Sân sâu 96 sau mặt nhà và 32 trước mặt nhà, rồi tới vỉa hè và đường. */
@@ -46,7 +47,7 @@ export const DEPTH = { sky: 0, far: 1, land: 2, ground: 200, night: 1000, light:
 export const IN_HOUSE = { room: 0, stairs: 0.1, people: 0.2, rail: 0.3, label: 0.4 };
 /** Lớp của người có chân ở (x, y). Ai ở sau vạch mặt nhà là đang ở trong nhà. */
 export function depthAt(x: number, y: number): number {
-  const indoors = y <= 0 && x >= BUILDING_X && x <= BUILDING_X + BUILDING_W;
+  const indoors = y <= 0 && x >= BUILDING_X - ELEVATOR_W && x <= BUILDING_X + BUILDING_W;
   return DEPTH.ground + (indoors ? IN_HOUSE.people + y * 1e-5 : y);
 }
 

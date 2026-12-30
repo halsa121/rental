@@ -1,11 +1,13 @@
 import Phaser from 'phaser';
 import { stripOf, type Manifest } from './assets';
 import { depthAt } from './layout';
-import type { Waypoint } from './routes';
+import { LIFT, type Waypoint } from './routes';
 
 /** Đơn vị cảnh mỗi giây, khớp với sải chân của 8 khung hình đi ở 10 hình/giây. Lệch số này thì chân bị trượt. */
 const WALK_SPEED = 27;
 const STAIR_SPEED = 21;
+/** Thang máy qua một tầng mất chừng hai giây. */
+const LIFT_SPEED = 100;
 
 /** Một người (hoặc gánh hàng) đi theo các điểm mốc. Chỉ để ngắm, không ảnh hưởng mô phỏng. */
 export class Walker {
@@ -94,7 +96,8 @@ export class Walker {
     }
     const dx = target.x - this.x, dy = target.y - this.y, left = Math.hypot(dx, dy);
     const climbing = target.zone === this.zone && target.zone.startsWith('stair');
-    const step = ((climbing ? STAIR_SPEED : WALK_SPEED) * this.pace * ms) / 1000;
+    const riding = target.zone === LIFT && this.zone === LIFT;
+    const step = ((riding ? LIFT_SPEED : climbing ? STAIR_SPEED : WALK_SPEED) * this.pace * ms) / 1000;
     if (left <= step) {
       this.moveTo(target.x, target.y);
       this.zone = target.zone;
@@ -108,12 +111,13 @@ export class Walker {
       this.flip(false).play(dy < 0 ? 'up' : 'down');
     }
     this.moveTo(this.x + (dx / left) * step, this.y + (dy / left) * step);
-    this.shadow?.setVisible(!climbing);
+    this.sprite.setVisible(!riding);
+    this.shadow?.setVisible(!climbing && !riding);
   }
 
   private moveTo(x: number, y: number): void {
     const depth = depthAt(x, y);
-    this.sprite.setPosition(x, y).setDepth(depth);
+    this.sprite.setPosition(x, y).setDepth(depth).setVisible(true);
     this.shadow?.setPosition(x, y - 0.5).setDepth(depth - 0.000001).setVisible(true);
   }
 }

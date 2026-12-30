@@ -58,6 +58,7 @@
   "sharedLaundry": {
     "name": "Khu giặt phơi chung",
     "coveredFrom": 4,
+    "serves": [2, 2, 3, 3, 4, 5, 6, 6, 6, 6],
     "levelNames": ["Bệ giặt tay lộ thiên", "Sào inox, có đèn", "Máy giặt đầu tiên", "Mái che mưa", "Thêm máy, chia chỗ phơi", "Máy sấy", "Giàn phơi hai tầng", "Máy giặt lồng ngang", "Quẹt thẻ, góc ủi đồ", "Khu giặt sấy kiểu mẫu"]
   },
   "lounge": { "name": "Sảnh ban công" },

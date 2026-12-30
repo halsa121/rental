@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { withDebugTower } from '../src/debug';
-import { GATE_WAY, STAIR_X, YARD_FEET, slotRect } from '../src/game/layout';
+import { GATE_WAY, laneY, STAIR_X, YARD_FEET, slotRect } from '../src/game/layout';
 import { planRoute, type Doors, type Place, type Waypoint } from '../src/game/routes';
 import { newGame } from '../src/sim/state';
 
@@ -45,6 +45,15 @@ describe('đường đi', () => {
 
   it('cùng tầng thì không xuống cầu thang', () => {
     expect(zones(planRoute({ at: 'room', level: 2, slot: 0, dx: 0 }, { at: 'room', level: 2, slot: 1, dx: 0 }, doors)!)).toEqual(['lane:2', 'room:2:1']);
+  });
+
+  it('có thang máy thì không ai leo cầu thang, và đổi tầng không phải xuống đất', () => {
+    const out = planRoute({ at: 'room', level: 5, slot: 0, dx: 0 }, { at: 'street', x: 900, y: 59 }, doors, true)!;
+    expect(zones(out)).toEqual(['lane:5', 'lift', 'yard', 'street']);
+    const over = planRoute({ at: 'room', level: 5, slot: 0, dx: 0 }, { at: 'room', level: 3, slot: 0, dx: 0 }, doors, true)!;
+    expect(zones(over)).toEqual(['lane:5', 'lift', 'lane:3', 'room:3:0']);
+    expect(Math.max(...over.map((p) => p.y))).toBeLessThan(laneY(2));
+    for (const route of [out, over]) expect(route.some((p) => p.zone.startsWith('stair'))).toBe(false);
   });
 
   it('phòng không có thì không có đường', () => {

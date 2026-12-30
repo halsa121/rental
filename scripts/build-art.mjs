@@ -6,7 +6,7 @@ const OUT = new URL('../public/assets/', import.meta.url);
 mkdirSync(new URL('nguoi/', OUT), { recursive: true });
 
 await withArt(async (load) => {
-  const [canh, khung, phong, nguoi, { EVERYONE, ON_THE_MOVE }, rong] = await Promise.all(['canh', 'khung-nha', 'phong', 'nguoi', 'mau-nguoi', 'hang-rong'].map(load));
+  const [canh, khung, { paintRoom, doorOf }, { DOOR_W }, { paintLaundry }, nguoi, { EVERYONE, ON_THE_MOVE }, rong] = await Promise.all(['canh', 'khung-nha', 'phong-cap', 'phong', 'khu-giat', 'nguoi', 'mau-nguoi', 'hang-rong'].map(load));
 
   /** Kích thước ghi trong manifest là đơn vị cảnh, mỗi đơn vị 2 × 2 điểm ảnh. */
   const sprites = {};
@@ -17,22 +17,17 @@ await withArt(async (load) => {
     sprites[key] = { file: `${key}.png`, w: px.w, h: px.h, ...extra };
   };
 
-  // Phòng: phong-<hạng>-<cấp>. Cấp chưa vẽ thì game dùng hình của cấp gần nhất bên dưới.
-  // Mỗi phòng có thêm bản phong-trong-… khi chưa có người thuê.
-  const room = (key, paint) => {
-    const door = phong.DOORS[paint] + phong.DOOR_W / 2;
-    save(key, phong[paint](), { door });
-    save(key.replace('phong-', 'phong-trong-'), phong[paint](null), { door });
-  };
-  room('phong-nho-1', 'smallLevel1');
-  room('phong-nho-5', 'smallLevel5');
-  room('phong-nhoRong-1', 'widerLevel1');
-  room('phong-vua-1', 'mediumLevel1');
-  room('phong-toVua-1', 'studioLevel1');
-  room('phong-lon-1', 'largeLevel1');
+  // Phòng: phong-<hạng>-<cấp>, thêm bản phong-trong-… khi chưa có người thuê. Khu giặt chung: giat-phoi-<cấp>.
+  for (let level = 1; level <= 10; level++) {
+    for (const size of ['nho', 'nhoRong', 'vua', 'toVua', 'lon']) {
+      const door = doorOf(size, level) + DOOR_W / 2;
+      save(`phong-${size}-${level}`, paintRoom(size, level), { door });
+      save(`phong-trong-${size}-${level}`, paintRoom(size, level, null), { door });
+    }
+    save(`giat-phoi-${level}`, paintLaundry(level));
+  }
   for (const w of [96, 144, 192, 240, 288]) save(`o-trong-${w}`, khung.emptySlot(w));
 
-  save('giat-phoi-1', khung.laundryLevel1());
   save('sanh', khung.lounge());
   save('dau-tang-tret', khung.groundBay());
   save('tang-tret', khung.garage());
@@ -41,6 +36,10 @@ await withArt(async (load) => {
   save('hanh-lang', khung.corridor());
   save('lan-can', khung.railing());
   save('mai', khung.roof());
+  save('thang-may', khung.liftFloor());
+  save('thang-may-tret', khung.liftGround());
+  save('thang-may-lan-can', khung.liftRail());
+  save('thang-may-noc', khung.liftTop());
 
   save('san', canh.yard());
   save('co', canh.lawn());

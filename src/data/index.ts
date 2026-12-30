@@ -50,7 +50,19 @@ const economySchema = z.strictObject({
     water: z.strictObject({ cost: money, usual: money, litersPerPerson: positiveInt }),
     service: z.strictObject({ cost: money, usual: money }),
   }),
-  maintenance: z.strictObject({ perUnit: money, rentShare: share }),
+  /** Giá xây ở sim/building.ts. `growth` là hệ số nhân mỗi cấp hoặc mỗi tầng. */
+  building: z.strictObject({
+    /** Nhân với (hệ số diện tích)^sizePower. */
+    room: z.strictObject({ base: positiveInt, sizePower: z.number().positive() }),
+    /** Nhân với hệ số diện tích. */
+    upgrade: z.strictObject({ base: positiveInt, growth: z.number().min(1) }),
+    laundry: z.strictObject({ base: positiveInt, growth: z.number().min(1) }),
+    /** Nhân với hệ số kiểu sàn. `rooms` là số phòng được giao kèm. */
+    floor: z.strictObject({ base: positiveInt, growth: z.number().min(1), rooms: positiveInt.min(2) }),
+    /** Tính theo số tầng ở. Xây thêm tầng sau này phải trả thêm `perFloor`. */
+    elevator: z.strictObject({ base: positiveInt, perFloor: money, upkeep: money, upkeepPerFloor: money }),
+  }),
+  maintenance: z.strictObject({ perRoom: money, perUnit: money, rentShare: share }),
   /** Xác suất nhận thuê = 1 / (1 + e^(steepness × (r − middle))). Các khoản còn lại cộng vào r. */
   acceptance: z.strictObject({
     steepness: z.number().positive(),
@@ -59,6 +71,8 @@ const economySchema = z.strictObject({
     perDepositMonth: share,
     wrongTerm: share,
     perSpareLevel: share,
+    /** Người già, con nhỏ ngại mỗi tầng cao khi không có thang máy. */
+    climbPerFloor: share,
   }),
   contract: z.strictObject({
     termMonths: z.array(positiveInt).min(1),
@@ -77,8 +91,11 @@ const economySchema = z.strictObject({
     perSpareLevel: z.number(),
     levelRange: range,
     sharedLaundryMax: z.number(),
+    /** Trừ bấy nhiêu cho mỗi phòng vượt sức phục vụ của khu giặt. */
+    laundryQueue: z.number(),
     perExtraPerson: z.number(),
     crowdMax: z.number(),
+    climbPerFloor: z.number(),
     complainBelow: z.number(),
     complainEveryWeeks: positiveInt,
     leaveBelow: z.number(),
@@ -119,6 +136,8 @@ const segmentSchema = z.strictObject({
   households: z.partialRecord(householdSchema, share),
   /** Tỉ lệ khách đòi phòng từ cấp 1, 2, 3... */
   minLevels: z.array(share).min(1),
+  /** Hệ số diện tích nhỏ nhất khách chịu ở, kèm tỉ lệ. */
+  minUnits: z.record(z.string(), share.positive()),
   termMonths: weights,
 });
 export type Segment = z.infer<typeof segmentSchema>;
@@ -175,7 +194,8 @@ const floorsSchema = z
       }),
     ),
     /** `coveredFrom`: từ cấp này trở lên đồ phơi không bị ướt mưa. */
-    sharedLaundry: z.strictObject({ name: z.string(), coveredFrom: positiveInt, levelNames }),
+    /** `serves`: ở mỗi cấp, mấy phòng dùng chung thì chưa phải chờ. */
+    sharedLaundry: z.strictObject({ name: z.string(), coveredFrom: positiveInt, serves: z.array(positiveInt), levelNames }),
     lounge: z.strictObject({ name: z.string() }),
     start: z.strictObject({ floorType: floorTypeSchema, rooms: positiveInt }),
   })
@@ -185,6 +205,7 @@ const floorsSchema = z
       const units = type.slots.reduce((sum, size) => sum + floors.roomSizes[size].units, 0);
       if (units !== floors.slotUnits) fail(`Sàn ${id} rộng ${units} đơn vị, phải là ${floors.slotUnits}`);
     }
+    if (floors.sharedLaundry.serves.length !== floors.maxRoomLevel) fail('Khu giặt chung thiếu sức phục vụ theo cấp');
     for (const { name, adultsByLevel, levelNames: names } of [...Object.values(floors.roomSizes), { ...floors.sharedLaundry, adultsByLevel: null }]) {
       if (names.length !== floors.maxRoomLevel) fail(`${name} có ${names.length} tên cấp`);
       if (adultsByLevel && adultsByLevel[0]?.from !== 1) fail(`${name} thiếu sức chứa ở cấp 1`);
@@ -228,6 +249,9 @@ export const traits = z.array(traitSchema).min(1).parse(traitsJson);
 export const names = namesSchema.parse(namesJson);
 export const looks = z.array(lookSchema).min(1).parse(looksJson);
 export const regions: Region[] = [regionSchema.parse(tpHcmJson)];
+
+/** Các kiểu sàn từ rẻ tới đắt. Không dùng thứ tự khoá: khoá dạng số luôn bị đẩy lên trước. */
+export const floorTypeList = (Object.keys(floors.floorTypes) as FloorType[]).sort((a, b) => floors.floorTypes[a].buildFactor - floors.floorTypes[b].buildFactor);
 
 /** Số người lớn tối đa của phòng ở một cấp. */
 export function maxAdults(size: RoomSize, level: number): number {

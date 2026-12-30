@@ -1,7 +1,8 @@
 import { IRON, PAPER, SHADE, UMBER, basin, lift, line, shadow, tap, tee, tubeLight, wash, type Five } from './do-dac';
 import { CAP, DEPTH, OLD, PLAIN, ROOM_H, WALL, glazed, openFrame, shell, wetFloor, type Look } from './phong';
-import { clump, finePx, hash2, mixHex, roundCorners, smoothNoise, type Hex, type Px } from './px';
+import { finePx, hash2, mixHex, roundCorners, smoothNoise, type Hex, type Px } from './px';
 import { R } from './ramps';
+import { plant } from './noi-that';
 
 /**
  * Khung toà nhà dùng chung cho mọi kiểu sàn: trục cầu thang và ô tiện ích đầu tầng 6 ô, dãy phòng 36 ô, hành lang trước 2 ô.
@@ -79,7 +80,7 @@ export function stairs(): Px {
 }
 
 /** Ô đầu tầng để trống: ba mặt tường, bóng của cầu thang đổ bên trái. */
-function bay(look: Look): Px {
+export function bay(look: Look): Px {
   const px = finePx(BAY_W, ROOM_H);
   shell(px, BAY_W, look);
   px.tintPoly([[3, 3], [STAIR_W + 8, 3], [STAIR_W + 8, WALL + 74], [3, WALL + 74]], SHADE, 0.16);
@@ -87,7 +88,7 @@ function bay(look: Look): Px {
 }
 
 /** Khoảng mở ra trời sau lô gia, có lan can thấp. */
-function opening(px: Px, x: number, y: number, w: number, h: number): void {
+export function opening(px: Px, x: number, y: number, w: number, h: number): void {
   px.part(edge, (p) => p.slab(x, y, w, h, 1, (i, j) => {
     const rim = Math.min(i - x, x + w - i, j - y, y + h - j);
     if (rim < 2) return i < x + 2 || j < y + 2 ? CAP[3] : CAP[0];
@@ -101,7 +102,7 @@ function opening(px: Px, x: number, y: number, w: number, h: number): void {
 }
 
 /** Bệ giặt tay xây xi măng ốp gạch, hai hộc nước. */
-function washBlock(px: Px, x: number, base: number, w: number): void {
+export function washBlock(px: Px, x: number, base: number, w: number): void {
   const h = 13, d = 11, top = base - h, mid = x + w / 2;
   shadow(px, mid, base - 0.5, w / 2 + 1, 2.4, 0.4);
   px.part(line(CEMENT), (p) => p.slab(x, top - d, w, h + d, 1.4, (i, j) => (j < top ? (j < top - d + 1 ? PAPER : CEMENT[0]) : j < top + 1.4 ? CEMENT[1] : j > base - 2 ? CEMENT[3] : glazed(i - x + 1, base - j)), undefined, 1, true));
@@ -131,13 +132,6 @@ export function laundryLevel1(): Px {
   basin(px, x0 + 13, WALL + 38, R.red, true); basin(px, x0 + 29, WALL + 58, R.blue, false);
   openFrame(px, BAY_W);
   return px;
-}
-
-/** Chậu cây có lá xoè. */
-function plant(px: Px, x: number, base: number, s: number, bloom?: Hex): void {
-  shadow(px, x, base - 0.5, 6 * s, 2 * s, 0.4);
-  px.part(line(R.clay), (p) => p.polyFine(roundCorners([[x - 5 * s, base - 8 * s], [x + 5 * s, base - 8 * s], [x + 3.6 * s, base], [x - 3.6 * s, base]], 1), (i, j) => (j < base - 6.4 * s ? R.clay[0] : i < x - 1.6 * s ? R.clay[1] : i > x + 2 * s ? R.clay[3] : R.clay[2])));
-  clump(px, [[x, base - 13 * s, 7 * s, 5 * s], [x - 4 * s, base - 10 * s, 4 * s, 3.4 * s], [x + 4 * s, base - 10.4 * s, 4 * s, 3.4 * s]], R.leafCool, Math.round(x * 7 + base), bloom === undefined ? {} : { accent: [bloom], accentRate: 0.4 });
 }
 
 /** Sảnh ban công thư giãn của sàn 2 phòng: ghế gỗ, cây xanh, kệ nhận bưu kiện. */
@@ -265,3 +259,56 @@ export function emptySlot(w: number): Px {
   return px;
 }
 
+
+/** Tháp thang máy sát hồi trái: mỗi tầng một đốt, đốt tầng trệt không có hành lang ở đáy. */
+export const LIFT_W = 48;
+const TOWER: Five = [0xfaf0dc, 0xf0e1c4, 0xdfcba6, 0xb79f7c, 0x8d7758];
+
+/** Thân tháp cao `h`: tường kem, dải kính ở giữa thấy cáp và ray. */
+function shaft(px: Px, h: number): void {
+  px.rect(0, 0, LIFT_W, h, (x, y) => (x < 1.5 ? TOWER[0] : x > LIFT_W - 4 ? TOWER[2] : smoothNoise(x / 9, y / 12, 21) > 0.7 ? mixHex(TOWER[1], TOWER[2], 0.4) : TOWER[1]));
+  px.rect(0, 0, 0.5, h, edge); px.rect(LIFT_W - 0.5, 0, 0.5, h, edge);
+}
+function shaftGlass(px: Px, y: number, h: number): void {
+  px.part(line(STEEL), (p) => p.slab(11, y, 26, h, 1, (i, j) => {
+    if (Math.min(i - 11, 37 - i, j - y, y + h - j) < 1.5) return i < 12.5 || j < y + 1.5 ? STEEL[0] : STEEL[2];
+    if (Math.abs(i - 24) < 0.4 || (j - y) % 34 < 1) return STEEL[2];
+    const u = i + (j - y) * 0.6;
+    return u % 46 < 6 ? 0xd9eef2 : u % 46 > 40 ? 0xb5dbe4 : 0x9ccad6;
+  }, undefined, 1, true));
+}
+/** Cửa lùa inox, bảng số tầng và nút gọi; `base` là chân cửa. */
+function liftDoor(px: Px, base: number): void {
+  const x = 10, w = 28, h = 46, y = base - h;
+  px.part(line(STEEL), (p) => p.slab(x - 2.5, y - 2.5, w + 5, h + 2.5, 1, (i, j) => (i < x || j < y ? STEEL[0] : STEEL[2]), undefined, 1, true));
+  px.rect(x, y, w, h, (i, j) => (j < y + 2 ? 0x7d8f98 : Math.abs(i - x - w / 2) < 0.5 ? 0x5a6a73 : ((i - x) % (w / 2)) < 1.5 ? 0xf0f4f4 : (i + j * 0.5) % 19 < 3 ? 0xdfe7e9 : 0xbccacf));
+  px.part(0x3b444e, (p) => p.slab(x + 7, y - 11, 14, 6.4, 1, 0x4b5560, undefined, 1, true));
+  px.polyFine([[x + 10, y - 6.4], [x + 14, y - 6.4], [x + 12, y - 9.4]], () => 0xffb04a); px.rect(x + 16, y - 9, 2, 3, 0xffb04a);
+  px.part(line(STEEL), (p) => p.slab(x + w + 3.4, base - 26, 4, 8, 0.8, STEEL[0], undefined, 1, true)); px.speck(x + w + 5.2, base - 23.4, R.red[1]); px.speck(x + w + 5.2, base - 20.6, R.leaf[1]);
+  px.tintPoly([[2, base], [LIFT_W - 2, base], [LIFT_W - 2, base + 2.4], [2, base + 2.4]], SHADE, 0.2);
+}
+export function liftFloor(): Px {
+  const px = finePx(LIFT_W, ROOM_H + LANE_H + SLAB_H);
+  shaft(px, ROOM_H); shaftGlass(px, 8, ROOM_H - 78); liftDoor(px, ROOM_H);
+  // Chiếu nghỉ nối liền hành lang, có lan can phía trước.
+  const deck = corridor();
+  for (let y = 0; y < deck.ph; y++) for (let x = 0; x < LIFT_W * 2; x++) { const c = deck.data[y * deck.pw + x]; if (c !== undefined) px.data[(y + ROOM_H * 2) * px.pw + x] = c; }
+  return px;
+}
+export function liftGround(): Px {
+  const px = finePx(LIFT_W, ROOM_H);
+  shaft(px, ROOM_H); shaftGlass(px, 8, ROOM_H - 78); liftDoor(px, ROOM_H);
+  return px;
+}
+/** Lan can chiếu nghỉ. */
+export const liftRail = (): Px => railing(0, LIFT_W);
+/** Phòng máy trên nóc tháp. */
+export function liftTop(): Px {
+  const w = LIFT_W + 8, h = 44, px = finePx(w, h);
+  px.rect(4, 12, LIFT_W, h - 12, (x, y) => (x < 5.5 ? TOWER[0] : x > w - 8 ? TOWER[2] : y < 15 ? TOWER[2] : TOWER[1]));
+  px.rect(4, 12, 0.5, h - 12, edge); px.rect(w - 4.5, 12, 0.5, h - 12, edge);
+  px.part(line(CAP), (p) => p.slab(0, 2, w, 11, 1.4, (_, y) => (y < 4 ? PAPER : y < 9 ? CAP[1] : CAP[3]), undefined, 1, true));
+  for (let k = 0; k < 4; k++) px.part(line(STEEL), (p) => p.slab(14, 20 + k * 4, 28, 2.6, 0.6, (_, y) => (y < 21.2 + k * 4 ? STEEL[0] : STEEL[2]), undefined, 1, true));
+  px.rect(4, h - 1, LIFT_W, 1, TOWER[3]);
+  return px;
+}

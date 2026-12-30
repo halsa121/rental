@@ -1,4 +1,5 @@
-import { ads, economy, findAd } from '../data';
+import { ads, economy, findAd, type FloorType } from '../data';
+import { buildElevator, buildFloor, buildRoom, upgradeLaundry, upgradeRoom } from './building';
 import { evict, offerBlocker, offerChance, sign, type Offer } from './contracts';
 import { book } from './ledger';
 import { costRatio, fairRent, priceProblem, roundMoney } from './pricing';
@@ -17,6 +18,11 @@ export type Command =
   | { type: 'dismissApplicant'; applicantId: number }
   | { type: 'setRenewal'; roomId: number; renew: boolean }
   | { type: 'endContract'; roomId: number }
+  | { type: 'buildRoom'; propertyId: number; floorLevel: number; slot: number }
+  | { type: 'upgradeRoom'; roomId: number }
+  | { type: 'upgradeLaundry'; propertyId: number; floorLevel: number }
+  | { type: 'buildFloor'; propertyId: number; floorType: FloorType }
+  | { type: 'buildElevator'; propertyId: number }
   | { type: 'takeFamilyLoan' }
   | { type: 'continueFree' };
 
@@ -25,6 +31,7 @@ export type CommandResult = { ok: true; refusal?: string } | { ok: false; reason
 
 const fail = (reason: string): CommandResult => ({ ok: false, reason });
 const done: CommandResult = { ok: true };
+const outcome = (problem: string | null): CommandResult => (problem === null ? done : fail(problem));
 const NO_ROOM = 'Không tìm thấy phòng này.';
 const VACANT = 'Phòng này chưa có người thuê.';
 
@@ -107,6 +114,22 @@ export function execute(state: GameState, command: Command): CommandResult {
       if (!spot.room.contract) return fail(VACANT);
       evict(state, spot, spot.room.contract);
       return done;
+    }
+    case 'buildRoom':
+    case 'upgradeLaundry':
+    case 'buildFloor':
+    case 'buildElevator': {
+      const property = findProperty(state, command.propertyId);
+      if (!property) return fail('Không tìm thấy khu trọ này.');
+      return outcome(
+        command.type === 'buildFloor' ? buildFloor(state, property, command.floorType)
+        : command.type === 'buildElevator' ? buildElevator(state, property)
+        : command.type === 'buildRoom' ? buildRoom(state, property, command.floorLevel, command.slot)
+        : upgradeLaundry(state, property, command.floorLevel));
+    }
+    case 'upgradeRoom': {
+      const spot = findRoom(state, command.roomId);
+      return spot ? outcome(upgradeRoom(state, spot)) : fail(NO_ROOM);
     }
     case 'takeFamilyLoan': {
       if (finance.loanUsed) return fail('Gia đình chỉ cho vay được một lần.');

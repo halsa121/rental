@@ -10,12 +10,14 @@ export function levelFactor(size: RoomSize, level: number): number {
   return 1 + (level - 1) * pricing.levelGain[size];
 }
 
+/** Số tầng phải leo bộ quá mức bình thường; có thang máy thì bằng 0. */
+export const climbFloors = (property: Property, floor: Floor): number => (property.hasElevator ? 0 : Math.max(0, floor.level - pricing.highFloor.from + 1));
+
 /** Giá thuê hợp lý theo mặt bằng khu vực. Công thức ở PLAN.md mục 5.1. */
 export function fairRent(property: Property, floor: Floor, room: RoomShape): number {
   const { units, hasPrivateLaundry } = floors.roomSizes[room.size];
-  const { from, penalty } = pricing.highFloor;
   const laundry = hasPrivateLaundry ? 1 + pricing.privateLaundry : 1 + ((floor.laundryLevel ?? 1) - 1) * pricing.sharedLaundryPerLevel;
-  const height = property.hasElevator ? 1 : 1 - Math.max(0, floor.level - from + 1) * penalty;
+  const height = 1 - climbFloors(property, floor) * pricing.highFloor.penalty;
   const { area } = findArea(property.regionId, property.areaId);
   return area.baseRent * units * levelFactor(room.size, room.level) * laundry * height;
 }

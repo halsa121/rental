@@ -2,6 +2,7 @@ import {
   GLAZE, IRON, PAPER, SHADE, UMBER, basin, boxFan, broom, bucket, calendar, clothWardrobe, deskChair, diningTable, doormat, doubleBed, dryingBay, floorMattress, hooks, kitchen, ladder,
   laundryBasket, lift, line, loft, lowTable, mirror, rentSign, shadow, shoeRack, slippers, standFan, stool, studyDesk, suitcase, tap, tee, toiletBowl, tubeLight, wallFan, wallShelf, wash, washbasin, waterJug, windowBars, type Five,
 } from './do-dac';
+import { ledMirror, showerGlass, towelRail, waterHeater } from './noi-that';
 import type { Figure } from './nguoi';
 import { finePx, hash2, mixHex, smoothNoise, type Hex, type Px } from './px';
 import { R } from './ramps';
@@ -16,7 +17,7 @@ export const EDGE = 3;
 /** Vách nhà vệ sinh cắt ngang ngực người. */
 const LOW = 18;
 
-type Finish = 'xi-mang' | 'gach-tau' | 'gach-men';
+export type Finish = 'xi-mang' | 'gach-tau' | 'gach-men' | 'san-go' | 'go-xuong-ca';
 export interface Look { floor: Finish; upper: Five; lower: Five | null; worn: boolean }
 export const OLD: Look = { floor: 'xi-mang', upper: [0xfbeecb, 0xf4e0b0, 0xe8cd97, 0xcfae78, 0xa88858], lower: [0xc4e2cb, 0xa9d0b6, 0x8dbb9f, 0x6f9d85, 0x507a67], worn: true };
 export const FRESH: Look = { floor: 'gach-men', upper: [0xfdf3dc, 0xf8e8c8, 0xeed8b0, 0xcfb288, 0xa3875f], lower: null, worn: false };
@@ -27,9 +28,23 @@ export interface Guest { who: Figure; x: number; depth: number; flip?: boolean }
 /** Người trong phòng; `null` là phòng đang trống, chỉ còn đồ gắn liền. */
 export type Guests = readonly Guest[] | null;
 /** `when` là chỉ vẽ khi phòng có khách (đồ khách mang tới) hoặc chỉ khi trống. */
-interface Item { base: number; when?: 'co-khach' | 'trong'; draw: (px: Px) => void }
+export interface Item { base: number; when?: 'co-khach' | 'trong'; draw: (px: Px) => void }
 
+/** Sàn gỗ: ván dài so le; `go-xuong-ca` là ván lát xương cá của phòng cao cấp. */
+function plankTone(kind: Finish, x: number, v: number): Hex {
+  const fish = kind === 'go-xuong-ca', step = 8;
+  if (fish) {
+    const col = Math.floor(x / 12), u = x - col * 12, t = v + (col % 2 ? u : 12 - u) * 0.8, row = Math.floor(t / step), b = t - row * step;
+    if (u < 0.5 || b < 0.6) return 0xa8743f;
+    return lift(wash([0xdca66a, 0xcf955a, 0xbf8349], 0.1 + hash2(col, row, 6) * 0.8), b < 1.2 ? 0.25 : 0);
+  }
+  const row = Math.floor(v / step), shift = hash2(row, 3, 7) * 40, col = Math.floor((x + shift) / 40), a = x + shift - col * 40, b = v - row * step;
+  if (b < 0.5 || a < 0.5) return 0xb07c49;
+  const c = wash([0xe6b984, 0xdaa871, 0xcd985f], 0.08 + hash2(col, row, 6) * 0.84);
+  return b < 1 ? lift(c, 0.3) : smoothNoise(x / 9, v / 1.3 + row * 5, 12) > 0.66 ? mixHex(c, 0xb07c49, 0.3) : c;
+}
 export function floorTone(kind: Finish, x: number, v: number): Hex {
+  if (kind === 'san-go' || kind === 'go-xuong-ca') return plankTone(kind, x, v);
   if (kind === 'xi-mang') {
     const tone = smoothNoise(x / 17, v / 13, 5) * 0.65 + smoothNoise(x / 5, v / 4, 8) * 0.35;
     const joint = Math.abs(((v + 0.25) % 48) - 47.5) < 0.5 || Math.abs(((x + 0.25) % 48) - 47.5) < 0.5;
@@ -84,15 +99,26 @@ export function glazed(x: number, h: number): Hex {
 }
 export const wetFloor = (x: number, v: number): Hex => { const col = Math.floor(x / 8), row = Math.floor(v / 8); return x - col * 8 < 0.5 || v - row * 8 < 0.5 ? 0x7fa3b3 : (col + row) % 2 ? 0xb7d5df : 0x9cc2d1; };
 
-interface Bath { x0: number; x1: number; depth: number; /** Mép trái lối cửa. */ gap: number; tiled: number; fresh: boolean }
+/** Gạch vân đá khổ lớn của nhà vệ sinh cao cấp. */
+export function marble(x: number, h: number): Hex {
+  const col = Math.floor(x / 14), row = Math.floor(h / 11), a = x - col * 14, b = h - row * 11;
+  if (a < 0.5 || b < 0.5) return 0xb9b3a8;
+  const vein = Math.abs(Math.sin(x / 7 + h / 5 + smoothNoise(x / 6, h / 6, 9) * 5));
+  return vein < 0.09 ? 0xcfc6b8 : vein < 0.2 ? 0xe5ded1 : hash2(col, row, 4) > 0.6 ? 0xf0eadf : 0xf7f2e8;
+}
+/** Các mục sau `fresh` là phần nâng cấp thêm. */
+interface Bath { x0: number; x1: number; depth: number; /** Mép trái lối cửa. */ gap: number; tiled: number; fresh: boolean; mirror?: boolean; towel?: boolean; heater?: boolean; led?: boolean; glass?: boolean; stone?: boolean; trim?: boolean }
 /** Phần nằm sau vách: gạch ốp, nền, thiết bị. */
 function bathInside(px: Px, b: Bath): void {
-  px.polyFine([[b.x0, WALL - b.tiled], [b.x1, WALL - b.tiled], [b.x1, WALL], [b.x0, WALL]], (x, y) => (WALL - y > b.tiled - 1.4 ? R.blue[0] : mixHex(glazed(x - b.x0, WALL - y), SHADE, x - b.x0 < 5 ? 0.1 : 0.02)));
-  px.polyFine([[b.x0, WALL], [b.x1, WALL], [b.x1, WALL + b.depth], [b.x0, WALL + b.depth]], (x, y) => mixHex(wetFloor(x - b.x0, y - WALL), SHADE, y < WALL + 3 ? 0.2 : x < b.x0 + 7 ? 0.12 : 0));
+  px.polyFine([[b.x0, WALL - b.tiled], [b.x1, WALL - b.tiled], [b.x1, WALL], [b.x0, WALL]], (x, y) => (WALL - y > b.tiled - 1.4 ? (b.trim ? 0xd4a74c : b.stone ? PAPER : R.blue[0]) : mixHex(b.stone ? marble(x - b.x0, WALL - y) : glazed(x - b.x0, WALL - y), SHADE, x - b.x0 < 5 ? 0.1 : 0.02)));
+  px.polyFine([[b.x0, WALL], [b.x1, WALL], [b.x1, WALL + b.depth], [b.x0, WALL + b.depth]], (x, y) => mixHex(b.stone ? mixHex(marble(x - b.x0, y - WALL), 0xa9b4b4, 0.35) : wetFloor(x - b.x0, y - WALL), SHADE, y < WALL + 3 ? 0.2 : x < b.x0 + 7 ? 0.12 : 0));
   const mid = b.x0 + 12;
+  if (b.heater) waterHeater(px, b.x0 + 5, WALL - Math.min(b.tiled, 40) + 5);
+  if (b.towel && !b.fresh) towelRail(px, mid + 4, WALL - 27);
+  else if (b.towel && b.x1 - b.x0 > 50) towelRail(px, mid + 11, WALL - 27);
   toiletBowl(px, mid, WALL + 15);
-  if (b.fresh) { tap(px, b.x1 - 18, WALL - 12, true); mirror(px, b.x1 - 11.5, WALL - 32, 8.5, 12); washbasin(px, b.x1 - 7.4, WALL + 6); }
-  else { tap(px, b.x1 - 10, WALL - 14); bucket(px, b.x1 - 7.5, WALL + 12); }
+  if (b.fresh) { tap(px, b.x1 - 18, WALL - 12, true); if (b.led) ledMirror(px, b.x1 - 13, WALL - 34, 10.5, 14); else mirror(px, b.x1 - 11.5, WALL - 32, 8.5, 12); if (b.glass) showerGlass(px, b.x0 + 20.5, WALL - 27, 27, 26, b.trim); washbasin(px, b.x1 - 7.4, WALL + 6); }
+  else { if (b.mirror) mirror(px, b.x1 - 10.5, WALL - 30, 7.5, 10); tap(px, b.x1 - 10, WALL - 14); bucket(px, b.x1 - 7.5, WALL + 12); }
 }
 /** Vách lửng ngang ngực, có lối cửa và cánh cửa nhựa mở hé. */
 function bathWalls(px: Px, b: Bath, look: Look): void {
@@ -113,25 +139,25 @@ function bathWalls(px: Px, b: Bath, look: Look): void {
   px.part(line(R.gold), (p) => p.ellipse(gx - 5.6, foot - 2.4, 0.7, 0.7, R.gold[0]));
 }
 
-function compose(w: number, look: Look, door: number, bath: Bath, wall: (px: Px, empty: boolean) => void, items: Item[], guests: Guests): Px {
+export function compose(w: number, look: Look, door: number, bath: Bath, wall: (px: Px, empty: boolean) => void, items: Item[], guests: Guests, sign: Item = rentSignAt(Math.min(door + 29, w - 34))): Px {
   const empty = guests === null;
   const px = finePx(w, ROOM_H);
   shell(px, w, look);
   wall(px, empty);
   bathInside(px, bath);
-  const all: Item[] = [...items, rentSignAt(Math.min(door + 29, w - 34)), { base: WALL + bath.depth, draw: (p) => bathWalls(p, bath, look) },
+  const all: Item[] = [...items, sign, { base: WALL + bath.depth, draw: (p) => bathWalls(p, bath, look) },
     ...(guests ?? []).map((g): Item => ({ base: WALL + g.depth, draw: (p) => { const { image, footX, footY, scale } = g.who; shadow(p, g.x, WALL + g.depth - 0.5, 10 * scale, 2.8 * scale, 0.42); p.blit(image, g.x - (g.flip ? image.w - footX : footX), WALL + g.depth - footY, g.flip); } }))];
   all.filter(({ when }) => !when || when === (empty ? 'trong' : 'co-khach')).sort((a, b) => a.base - b.base).forEach((i) => i.draw(px));
   frame(px, w, door);
   return px;
 }
-const at = (depth: number, draw: (px: Px, base: number) => void): Item => ({ base: WALL + depth, draw: (px) => draw(px, WALL + depth) });
-const own = (depth: number, draw: (px: Px, base: number) => void): Item => ({ ...at(depth, draw), when: 'co-khach' });
+export const at = (depth: number, draw: (px: Px, base: number) => void): Item => ({ base: WALL + depth, draw: (px) => draw(px, WALL + depth) });
+export const own = (depth: number, draw: (px: Px, base: number) => void): Item => ({ ...at(depth, draw), when: 'co-khach' });
 /** Phòng trống có biển cho thuê dựng cạnh cửa và cây chổi tựa tường. */
-const rentSignAt = (x: number): Item => ({ ...at(88, (px, y) => rentSign(px, x, y)), when: 'trong' });
-const broomAt = (x: number): Item => ({ ...at(4, (px, y) => broom(px, x, y)), when: 'trong' });
+export const rentSignAt = (x: number, depth = 88): Item => ({ ...at(depth, (px, y) => rentSign(px, x, y)), when: 'trong' });
+export const broomAt = (x: number): Item => ({ ...at(4, (px, y) => broom(px, x, y)), when: 'trong' });
 /** Vệt nắng từ cửa sổ rơi xuống sàn. */
-const sun = (px: Px, x: number, w: number, depth: number): void => { for (const [s, a] of [[0, 0.12], [2, 0.12]] as const) px.tintPoly([[x + 6 + s, WALL + depth + s], [x + w + 6 - s, WALL + depth + s], [x + w + 18 - s, WALL + depth + 26 - s], [x + 18 + s, WALL + depth + 26 - s]], 0xfff3c4, a); };
+export const sun = (px: Px, x: number, w: number, depth: number): void => { for (const [s, a] of [[0, 0.12], [2, 0.12]] as const) px.tintPoly([[x + 6 + s, WALL + depth + s], [x + w + 6 - s, WALL + depth + s], [x + w + 18 - s, WALL + depth + 26 - s], [x + 18 + s, WALL + depth + 26 - s]], 0xfff3c4, a); };
 
 /** Mép trái lối ra vào của từng hình phòng; cửa rộng `DOOR_W`. */
 export const DOOR_W = 24;

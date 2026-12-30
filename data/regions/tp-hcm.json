@@ -13,11 +13,11 @@
       "demand": 1,
       "demandByMonth": [0.8, 1.1, 1.2, 1, 0.9, 0.8, 1, 1.5, 1.7, 1.3, 1, 0.7],
       "segments": {
-        "sinh-vien": { "weight": 0.5, "capacity": 60 },
-        "cong-nhan": { "weight": 0.18, "capacity": 40 },
-        "van-phong": { "weight": 0.12, "capacity": 25 },
-        "gia-dinh": { "weight": 0.08, "capacity": 20 },
-        "tu-do": { "weight": 0.12, "capacity": 25 }
+        "sinh-vien": { "weight": 0.5, "capacity": 22 },
+        "cong-nhan": { "weight": 0.18, "capacity": 14 },
+        "van-phong": { "weight": 0.12, "capacity": 14 },
+        "gia-dinh": { "weight": 0.08, "capacity": 14 },
+        "tu-do": { "weight": 0.12, "capacity": 10 }
       }
     }
   ]

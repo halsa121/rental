@@ -5,6 +5,7 @@ import { averageMood, roomFactors } from '../sim/satisfaction';
 import { bayName, type SlotRef } from '../game/layout';
 import type { Session, Speed } from '../session';
 import { roomNumber, tenantsOf, type Bill, type Contract, type Floor, type GameState, type News, type Property, type Room } from '../sim/state';
+import { buildRoomBox, upgradeLaundryBox, upgradeRoomBox, type Build } from './building';
 import { el } from './dom';
 import { formatDate, formatMoney } from './format';
 import { priceVerdict } from './panels';
@@ -20,6 +21,8 @@ export interface HudActions {
   setSpeed(speed: Speed): void;
   closeCard(): void;
   openApplicants(): void;
+  openBuild(): void;
+  build: Build;
   openAds(): void;
   openLedger(): void;
   openNews(): void;
@@ -61,6 +64,7 @@ export class Hud {
       ),
       el('nav', { className: 'tools panel', aria: { label: 'Quản lý' } },
         this.visitors,
+        button('Xây dựng', () => actions.openBuild()),
         button('Quảng cáo', () => actions.openAds()),
         button('Sổ thu chi', () => actions.openLedger()),
         button('Tin tức', () => actions.openNews()),
@@ -111,7 +115,7 @@ export class Hud {
     const floor = property?.floors.find((f) => f.level === slot?.floorLevel);
     this.card.hidden = !slot || !floor;
     if (!slot || !floor) return;
-    const { title, body } = slot.slotIndex === 'bay' ? describeBay(floor) : this.describeSlot(this.session.state, property!, floor, slot.slotIndex);
+    const { title, body } = slot.slotIndex === 'bay' ? this.describeBay(this.session.state, property!, floor) : this.describeSlot(this.session.state, property!, floor, slot.slotIndex);
     const top = this.card.scrollTop;
     this.card.replaceChildren(el('header', {}, el('h2', {}, title), button('Đóng', () => this.actions.closeCard())), ...body);
     this.card.scrollTop = top;
@@ -127,7 +131,7 @@ export class Hud {
       ['Sức chứa', `${maxAdults(id, room?.level ?? 1)} người lớn, ${size.maxChildren} trẻ em`],
       ['Giặt phơi', size.hasPrivateLaundry ? 'Riêng trong phòng' : 'Khu chung đầu tầng'],
     ];
-    if (!room) return { title: `Ô ${number}`, body: [rows([...facts, ['Tình trạng', 'Chưa xây']])] };
+    if (!room) return { title: `Ô ${number}`, body: [rows([...facts, ['Tình trạng', 'Chưa xây']]), ...buildRoomBox(property, floor, index, state.cash, this.actions.build)] };
     facts.push(['Cấp phòng', levelText(size.levelNames, room.level)]);
     const { contract } = room, { actions } = this;
     if (contract) return { title: `Phòng ${number}`, body: this.describeTenants(state, property, floor, room, contract) };
@@ -141,6 +145,7 @@ export class Hud {
           waiting ? button(`Xem ${waiting} khách đang hỏi`, () => actions.openApplicants(), 'primary') : button('Đăng quảng cáo', () => actions.openAds(), 'primary'),
           button('Đổi giá niêm yết', () => actions.openPrices(room.id)),
         ),
+        ...upgradeRoomBox(property, floor, room, state.cash, actions.build),
       ],
     };
   }
@@ -174,7 +179,29 @@ export class Hud {
         button(contract.renew ? 'Không cho gia hạn' : 'Cho gia hạn', () => actions.setRenewal(room.id, !contract.renew)),
         button('Chấm dứt hợp đồng', () => actions.endContract(room.id)),
       ),
+      ...upgradeRoomBox(property, floor, room, state.cash, actions.build),
     ];
+  }
+
+  private describeBay(state: GameState, property: Property, floor: Floor): CardText {
+    const { slots, name } = floors.floorTypes[floor.type], { laundryLevel: level } = floor;
+    const users = slots.filter((size) => !floors.roomSizes[size].hasPrivateLaundry).length;
+    return {
+      title: bayName(floor.type),
+      body: [
+        rows([
+          ['Tầng', `${floor.level}, ${lowerFirst(name)}`],
+          ...(level === null
+            ? ([['Giặt phơi', 'Phòng nào cũng có chỗ riêng']] as [string, string][])
+            : ([
+                ['Dùng chung', `${users} phòng, đủ chỗ cho ${floors.sharedLaundry.serves[level - 1]}`],
+                ['Cấp', levelText(floors.sharedLaundry.levelNames, level)],
+                ['Khi mưa', level < floors.sharedLaundry.coveredFrom ? 'Đồ phơi bị ướt' : 'Đồ phơi vẫn khô'],
+              ] as [string, string][])),
+        ]),
+        ...upgradeLaundryBox(property, floor, state.cash, this.actions.build),
+      ],
+    };
   }
 }
 
@@ -196,22 +223,3 @@ interface CardText {
 
 const levelText = (names: string[], level: number): string => `${level}/${floors.maxRoomLevel}, ${lowerFirst(names[level - 1]!)}`;
 const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
-
-function describeBay(floor: Floor): CardText {
-  const { slots, name } = floors.floorTypes[floor.type];
-  const { laundryLevel: level } = floor;
-  const users = slots.filter((size) => !floors.roomSizes[size].hasPrivateLaundry).length;
-  return {
-    title: bayName(floor.type),
-    body: [rows([
-      ['Tầng', `${floor.level}, ${lowerFirst(name)}`],
-      ...(level === null
-        ? ([['Giặt phơi', 'Phòng nào cũng có chỗ riêng']] as [string, string][])
-        : ([
-            ['Phục vụ', `${users} phòng`],
-            ['Cấp', levelText(floors.sharedLaundry.levelNames, level)],
-            ['Khi mưa', level < floors.sharedLaundry.coveredFrom ? 'Đồ phơi bị ướt' : 'Đồ phơi vẫn khô'],
-          ] as [string, string][])),
-    ])],
-  };
-}

@@ -13,18 +13,6 @@
    "h": 166,
    "door": 42
   },
-  "phong-nho-5": {
-   "file": "phong-nho-5.png",
-   "w": 96,
-   "h": 166,
-   "door": 50
-  },
-  "phong-trong-nho-5": {
-   "file": "phong-trong-nho-5.png",
-   "w": 96,
-   "h": 166,
-   "door": 50
-  },
   "phong-nhoRong-1": {
    "file": "phong-nhoRong-1.png",
    "w": 144,
@@ -73,6 +61,596 @@
    "h": 166,
    "door": 148
   },
+  "giat-phoi-1": {
+   "file": "giat-phoi-1.png",
+   "w": 96,
+   "h": 166
+  },
+  "phong-nho-2": {
+   "file": "phong-nho-2.png",
+   "w": 96,
+   "h": 166,
+   "door": 42
+  },
+  "phong-trong-nho-2": {
+   "file": "phong-trong-nho-2.png",
+   "w": 96,
+   "h": 166,
+   "door": 42
+  },
+  "phong-nhoRong-2": {
+   "file": "phong-nhoRong-2.png",
+   "w": 144,
+   "h": 166,
+   "door": 74
+  },
+  "phong-trong-nhoRong-2": {
+   "file": "phong-trong-nhoRong-2.png",
+   "w": 144,
+   "h": 166,
+   "door": 74
+  },
+  "phong-vua-2": {
+   "file": "phong-vua-2.png",
+   "w": 192,
+   "h": 166,
+   "door": 96
+  },
+  "phong-trong-vua-2": {
+   "file": "phong-trong-vua-2.png",
+   "w": 192,
+   "h": 166,
+   "door": 96
+  },
+  "phong-toVua-2": {
+   "file": "phong-toVua-2.png",
+   "w": 240,
+   "h": 166,
+   "door": 120
+  },
+  "phong-trong-toVua-2": {
+   "file": "phong-trong-toVua-2.png",
+   "w": 240,
+   "h": 166,
+   "door": 120
+  },
+  "phong-lon-2": {
+   "file": "phong-lon-2.png",
+   "w": 288,
+   "h": 166,
+   "door": 148
+  },
+  "phong-trong-lon-2": {
+   "file": "phong-trong-lon-2.png",
+   "w": 288,
+   "h": 166,
+   "door": 148
+  },
+  "giat-phoi-2": {
+   "file": "giat-phoi-2.png",
+   "w": 96,
+   "h": 166
+  },
+  "phong-nho-3": {
+   "file": "phong-nho-3.png",
+   "w": 96,
+   "h": 166,
+   "door": 42
+  },
+  "phong-trong-nho-3": {
+   "file": "phong-trong-nho-3.png",
+   "w": 96,
+   "h": 166,
+   "door": 42
+  },
+  "phong-nhoRong-3": {
+   "file": "phong-nhoRong-3.png",
+   "w": 144,
+   "h": 166,
+   "door": 74
+  },
+  "phong-trong-nhoRong-3": {
+   "file": "phong-trong-nhoRong-3.png",
+   "w": 144,
+   "h": 166,
+   "door": 74
+  },
+  "phong-vua-3": {
+   "file": "phong-vua-3.png",
+   "w": 192,
+   "h": 166,
+   "door": 96
+  },
+  "phong-trong-vua-3": {
+   "file": "phong-trong-vua-3.png",
+   "w": 192,
+   "h": 166,
+   "door": 96
+  },
+  "phong-toVua-3": {
+   "file": "phong-toVua-3.png",
+   "w": 240,
+   "h": 166,
+   "door": 120
+  },
+  "phong-trong-toVua-3": {
+   "file": "phong-trong-toVua-3.png",
+   "w": 240,
+   "h": 166,
+   "door": 120
+  },
+  "phong-lon-3": {
+   "file": "phong-lon-3.png",
+   "w": 288,
+   "h": 166,
+   "door": 148
+  },
+  "phong-trong-lon-3": {
+   "file": "phong-trong-lon-3.png",
+   "w": 288,
+   "h": 166,
+   "door": 148
+  },
+  "giat-phoi-3": {
+   "file": "giat-phoi-3.png",
+   "w": 96,
+   "h": 166
+  },
+  "phong-nho-4": {
+   "file": "phong-nho-4.png",
+   "w": 96,
+   "h": 166,
+   "door": 42
+  },
+  "phong-trong-nho-4": {
+   "file": "phong-trong-nho-4.png",
+   "w": 96,
+   "h": 166,
+   "door": 42
+  },
+  "phong-nhoRong-4": {
+   "file": "phong-nhoRong-4.png",
+   "w": 144,
+   "h": 166,
+   "door": 74
+  },
+  "phong-trong-nhoRong-4": {
+   "file": "phong-trong-nhoRong-4.png",
+   "w": 144,
+   "h": 166,
+   "door": 74
+  },
+  "phong-vua-4": {
+   "file": "phong-vua-4.png",
+   "w": 192,
+   "h": 166,
+   "door": 96
+  },
+  "phong-trong-vua-4": {
+   "file": "phong-trong-vua-4.png",
+   "w": 192,
+   "h": 166,
+   "door": 96
+  },
+  "phong-toVua-4": {
+   "file": "phong-toVua-4.png",
+   "w": 240,
+   "h": 166,
+   "door": 120
+  },
+  "phong-trong-toVua-4": {
+   "file": "phong-trong-toVua-4.png",
+   "w": 240,
+   "h": 166,
+   "door": 120
+  },
+  "phong-lon-4": {
+   "file": "phong-lon-4.png",
+   "w": 288,
+   "h": 166,
+   "door": 148
+  },
+  "phong-trong-lon-4": {
+   "file": "phong-trong-lon-4.png",
+   "w": 288,
+   "h": 166,
+   "door": 148
+  },
+  "giat-phoi-4": {
+   "file": "giat-phoi-4.png",
+   "w": 96,
+   "h": 166
+  },
+  "phong-nho-5": {
+   "file": "phong-nho-5.png",
+   "w": 96,
+   "h": 166,
+   "door": 50
+  },
+  "phong-trong-nho-5": {
+   "file": "phong-trong-nho-5.png",
+   "w": 96,
+   "h": 166,
+   "door": 50
+  },
+  "phong-nhoRong-5": {
+   "file": "phong-nhoRong-5.png",
+   "w": 144,
+   "h": 166,
+   "door": 74
+  },
+  "phong-trong-nhoRong-5": {
+   "file": "phong-trong-nhoRong-5.png",
+   "w": 144,
+   "h": 166,
+   "door": 74
+  },
+  "phong-vua-5": {
+   "file": "phong-vua-5.png",
+   "w": 192,
+   "h": 166,
+   "door": 96
+  },
+  "phong-trong-vua-5": {
+   "file": "phong-trong-vua-5.png",
+   "w": 192,
+   "h": 166,
+   "door": 96
+  },
+  "phong-toVua-5": {
+   "file": "phong-toVua-5.png",
+   "w": 240,
+   "h": 166,
+   "door": 120
+  },
+  "phong-trong-toVua-5": {
+   "file": "phong-trong-toVua-5.png",
+   "w": 240,
+   "h": 166,
+   "door": 120
+  },
+  "phong-lon-5": {
+   "file": "phong-lon-5.png",
+   "w": 288,
+   "h": 166,
+   "door": 148
+  },
+  "phong-trong-lon-5": {
+   "file": "phong-trong-lon-5.png",
+   "w": 288,
+   "h": 166,
+   "door": 148
+  },
+  "giat-phoi-5": {
+   "file": "giat-phoi-5.png",
+   "w": 96,
+   "h": 166
+  },
+  "phong-nho-6": {
+   "file": "phong-nho-6.png",
+   "w": 96,
+   "h": 166,
+   "door": 50
+  },
+  "phong-trong-nho-6": {
+   "file": "phong-trong-nho-6.png",
+   "w": 96,
+   "h": 166,
+   "door": 50
+  },
+  "phong-nhoRong-6": {
+   "file": "phong-nhoRong-6.png",
+   "w": 144,
+   "h": 166,
+   "door": 74
+  },
+  "phong-trong-nhoRong-6": {
+   "file": "phong-trong-nhoRong-6.png",
+   "w": 144,
+   "h": 166,
+   "door": 74
+  },
+  "phong-vua-6": {
+   "file": "phong-vua-6.png",
+   "w": 192,
+   "h": 166,
+   "door": 96
+  },
+  "phong-trong-vua-6": {
+   "file": "phong-trong-vua-6.png",
+   "w": 192,
+   "h": 166,
+   "door": 96
+  },
+  "phong-toVua-6": {
+   "file": "phong-toVua-6.png",
+   "w": 240,
+   "h": 166,
+   "door": 120
+  },
+  "phong-trong-toVua-6": {
+   "file": "phong-trong-toVua-6.png",
+   "w": 240,
+   "h": 166,
+   "door": 120
+  },
+  "phong-lon-6": {
+   "file": "phong-lon-6.png",
+   "w": 288,
+   "h": 166,
+   "door": 148
+  },
+  "phong-trong-lon-6": {
+   "file": "phong-trong-lon-6.png",
+   "w": 288,
+   "h": 166,
+   "door": 148
+  },
+  "giat-phoi-6": {
+   "file": "giat-phoi-6.png",
+   "w": 96,
+   "h": 166
+  },
+  "phong-nho-7": {
+   "file": "phong-nho-7.png",
+   "w": 96,
+   "h": 166,
+   "door": 50
+  },
+  "phong-trong-nho-7": {
+   "file": "phong-trong-nho-7.png",
+   "w": 96,
+   "h": 166,
+   "door": 50
+  },
+  "phong-nhoRong-7": {
+   "file": "phong-nhoRong-7.png",
+   "w": 144,
+   "h": 166,
+   "door": 74
+  },
+  "phong-trong-nhoRong-7": {
+   "file": "phong-trong-nhoRong-7.png",
+   "w": 144,
+   "h": 166,
+   "door": 74
+  },
+  "phong-vua-7": {
+   "file": "phong-vua-7.png",
+   "w": 192,
+   "h": 166,
+   "door": 96
+  },
+  "phong-trong-vua-7": {
+   "file": "phong-trong-vua-7.png",
+   "w": 192,
+   "h": 166,
+   "door": 96
+  },
+  "phong-toVua-7": {
+   "file": "phong-toVua-7.png",
+   "w": 240,
+   "h": 166,
+   "door": 120
+  },
+  "phong-trong-toVua-7": {
+   "file": "phong-trong-toVua-7.png",
+   "w": 240,
+   "h": 166,
+   "door": 120
+  },
+  "phong-lon-7": {
+   "file": "phong-lon-7.png",
+   "w": 288,
+   "h": 166,
+   "door": 148
+  },
+  "phong-trong-lon-7": {
+   "file": "phong-trong-lon-7.png",
+   "w": 288,
+   "h": 166,
+   "door": 148
+  },
+  "giat-phoi-7": {
+   "file": "giat-phoi-7.png",
+   "w": 96,
+   "h": 166
+  },
+  "phong-nho-8": {
+   "file": "phong-nho-8.png",
+   "w": 96,
+   "h": 166,
+   "door": 50
+  },
+  "phong-trong-nho-8": {
+   "file": "phong-trong-nho-8.png",
+   "w": 96,
+   "h": 166,
+   "door": 50
+  },
+  "phong-nhoRong-8": {
+   "file": "phong-nhoRong-8.png",
+   "w": 144,
+   "h": 166,
+   "door": 74
+  },
+  "phong-trong-nhoRong-8": {
+   "file": "phong-trong-nhoRong-8.png",
+   "w": 144,
+   "h": 166,
+   "door": 74
+  },
+  "phong-vua-8": {
+   "file": "phong-vua-8.png",
+   "w": 192,
+   "h": 166,
+   "door": 96
+  },
+  "phong-trong-vua-8": {
+   "file": "phong-trong-vua-8.png",
+   "w": 192,
+   "h": 166,
+   "door": 96
+  },
+  "phong-toVua-8": {
+   "file": "phong-toVua-8.png",
+   "w": 240,
+   "h": 166,
+   "door": 120
+  },
+  "phong-trong-toVua-8": {
+   "file": "phong-trong-toVua-8.png",
+   "w": 240,
+   "h": 166,
+   "door": 120
+  },
+  "phong-lon-8": {
+   "file": "phong-lon-8.png",
+   "w": 288,
+   "h": 166,
+   "door": 148
+  },
+  "phong-trong-lon-8": {
+   "file": "phong-trong-lon-8.png",
+   "w": 288,
+   "h": 166,
+   "door": 148
+  },
+  "giat-phoi-8": {
+   "file": "giat-phoi-8.png",
+   "w": 96,
+   "h": 166
+  },
+  "phong-nho-9": {
+   "file": "phong-nho-9.png",
+   "w": 96,
+   "h": 166,
+   "door": 50
+  },
+  "phong-trong-nho-9": {
+   "file": "phong-trong-nho-9.png",
+   "w": 96,
+   "h": 166,
+   "door": 50
+  },
+  "phong-nhoRong-9": {
+   "file": "phong-nhoRong-9.png",
+   "w": 144,
+   "h": 166,
+   "door": 74
+  },
+  "phong-trong-nhoRong-9": {
+   "file": "phong-trong-nhoRong-9.png",
+   "w": 144,
+   "h": 166,
+   "door": 74
+  },
+  "phong-vua-9": {
+   "file": "phong-vua-9.png",
+   "w": 192,
+   "h": 166,
+   "door": 96
+  },
+  "phong-trong-vua-9": {
+   "file": "phong-trong-vua-9.png",
+   "w": 192,
+   "h": 166,
+   "door": 96
+  },
+  "phong-toVua-9": {
+   "file": "phong-toVua-9.png",
+   "w": 240,
+   "h": 166,
+   "door": 120
+  },
+  "phong-trong-toVua-9": {
+   "file": "phong-trong-toVua-9.png",
+   "w": 240,
+   "h": 166,
+   "door": 120
+  },
+  "phong-lon-9": {
+   "file": "phong-lon-9.png",
+   "w": 288,
+   "h": 166,
+   "door": 148
+  },
+  "phong-trong-lon-9": {
+   "file": "phong-trong-lon-9.png",
+   "w": 288,
+   "h": 166,
+   "door": 148
+  },
+  "giat-phoi-9": {
+   "file": "giat-phoi-9.png",
+   "w": 96,
+   "h": 166
+  },
+  "phong-nho-10": {
+   "file": "phong-nho-10.png",
+   "w": 96,
+   "h": 166,
+   "door": 50
+  },
+  "phong-trong-nho-10": {
+   "file": "phong-trong-nho-10.png",
+   "w": 96,
+   "h": 166,
+   "door": 50
+  },
+  "phong-nhoRong-10": {
+   "file": "phong-nhoRong-10.png",
+   "w": 144,
+   "h": 166,
+   "door": 74
+  },
+  "phong-trong-nhoRong-10": {
+   "file": "phong-trong-nhoRong-10.png",
+   "w": 144,
+   "h": 166,
+   "door": 74
+  },
+  "phong-vua-10": {
+   "file": "phong-vua-10.png",
+   "w": 192,
+   "h": 166,
+   "door": 96
+  },
+  "phong-trong-vua-10": {
+   "file": "phong-trong-vua-10.png",
+   "w": 192,
+   "h": 166,
+   "door": 96
+  },
+  "phong-toVua-10": {
+   "file": "phong-toVua-10.png",
+   "w": 240,
+   "h": 166,
+   "door": 120
+  },
+  "phong-trong-toVua-10": {
+   "file": "phong-trong-toVua-10.png",
+   "w": 240,
+   "h": 166,
+   "door": 120
+  },
+  "phong-lon-10": {
+   "file": "phong-lon-10.png",
+   "w": 288,
+   "h": 166,
+   "door": 148
+  },
+  "phong-trong-lon-10": {
+   "file": "phong-trong-lon-10.png",
+   "w": 288,
+   "h": 166,
+   "door": 148
+  },
+  "giat-phoi-10": {
+   "file": "giat-phoi-10.png",
+   "w": 96,
+   "h": 166
+  },
   "o-trong-96": {
    "file": "o-trong-96.png",
    "w": 96,
@@ -96,11 +674,6 @@
   "o-trong-288": {
    "file": "o-trong-288.png",
    "w": 288,
-   "h": 166
-  },
-  "giat-phoi-1": {
-   "file": "giat-phoi-1.png",
-   "w": 96,
    "h": 166
   },
   "sanh": {
@@ -142,6 +715,26 @@
    "file": "mai.png",
    "w": 684,
    "h": 146
+  },
+  "thang-may": {
+   "file": "thang-may.png",
+   "w": 48,
+   "h": 208
+  },
+  "thang-may-tret": {
+   "file": "thang-may-tret.png",
+   "w": 48,
+   "h": 166
+  },
+  "thang-may-lan-can": {
+   "file": "thang-may-lan-can.png",
+   "w": 48,
+   "h": 17
+  },
+  "thang-may-noc": {
+   "file": "thang-may-noc.png",
+   "w": 56,
+   "h": 44
   },
   "san": {
    "file": "san.png",
