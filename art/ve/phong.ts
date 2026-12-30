@@ -15,7 +15,7 @@ export const TILE = 16, WALL = 70, DEPTH = 6 * TILE, ROOM_H = WALL + DEPTH;
 /** Bề dày tường bên và mép tường trước, nằm trọn trong bề ngang phòng để các phòng ghép khít. */
 export const EDGE = 3;
 /** Vách nhà vệ sinh cắt ngang ngực người. */
-const LOW = 18;
+export const LOW = 18;
 
 export type Finish = 'xi-mang' | 'gach-tau' | 'gach-men' | 'san-go' | 'go-xuong-ca';
 export interface Look { floor: Finish; upper: Five; lower: Five | null; worn: boolean }
