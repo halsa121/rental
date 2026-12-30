@@ -5,7 +5,48 @@
    "file": "phong-ratNho-1.png",
    "w": 96,
    "h": 166,
-   "door": 42
+   "door": 42,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      43.5,
+      14
+     ],
+     "via": [
+      38,
+      42
+     ],
+     "turn": true
+    },
+    {
+     "do": "baby",
+     "at": [
+      30,
+      20
+     ],
+     "via": [
+      38,
+      42
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      88,
+      60
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "study",
+     "at": [
+      60,
+      80
+     ]
+    }
+   ]
   },
   "phong-trong-ratNho-1": {
    "file": "phong-trong-ratNho-1.png",
@@ -17,7 +58,77 @@
    "file": "phong-nho-1.png",
    "w": 144,
    "h": 166,
-   "door": 84
+   "door": 84,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      43.5,
+      29.5
+     ],
+     "via": [
+      46,
+      66
+     ],
+     "turn": true,
+     "crop": [
+      18,
+      94
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      30,
+      36
+     ],
+     "via": [
+      46,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      70,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      116,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      99,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      116.5,
+      65
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      62,
+      79
+     ]
+    }
+   ]
   },
   "phong-trong-nho-1": {
    "file": "phong-trong-nho-1.png",
@@ -29,7 +140,73 @@
    "file": "phong-nhoRong-1.png",
    "w": 216,
    "h": 166,
-   "door": 120
+   "door": 120,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      43.5,
+      29.5
+     ],
+     "via": [
+      70,
+      66
+     ],
+     "turn": true
+    },
+    {
+     "do": "baby",
+     "at": [
+      30,
+      36
+     ],
+     "via": [
+      70,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      106,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      152,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      126,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      174.5,
+      71
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      150,
+      78
+     ]
+    }
+   ]
   },
   "phong-trong-nhoRong-1": {
    "file": "phong-trong-nhoRong-1.png",
@@ -41,7 +218,105 @@
    "file": "phong-vua-1.png",
    "w": 288,
    "h": 166,
-   "door": 170
+   "door": 170,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      17.26,
+      38.3
+     ],
+     "via": [
+      66,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      35.120000000000005,
+      38.3
+     ],
+     "via": [
+      66,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      26,
+      32.5
+     ],
+     "via": [
+      66,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      156,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      202,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      122,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      246.5,
+      71
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      138,
+      78
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      217,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      224.5,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-vua-1": {
    "file": "phong-trong-vua-1.png",
@@ -53,7 +328,112 @@
    "file": "phong-toVua-1.png",
    "w": 360,
    "h": 166,
-   "door": 208
+   "door": 208,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      19.34,
+      38.3
+     ],
+     "via": [
+      84,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      39.08,
+      38.3
+     ],
+     "via": [
+      84,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      29,
+      32.5
+     ],
+     "via": [
+      84,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      194,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      240,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      142,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      316.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      26,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      166,
+      78
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      273,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      286,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-toVua-1": {
    "file": "phong-trong-toVua-1.png",
@@ -65,7 +445,112 @@
    "file": "phong-lon-1.png",
    "w": 432,
    "h": 166,
-   "door": 256
+   "door": 256,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      19.34,
+      38.3
+     ],
+     "via": [
+      82,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      39.08,
+      38.3
+     ],
+     "via": [
+      82,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      29,
+      32.5
+     ],
+     "via": [
+      82,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      242,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      288,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      140,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      385,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      26,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      226,
+      78
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      333,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      348,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-lon-1": {
    "file": "phong-trong-lon-1.png",
@@ -76,13 +561,70 @@
   "giat-phoi-1": {
    "file": "giat-phoi-1.png",
    "w": 96,
-   "h": 166
+   "h": 166,
+   "spots": [
+    {
+     "do": "wash",
+     "at": [
+      64,
+      31
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      76,
+      28
+     ]
+    }
+   ]
   },
   "phong-ratNho-2": {
    "file": "phong-ratNho-2.png",
    "w": 96,
    "h": 166,
-   "door": 42
+   "door": 42,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      43.5,
+      14
+     ],
+     "via": [
+      38,
+      42
+     ],
+     "turn": true
+    },
+    {
+     "do": "baby",
+     "at": [
+      30,
+      20
+     ],
+     "via": [
+      38,
+      42
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      88,
+      60
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "study",
+     "at": [
+      60,
+      80
+     ]
+    }
+   ]
   },
   "phong-trong-ratNho-2": {
    "file": "phong-trong-ratNho-2.png",
@@ -94,7 +636,77 @@
    "file": "phong-nho-2.png",
    "w": 144,
    "h": 166,
-   "door": 84
+   "door": 84,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      43.5,
+      29.5
+     ],
+     "via": [
+      46,
+      66
+     ],
+     "turn": true,
+     "crop": [
+      18,
+      94
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      30,
+      36
+     ],
+     "via": [
+      46,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      70,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      116,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      99,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      116.5,
+      65
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      62,
+      79
+     ]
+    }
+   ]
   },
   "phong-trong-nho-2": {
    "file": "phong-trong-nho-2.png",
@@ -106,7 +718,73 @@
    "file": "phong-nhoRong-2.png",
    "w": 216,
    "h": 166,
-   "door": 120
+   "door": 120,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      43.5,
+      29.5
+     ],
+     "via": [
+      70,
+      66
+     ],
+     "turn": true
+    },
+    {
+     "do": "baby",
+     "at": [
+      30,
+      36
+     ],
+     "via": [
+      70,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      106,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      152,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      126,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      174.5,
+      71
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      150,
+      78
+     ]
+    }
+   ]
   },
   "phong-trong-nhoRong-2": {
    "file": "phong-trong-nhoRong-2.png",
@@ -118,7 +796,105 @@
    "file": "phong-vua-2.png",
    "w": 288,
    "h": 166,
-   "door": 170
+   "door": 170,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      17.26,
+      38.3
+     ],
+     "via": [
+      66,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      35.120000000000005,
+      38.3
+     ],
+     "via": [
+      66,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      26,
+      32.5
+     ],
+     "via": [
+      66,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      156,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      202,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      122,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      246.5,
+      71
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      138,
+      78
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      217,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      224.5,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-vua-2": {
    "file": "phong-trong-vua-2.png",
@@ -130,7 +906,112 @@
    "file": "phong-toVua-2.png",
    "w": 360,
    "h": 166,
-   "door": 208
+   "door": 208,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      19.34,
+      38.3
+     ],
+     "via": [
+      84,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      39.08,
+      38.3
+     ],
+     "via": [
+      84,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      29,
+      32.5
+     ],
+     "via": [
+      84,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      194,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      240,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      142,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      316.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      26,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      166,
+      78
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      273,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      286,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-toVua-2": {
    "file": "phong-trong-toVua-2.png",
@@ -142,7 +1023,112 @@
    "file": "phong-lon-2.png",
    "w": 432,
    "h": 166,
-   "door": 256
+   "door": 256,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      19.34,
+      38.3
+     ],
+     "via": [
+      82,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      39.08,
+      38.3
+     ],
+     "via": [
+      82,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      29,
+      32.5
+     ],
+     "via": [
+      82,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      242,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      288,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      140,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      385,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      26,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      226,
+      78
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      333,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      348,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-lon-2": {
    "file": "phong-trong-lon-2.png",
@@ -153,13 +1139,77 @@
   "giat-phoi-2": {
    "file": "giat-phoi-2.png",
    "w": 96,
-   "h": 166
+   "h": 166,
+   "spots": [
+    {
+     "do": "wash",
+     "at": [
+      61,
+      31
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      76,
+      28
+     ]
+    }
+   ]
   },
   "phong-ratNho-3": {
    "file": "phong-ratNho-3.png",
    "w": 96,
    "h": 166,
-   "door": 42
+   "door": 42,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      43.5,
+      14
+     ],
+     "via": [
+      38,
+      42
+     ],
+     "turn": true
+    },
+    {
+     "do": "baby",
+     "at": [
+      30,
+      20
+     ],
+     "via": [
+      38,
+      42
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      88,
+      60
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "study",
+     "at": [
+      60,
+      80
+     ]
+    },
+    {
+     "do": "cook",
+     "at": [
+      66,
+      64
+     ]
+    }
+   ]
   },
   "phong-trong-ratNho-3": {
    "file": "phong-trong-ratNho-3.png",
@@ -171,7 +1221,77 @@
    "file": "phong-nho-3.png",
    "w": 144,
    "h": 166,
-   "door": 84
+   "door": 84,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      43.5,
+      29.5
+     ],
+     "via": [
+      46,
+      66
+     ],
+     "turn": true,
+     "crop": [
+      18,
+      94
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      30,
+      36
+     ],
+     "via": [
+      46,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      70,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      116,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      99,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      116.5,
+      65
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      62,
+      79
+     ]
+    }
+   ]
   },
   "phong-trong-nho-3": {
    "file": "phong-trong-nho-3.png",
@@ -183,7 +1303,80 @@
    "file": "phong-nhoRong-3.png",
    "w": 216,
    "h": 166,
-   "door": 120
+   "door": 120,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      43.5,
+      29.5
+     ],
+     "via": [
+      70,
+      66
+     ],
+     "turn": true
+    },
+    {
+     "do": "baby",
+     "at": [
+      30,
+      36
+     ],
+     "via": [
+      70,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      106,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      152,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      126,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      174.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      26,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      150,
+      78
+     ]
+    }
+   ]
   },
   "phong-trong-nhoRong-3": {
    "file": "phong-trong-nhoRong-3.png",
@@ -195,7 +1388,112 @@
    "file": "phong-vua-3.png",
    "w": 288,
    "h": 166,
-   "door": 170
+   "door": 170,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      17.26,
+      38.3
+     ],
+     "via": [
+      66,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      35.120000000000005,
+      38.3
+     ],
+     "via": [
+      66,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      26,
+      32.5
+     ],
+     "via": [
+      66,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      156,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      202,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      122,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      246.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      26,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      138,
+      78
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      217,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      224.5,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-vua-3": {
    "file": "phong-trong-vua-3.png",
@@ -207,7 +1505,112 @@
    "file": "phong-toVua-3.png",
    "w": 360,
    "h": 166,
-   "door": 208
+   "door": 208,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      19.34,
+      38.3
+     ],
+     "via": [
+      84,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      39.08,
+      38.3
+     ],
+     "via": [
+      84,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      29,
+      32.5
+     ],
+     "via": [
+      84,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      194,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      240,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      142,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      316.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      26,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      166,
+      78
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      273,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      286,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-toVua-3": {
    "file": "phong-trong-toVua-3.png",
@@ -219,7 +1622,112 @@
    "file": "phong-lon-3.png",
    "w": 432,
    "h": 166,
-   "door": 256
+   "door": 256,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      19.34,
+      38.3
+     ],
+     "via": [
+      82,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      39.08,
+      38.3
+     ],
+     "via": [
+      82,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      29,
+      32.5
+     ],
+     "via": [
+      82,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      242,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      288,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      140,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      385,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      26,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      226,
+      78
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      333,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      348,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-lon-3": {
    "file": "phong-trong-lon-3.png",
@@ -230,13 +1738,77 @@
   "giat-phoi-3": {
    "file": "giat-phoi-3.png",
    "w": 96,
-   "h": 166
+   "h": 166,
+   "spots": [
+    {
+     "do": "wash",
+     "at": [
+      61,
+      31
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      76,
+      28
+     ]
+    }
+   ]
   },
   "phong-ratNho-4": {
    "file": "phong-ratNho-4.png",
    "w": 96,
    "h": 166,
-   "door": 42
+   "door": 42,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      43.5,
+      14
+     ],
+     "via": [
+      38,
+      42
+     ],
+     "turn": true
+    },
+    {
+     "do": "baby",
+     "at": [
+      30,
+      20
+     ],
+     "via": [
+      38,
+      42
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      88,
+      60
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "study",
+     "at": [
+      60,
+      80
+     ]
+    },
+    {
+     "do": "cook",
+     "at": [
+      66,
+      64
+     ]
+    }
+   ]
   },
   "phong-trong-ratNho-4": {
    "file": "phong-trong-ratNho-4.png",
@@ -248,7 +1820,77 @@
    "file": "phong-nho-4.png",
    "w": 144,
    "h": 166,
-   "door": 84
+   "door": 84,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      43.5,
+      29.5
+     ],
+     "via": [
+      46,
+      66
+     ],
+     "turn": true,
+     "crop": [
+      18,
+      94
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      30,
+      36
+     ],
+     "via": [
+      46,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      70,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      116,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      99,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      116.5,
+      65
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      62,
+      79
+     ]
+    }
+   ]
   },
   "phong-trong-nho-4": {
    "file": "phong-trong-nho-4.png",
@@ -260,7 +1902,98 @@
    "file": "phong-nhoRong-4.png",
    "w": 216,
    "h": 166,
-   "door": 120
+   "door": 120,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      16.26,
+      38.3
+     ],
+     "via": [
+      70,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      34.120000000000005,
+      38.3
+     ],
+     "via": [
+      70,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      25,
+      32.5
+     ],
+     "via": [
+      70,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      106,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      152,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      126,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      174.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      26,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      150,
+      78
+     ]
+    }
+   ]
   },
   "phong-trong-nhoRong-4": {
    "file": "phong-trong-nhoRong-4.png",
@@ -272,7 +2005,112 @@
    "file": "phong-vua-4.png",
    "w": 288,
    "h": 166,
-   "door": 170
+   "door": 170,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      17.26,
+      38.3
+     ],
+     "via": [
+      66,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      35.120000000000005,
+      38.3
+     ],
+     "via": [
+      66,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      26,
+      32.5
+     ],
+     "via": [
+      66,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      156,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      202,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      122,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      246.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      26,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      138,
+      78
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      217,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      224.5,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-vua-4": {
    "file": "phong-trong-vua-4.png",
@@ -284,7 +2122,112 @@
    "file": "phong-toVua-4.png",
    "w": 360,
    "h": 166,
-   "door": 208
+   "door": 208,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      19.34,
+      38.3
+     ],
+     "via": [
+      84,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      39.08,
+      38.3
+     ],
+     "via": [
+      84,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      29,
+      32.5
+     ],
+     "via": [
+      84,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      194,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      240,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      142,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      316.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      26,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      166,
+      78
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      273,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      286,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-toVua-4": {
    "file": "phong-trong-toVua-4.png",
@@ -296,7 +2239,142 @@
    "file": "phong-lon-4.png",
    "w": 432,
    "h": 166,
-   "door": 256
+   "door": 256,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      19.34,
+      38.3
+     ],
+     "via": [
+      82,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      39.08,
+      38.3
+     ],
+     "via": [
+      82,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      29,
+      32.5
+     ],
+     "via": [
+      82,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      242,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      288,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      140,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      385,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      26,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      226,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      252.2,
+      58
+     ],
+     "via": [
+      263,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      273.8,
+      58
+     ],
+     "via": [
+      263,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      333,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      348,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-lon-4": {
    "file": "phong-trong-lon-4.png",
@@ -307,13 +2385,102 @@
   "giat-phoi-4": {
    "file": "giat-phoi-4.png",
    "w": 96,
-   "h": 166
+   "h": 166,
+   "spots": [
+    {
+     "do": "wash",
+     "at": [
+      61,
+      31
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      76,
+      28
+     ]
+    }
+   ]
   },
   "phong-ratNho-5": {
    "file": "phong-ratNho-5.png",
    "w": 96,
    "h": 166,
-   "door": 50
+   "door": 50,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      24.5,
+      -11.599999999999998
+     ],
+     "via": [
+      10,
+      68
+     ],
+     "crop": [
+      8.6,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      41.9,
+      -11.599999999999998
+     ],
+     "via": [
+      10,
+      68
+     ],
+     "crop": [
+      8.6,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      33,
+      -14
+     ],
+     "via": [
+      10,
+      68
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      78,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "desk",
+     "at": [
+      34,
+      43
+     ]
+    },
+    {
+     "do": "cook",
+     "at": [
+      66,
+      64
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      48,
+      82
+     ]
+    }
+   ]
   },
   "phong-trong-ratNho-5": {
    "file": "phong-trong-ratNho-5.png",
@@ -325,7 +2492,91 @@
    "file": "phong-nho-5.png",
    "w": 144,
    "h": 166,
-   "door": 84
+   "door": 84,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      13.100000000000001,
+      40.3
+     ],
+     "via": [
+      46,
+      66
+     ],
+     "crop": [
+      7.199999999999999,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      27.2,
+      40.3
+     ],
+     "via": [
+      46,
+      66
+     ],
+     "crop": [
+      7.199999999999999,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      20,
+      34.5
+     ],
+     "via": [
+      46,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      70,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      116,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      99,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      116.5,
+      65
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      62,
+      79
+     ]
+    }
+   ]
   },
   "phong-trong-nho-5": {
    "file": "phong-trong-nho-5.png",
@@ -337,7 +2588,98 @@
    "file": "phong-nhoRong-5.png",
    "w": 216,
    "h": 166,
-   "door": 120
+   "door": 120,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      16.26,
+      38.3
+     ],
+     "via": [
+      70,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      34.120000000000005,
+      38.3
+     ],
+     "via": [
+      70,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      25,
+      32.5
+     ],
+     "via": [
+      70,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      106,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      152,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      126,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      174.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      26,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      150,
+      78
+     ]
+    }
+   ]
   },
   "phong-trong-nhoRong-5": {
    "file": "phong-trong-nhoRong-5.png",
@@ -349,7 +2691,112 @@
    "file": "phong-vua-5.png",
    "w": 288,
    "h": 166,
-   "door": 170
+   "door": 170,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      17.26,
+      38.3
+     ],
+     "via": [
+      66,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      35.120000000000005,
+      38.3
+     ],
+     "via": [
+      66,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      26,
+      32.5
+     ],
+     "via": [
+      66,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      156,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      202,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      122,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      246.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      26,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      138,
+      78
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      217,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      224.5,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-vua-5": {
    "file": "phong-trong-vua-5.png",
@@ -361,7 +2808,142 @@
    "file": "phong-toVua-5.png",
    "w": 360,
    "h": 166,
-   "door": 208
+   "door": 208,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      19.34,
+      38.3
+     ],
+     "via": [
+      84,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      39.08,
+      38.3
+     ],
+     "via": [
+      84,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      29,
+      32.5
+     ],
+     "via": [
+      84,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      194,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      240,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      142,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      316.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      26,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      166,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      197,
+      58
+     ],
+     "via": [
+      207,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      217,
+      58
+     ],
+     "via": [
+      207,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      273,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      286,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-toVua-5": {
    "file": "phong-trong-toVua-5.png",
@@ -373,7 +2955,142 @@
    "file": "phong-lon-5.png",
    "w": 432,
    "h": 166,
-   "door": 256
+   "door": 256,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      19.34,
+      38.3
+     ],
+     "via": [
+      82,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      39.08,
+      38.3
+     ],
+     "via": [
+      82,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      29,
+      32.5
+     ],
+     "via": [
+      82,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      242,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      288,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      140,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      385,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      26,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      226,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      252.2,
+      58
+     ],
+     "via": [
+      263,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      273.8,
+      58
+     ],
+     "via": [
+      263,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      333,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      348,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-lon-5": {
    "file": "phong-trong-lon-5.png",
@@ -384,13 +3101,102 @@
   "giat-phoi-5": {
    "file": "giat-phoi-5.png",
    "w": 96,
-   "h": 166
+   "h": 166,
+   "spots": [
+    {
+     "do": "wash",
+     "at": [
+      61,
+      31
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      76,
+      28
+     ]
+    }
+   ]
   },
   "phong-ratNho-6": {
    "file": "phong-ratNho-6.png",
    "w": 96,
    "h": 166,
-   "door": 50
+   "door": 50,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      24.5,
+      -11.599999999999998
+     ],
+     "via": [
+      10,
+      68
+     ],
+     "crop": [
+      8.6,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      41.9,
+      -11.599999999999998
+     ],
+     "via": [
+      10,
+      68
+     ],
+     "crop": [
+      8.6,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      33,
+      -14
+     ],
+     "via": [
+      10,
+      68
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      78,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "desk",
+     "at": [
+      34,
+      43
+     ]
+    },
+    {
+     "do": "cook",
+     "at": [
+      66,
+      64
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      48,
+      82
+     ]
+    }
+   ]
   },
   "phong-trong-ratNho-6": {
    "file": "phong-trong-ratNho-6.png",
@@ -402,7 +3208,91 @@
    "file": "phong-nho-6.png",
    "w": 144,
    "h": 166,
-   "door": 84
+   "door": 84,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      13.100000000000001,
+      40.3
+     ],
+     "via": [
+      46,
+      66
+     ],
+     "crop": [
+      7.199999999999999,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      27.2,
+      40.3
+     ],
+     "via": [
+      46,
+      66
+     ],
+     "crop": [
+      7.199999999999999,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      20,
+      34.5
+     ],
+     "via": [
+      46,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      70,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      116,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      99,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      116.5,
+      65
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      62,
+      79
+     ]
+    }
+   ]
   },
   "phong-trong-nho-6": {
    "file": "phong-trong-nho-6.png",
@@ -414,7 +3304,128 @@
    "file": "phong-nhoRong-6.png",
    "w": 216,
    "h": 166,
-   "door": 120
+   "door": 120,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      16.26,
+      38.3
+     ],
+     "via": [
+      70,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      34.120000000000005,
+      38.3
+     ],
+     "via": [
+      70,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      25,
+      32.5
+     ],
+     "via": [
+      70,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      106,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      152,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      126,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      174.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      26,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      150,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      110.6,
+      58
+     ],
+     "via": [
+      119,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      127.4,
+      58
+     ],
+     "via": [
+      119,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    }
+   ]
   },
   "phong-trong-nhoRong-6": {
    "file": "phong-trong-nhoRong-6.png",
@@ -426,7 +3437,142 @@
    "file": "phong-vua-6.png",
    "w": 288,
    "h": 166,
-   "door": 170
+   "door": 170,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      17.26,
+      38.3
+     ],
+     "via": [
+      66,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      35.120000000000005,
+      38.3
+     ],
+     "via": [
+      66,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      26,
+      32.5
+     ],
+     "via": [
+      66,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      156,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      202,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      122,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      246.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      26,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      138,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      161.4,
+      58
+     ],
+     "via": [
+      169,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      176.6,
+      58
+     ],
+     "via": [
+      169,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      217,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      224.5,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-vua-6": {
    "file": "phong-trong-vua-6.png",
@@ -438,7 +3584,142 @@
    "file": "phong-toVua-6.png",
    "w": 360,
    "h": 166,
-   "door": 208
+   "door": 208,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      19.34,
+      38.3
+     ],
+     "via": [
+      84,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      39.08,
+      38.3
+     ],
+     "via": [
+      84,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      29,
+      32.5
+     ],
+     "via": [
+      84,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      194,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      240,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      142,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      316.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      26,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      166,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      197,
+      58
+     ],
+     "via": [
+      207,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      217,
+      58
+     ],
+     "via": [
+      207,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      273,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      286,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-toVua-6": {
    "file": "phong-trong-toVua-6.png",
@@ -450,7 +3731,142 @@
    "file": "phong-lon-6.png",
    "w": 432,
    "h": 166,
-   "door": 256
+   "door": 256,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      19.34,
+      38.3
+     ],
+     "via": [
+      82,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      39.08,
+      38.3
+     ],
+     "via": [
+      82,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      29,
+      32.5
+     ],
+     "via": [
+      82,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      242,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      288,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      140,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      385,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      26,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      226,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      252.2,
+      58
+     ],
+     "via": [
+      263,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      273.8,
+      58
+     ],
+     "via": [
+      263,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      333,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      348,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-lon-6": {
    "file": "phong-trong-lon-6.png",
@@ -461,13 +3877,102 @@
   "giat-phoi-6": {
    "file": "giat-phoi-6.png",
    "w": 96,
-   "h": 166
+   "h": 166,
+   "spots": [
+    {
+     "do": "wash",
+     "at": [
+      61,
+      31
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      76,
+      28
+     ]
+    }
+   ]
   },
   "phong-ratNho-7": {
    "file": "phong-ratNho-7.png",
    "w": 96,
    "h": 166,
-   "door": 50
+   "door": 50,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      24.5,
+      -11.599999999999998
+     ],
+     "via": [
+      10,
+      68
+     ],
+     "crop": [
+      8.6,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      41.9,
+      -11.599999999999998
+     ],
+     "via": [
+      10,
+      68
+     ],
+     "crop": [
+      8.6,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      33,
+      -14
+     ],
+     "via": [
+      10,
+      68
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      78,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "desk",
+     "at": [
+      34,
+      43
+     ]
+    },
+    {
+     "do": "cook",
+     "at": [
+      66,
+      64
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      48,
+      82
+     ]
+    }
+   ]
   },
   "phong-trong-ratNho-7": {
    "file": "phong-trong-ratNho-7.png",
@@ -479,7 +3984,121 @@
    "file": "phong-nho-7.png",
    "w": 144,
    "h": 166,
-   "door": 84
+   "door": 84,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      13.100000000000001,
+      40.3
+     ],
+     "via": [
+      46,
+      66
+     ],
+     "crop": [
+      7.199999999999999,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      27.2,
+      40.3
+     ],
+     "via": [
+      46,
+      66
+     ],
+     "crop": [
+      7.199999999999999,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      20,
+      34.5
+     ],
+     "via": [
+      46,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      70,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      116,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      99,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      116.5,
+      65
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      62,
+      79
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      74.2,
+      51
+     ],
+     "via": [
+      81,
+      64
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      87.8,
+      51
+     ],
+     "via": [
+      81,
+      64
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    }
+   ]
   },
   "phong-trong-nho-7": {
    "file": "phong-trong-nho-7.png",
@@ -491,7 +4110,128 @@
    "file": "phong-nhoRong-7.png",
    "w": 216,
    "h": 166,
-   "door": 120
+   "door": 120,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      16.26,
+      38.3
+     ],
+     "via": [
+      70,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      34.120000000000005,
+      38.3
+     ],
+     "via": [
+      70,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      25,
+      32.5
+     ],
+     "via": [
+      70,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      106,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      152,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      126,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      174.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      28,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      150,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      110.6,
+      58
+     ],
+     "via": [
+      119,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      127.4,
+      58
+     ],
+     "via": [
+      119,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    }
+   ]
   },
   "phong-trong-nhoRong-7": {
    "file": "phong-trong-nhoRong-7.png",
@@ -503,7 +4243,142 @@
    "file": "phong-vua-7.png",
    "w": 288,
    "h": 166,
-   "door": 170
+   "door": 170,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      17.26,
+      38.3
+     ],
+     "via": [
+      66,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      35.120000000000005,
+      38.3
+     ],
+     "via": [
+      66,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      26,
+      32.5
+     ],
+     "via": [
+      66,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      156,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      202,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      122,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      246.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      28,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      138,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      161.4,
+      58
+     ],
+     "via": [
+      169,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      176.6,
+      58
+     ],
+     "via": [
+      169,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      217,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      224.5,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-vua-7": {
    "file": "phong-trong-vua-7.png",
@@ -515,7 +4390,142 @@
    "file": "phong-toVua-7.png",
    "w": 360,
    "h": 166,
-   "door": 208
+   "door": 208,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      19.34,
+      38.3
+     ],
+     "via": [
+      84,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      39.08,
+      38.3
+     ],
+     "via": [
+      84,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      29,
+      32.5
+     ],
+     "via": [
+      84,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      194,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      240,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      142,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      316.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      28,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      166,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      197,
+      58
+     ],
+     "via": [
+      207,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      217,
+      58
+     ],
+     "via": [
+      207,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      273,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      286,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-toVua-7": {
    "file": "phong-trong-toVua-7.png",
@@ -527,7 +4537,142 @@
    "file": "phong-lon-7.png",
    "w": 432,
    "h": 166,
-   "door": 256
+   "door": 256,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      19.34,
+      38.3
+     ],
+     "via": [
+      82,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      39.08,
+      38.3
+     ],
+     "via": [
+      82,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      29,
+      32.5
+     ],
+     "via": [
+      82,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      242,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      288,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      140,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      385,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      28,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      226,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      252.2,
+      58
+     ],
+     "via": [
+      263,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      273.8,
+      58
+     ],
+     "via": [
+      263,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      333,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      348,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-lon-7": {
    "file": "phong-trong-lon-7.png",
@@ -538,13 +4683,102 @@
   "giat-phoi-7": {
    "file": "giat-phoi-7.png",
    "w": 96,
-   "h": 166
+   "h": 166,
+   "spots": [
+    {
+     "do": "wash",
+     "at": [
+      61,
+      31
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      76,
+      28
+     ]
+    }
+   ]
   },
   "phong-ratNho-8": {
    "file": "phong-ratNho-8.png",
    "w": 96,
    "h": 166,
-   "door": 50
+   "door": 50,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      24.5,
+      -11.599999999999998
+     ],
+     "via": [
+      10,
+      68
+     ],
+     "crop": [
+      8.6,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      41.9,
+      -11.599999999999998
+     ],
+     "via": [
+      10,
+      68
+     ],
+     "crop": [
+      8.6,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      33,
+      -14
+     ],
+     "via": [
+      10,
+      68
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      78,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "desk",
+     "at": [
+      34,
+      43
+     ]
+    },
+    {
+     "do": "cook",
+     "at": [
+      66,
+      64
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      48,
+      82
+     ]
+    }
+   ]
   },
   "phong-trong-ratNho-8": {
    "file": "phong-trong-ratNho-8.png",
@@ -556,7 +4790,121 @@
    "file": "phong-nho-8.png",
    "w": 144,
    "h": 166,
-   "door": 84
+   "door": 84,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      13.100000000000001,
+      40.3
+     ],
+     "via": [
+      46,
+      66
+     ],
+     "crop": [
+      7.199999999999999,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      27.2,
+      40.3
+     ],
+     "via": [
+      46,
+      66
+     ],
+     "crop": [
+      7.199999999999999,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      20,
+      34.5
+     ],
+     "via": [
+      46,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      70,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      116,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      99,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      116.5,
+      65
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      62,
+      79
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      74.2,
+      51
+     ],
+     "via": [
+      81,
+      64
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      87.8,
+      51
+     ],
+     "via": [
+      81,
+      64
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    }
+   ]
   },
   "phong-trong-nho-8": {
    "file": "phong-trong-nho-8.png",
@@ -568,7 +4916,128 @@
    "file": "phong-nhoRong-8.png",
    "w": 216,
    "h": 166,
-   "door": 120
+   "door": 120,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      16.26,
+      38.3
+     ],
+     "via": [
+      70,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      34.120000000000005,
+      38.3
+     ],
+     "via": [
+      70,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      25,
+      32.5
+     ],
+     "via": [
+      70,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      106,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      152,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      126,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      174.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      28,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      150,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      110.6,
+      58
+     ],
+     "via": [
+      119,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      127.4,
+      58
+     ],
+     "via": [
+      119,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    }
+   ]
   },
   "phong-trong-nhoRong-8": {
    "file": "phong-trong-nhoRong-8.png",
@@ -580,7 +5049,142 @@
    "file": "phong-vua-8.png",
    "w": 288,
    "h": 166,
-   "door": 170
+   "door": 170,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      17.26,
+      38.3
+     ],
+     "via": [
+      66,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      35.120000000000005,
+      38.3
+     ],
+     "via": [
+      66,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      26,
+      32.5
+     ],
+     "via": [
+      66,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      156,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      202,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      122,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      246.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      28,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      138,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      161.4,
+      58
+     ],
+     "via": [
+      169,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      176.6,
+      58
+     ],
+     "via": [
+      169,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      217,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      224.5,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-vua-8": {
    "file": "phong-trong-vua-8.png",
@@ -592,7 +5196,142 @@
    "file": "phong-toVua-8.png",
    "w": 360,
    "h": 166,
-   "door": 208
+   "door": 208,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      19.34,
+      38.3
+     ],
+     "via": [
+      84,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      39.08,
+      38.3
+     ],
+     "via": [
+      84,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      29,
+      32.5
+     ],
+     "via": [
+      84,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      194,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      240,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      142,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      316.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      28,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      166,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      197,
+      58
+     ],
+     "via": [
+      207,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      217,
+      58
+     ],
+     "via": [
+      207,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      273,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      286,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-toVua-8": {
    "file": "phong-trong-toVua-8.png",
@@ -604,7 +5343,142 @@
    "file": "phong-lon-8.png",
    "w": 432,
    "h": 166,
-   "door": 256
+   "door": 256,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      19.34,
+      38.3
+     ],
+     "via": [
+      82,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      39.08,
+      38.3
+     ],
+     "via": [
+      82,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      29,
+      32.5
+     ],
+     "via": [
+      82,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      242,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      288,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      140,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      385,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      28,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      226,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      252.2,
+      58
+     ],
+     "via": [
+      263,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      273.8,
+      58
+     ],
+     "via": [
+      263,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      333,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      348,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-lon-8": {
    "file": "phong-trong-lon-8.png",
@@ -615,13 +5489,102 @@
   "giat-phoi-8": {
    "file": "giat-phoi-8.png",
    "w": 96,
-   "h": 166
+   "h": 166,
+   "spots": [
+    {
+     "do": "wash",
+     "at": [
+      61,
+      31
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      76,
+      28
+     ]
+    }
+   ]
   },
   "phong-ratNho-9": {
    "file": "phong-ratNho-9.png",
    "w": 96,
    "h": 166,
-   "door": 50
+   "door": 50,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      24.5,
+      -11.599999999999998
+     ],
+     "via": [
+      10,
+      68
+     ],
+     "crop": [
+      8.6,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      41.9,
+      -11.599999999999998
+     ],
+     "via": [
+      10,
+      68
+     ],
+     "crop": [
+      8.6,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      33,
+      -14
+     ],
+     "via": [
+      10,
+      68
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      78,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "desk",
+     "at": [
+      34,
+      43
+     ]
+    },
+    {
+     "do": "cook",
+     "at": [
+      66,
+      64
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      48,
+      82
+     ]
+    }
+   ]
   },
   "phong-trong-ratNho-9": {
    "file": "phong-trong-ratNho-9.png",
@@ -633,7 +5596,121 @@
    "file": "phong-nho-9.png",
    "w": 144,
    "h": 166,
-   "door": 84
+   "door": 84,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      13.100000000000001,
+      40.3
+     ],
+     "via": [
+      46,
+      66
+     ],
+     "crop": [
+      7.199999999999999,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      27.2,
+      40.3
+     ],
+     "via": [
+      46,
+      66
+     ],
+     "crop": [
+      7.199999999999999,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      20,
+      34.5
+     ],
+     "via": [
+      46,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      70,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      116,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      99,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      116.5,
+      65
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      62,
+      79
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      74.2,
+      51
+     ],
+     "via": [
+      81,
+      64
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      87.8,
+      51
+     ],
+     "via": [
+      81,
+      64
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    }
+   ]
   },
   "phong-trong-nho-9": {
    "file": "phong-trong-nho-9.png",
@@ -645,7 +5722,128 @@
    "file": "phong-nhoRong-9.png",
    "w": 216,
    "h": 166,
-   "door": 120
+   "door": 120,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      16.26,
+      38.3
+     ],
+     "via": [
+      70,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      34.120000000000005,
+      38.3
+     ],
+     "via": [
+      70,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      25,
+      32.5
+     ],
+     "via": [
+      70,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      106,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      152,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      126,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      174.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      28,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      150,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      110.6,
+      58
+     ],
+     "via": [
+      119,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      127.4,
+      58
+     ],
+     "via": [
+      119,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    }
+   ]
   },
   "phong-trong-nhoRong-9": {
    "file": "phong-trong-nhoRong-9.png",
@@ -657,7 +5855,142 @@
    "file": "phong-vua-9.png",
    "w": 288,
    "h": 166,
-   "door": 170
+   "door": 170,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      17.26,
+      38.3
+     ],
+     "via": [
+      66,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      35.120000000000005,
+      38.3
+     ],
+     "via": [
+      66,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      26,
+      32.5
+     ],
+     "via": [
+      66,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      156,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      202,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      122,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      246.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      28,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      138,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      161.4,
+      58
+     ],
+     "via": [
+      169,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      176.6,
+      58
+     ],
+     "via": [
+      169,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      217,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      224.5,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-vua-9": {
    "file": "phong-trong-vua-9.png",
@@ -669,7 +6002,142 @@
    "file": "phong-toVua-9.png",
    "w": 360,
    "h": 166,
-   "door": 208
+   "door": 208,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      19.34,
+      38.3
+     ],
+     "via": [
+      84,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      39.08,
+      38.3
+     ],
+     "via": [
+      84,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      29,
+      32.5
+     ],
+     "via": [
+      84,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      194,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      240,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      142,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      316.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      28,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      166,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      197,
+      58
+     ],
+     "via": [
+      207,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      217,
+      58
+     ],
+     "via": [
+      207,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      273,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      286,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-toVua-9": {
    "file": "phong-trong-toVua-9.png",
@@ -681,7 +6149,142 @@
    "file": "phong-lon-9.png",
    "w": 432,
    "h": 166,
-   "door": 256
+   "door": 256,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      19.34,
+      38.3
+     ],
+     "via": [
+      82,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      39.08,
+      38.3
+     ],
+     "via": [
+      82,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      29,
+      32.5
+     ],
+     "via": [
+      82,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      242,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      288,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      140,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      385,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      28,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      226,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      252.2,
+      58
+     ],
+     "via": [
+      263,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      273.8,
+      58
+     ],
+     "via": [
+      263,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      333,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      348,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-lon-9": {
    "file": "phong-trong-lon-9.png",
@@ -692,13 +6295,102 @@
   "giat-phoi-9": {
    "file": "giat-phoi-9.png",
    "w": 96,
-   "h": 166
+   "h": 166,
+   "spots": [
+    {
+     "do": "wash",
+     "at": [
+      61,
+      31
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      76,
+      28
+     ]
+    }
+   ]
   },
   "phong-ratNho-10": {
    "file": "phong-ratNho-10.png",
    "w": 96,
    "h": 166,
-   "door": 50
+   "door": 50,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      24.5,
+      -11.599999999999998
+     ],
+     "via": [
+      10,
+      68
+     ],
+     "crop": [
+      8.6,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      41.9,
+      -11.599999999999998
+     ],
+     "via": [
+      10,
+      68
+     ],
+     "crop": [
+      8.6,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      33,
+      -14
+     ],
+     "via": [
+      10,
+      68
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      78,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "desk",
+     "at": [
+      34,
+      43
+     ]
+    },
+    {
+     "do": "cook",
+     "at": [
+      66,
+      64
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      48,
+      82
+     ]
+    }
+   ]
   },
   "phong-trong-ratNho-10": {
    "file": "phong-trong-ratNho-10.png",
@@ -710,7 +6402,121 @@
    "file": "phong-nho-10.png",
    "w": 144,
    "h": 166,
-   "door": 84
+   "door": 84,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      13.100000000000001,
+      38.3
+     ],
+     "via": [
+      46,
+      66
+     ],
+     "crop": [
+      7.199999999999999,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      27.2,
+      38.3
+     ],
+     "via": [
+      46,
+      66
+     ],
+     "crop": [
+      7.199999999999999,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      20,
+      32.5
+     ],
+     "via": [
+      46,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      70,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      116,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      99,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      116.5,
+      65
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      62,
+      79
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      74.2,
+      51
+     ],
+     "via": [
+      81,
+      64
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      87.8,
+      51
+     ],
+     "via": [
+      81,
+      64
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    }
+   ]
   },
   "phong-trong-nho-10": {
    "file": "phong-trong-nho-10.png",
@@ -722,7 +6528,128 @@
    "file": "phong-nhoRong-10.png",
    "w": 216,
    "h": 166,
-   "door": 120
+   "door": 120,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      16.26,
+      36.3
+     ],
+     "via": [
+      70,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      34.120000000000005,
+      36.3
+     ],
+     "via": [
+      70,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      25,
+      30.5
+     ],
+     "via": [
+      70,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      106,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      152,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      126,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      174.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      28,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      150,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      110.6,
+      58
+     ],
+     "via": [
+      119,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      127.4,
+      58
+     ],
+     "via": [
+      119,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    }
+   ]
   },
   "phong-trong-nhoRong-10": {
    "file": "phong-trong-nhoRong-10.png",
@@ -734,7 +6661,142 @@
    "file": "phong-vua-10.png",
    "w": 288,
    "h": 166,
-   "door": 170
+   "door": 170,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      17.26,
+      36.3
+     ],
+     "via": [
+      66,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      35.120000000000005,
+      36.3
+     ],
+     "via": [
+      66,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      26,
+      30.5
+     ],
+     "via": [
+      66,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      156,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      202,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      122,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      246.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      28,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      138,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      161.4,
+      58
+     ],
+     "via": [
+      169,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      176.6,
+      58
+     ],
+     "via": [
+      169,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      217,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      224.5,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-vua-10": {
    "file": "phong-trong-vua-10.png",
@@ -746,7 +6808,142 @@
    "file": "phong-toVua-10.png",
    "w": 360,
    "h": 166,
-   "door": 208
+   "door": 208,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      19.34,
+      36.3
+     ],
+     "via": [
+      84,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      39.08,
+      36.3
+     ],
+     "via": [
+      84,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      29,
+      30.5
+     ],
+     "via": [
+      84,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      194,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      240,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      142,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      316.5,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      28,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      166,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      197,
+      58
+     ],
+     "via": [
+      207,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      217,
+      58
+     ],
+     "via": [
+      207,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      273,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      286,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-toVua-10": {
    "file": "phong-trong-toVua-10.png",
@@ -758,7 +6955,142 @@
    "file": "phong-lon-10.png",
    "w": 432,
    "h": 166,
-   "door": 256
+   "door": 256,
+   "spots": [
+    {
+     "do": "sleep",
+     "at": [
+      19.34,
+      36.3
+     ],
+     "via": [
+      82,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      39.08,
+      36.3
+     ],
+     "via": [
+      82,
+      66
+     ],
+     "crop": [
+      9,
+      70
+     ]
+    },
+    {
+     "do": "baby",
+     "at": [
+      29,
+      30.5
+     ],
+     "via": [
+      82,
+      66
+     ]
+    },
+    {
+     "do": "sleep",
+     "at": [
+      242,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      288,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "sleep",
+     "at": [
+      140,
+      78
+     ],
+     "turn": true,
+     "spare": true
+    },
+    {
+     "do": "cook",
+     "at": [
+      385,
+      71
+     ]
+    },
+    {
+     "do": "desk",
+     "at": [
+      28,
+      92
+     ]
+    },
+    {
+     "do": "study",
+     "at": [
+      226,
+      78
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      252.2,
+      58
+     ],
+     "via": [
+      263,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "sofa",
+     "at": [
+      273.8,
+      58
+     ],
+     "via": [
+      263,
+      72
+     ],
+     "crop": [
+      18,
+      82
+     ]
+    },
+    {
+     "do": "wash",
+     "at": [
+      333,
+      32
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      348,
+      27
+     ]
+    }
+   ]
   },
   "phong-trong-lon-10": {
    "file": "phong-trong-lon-10.png",
@@ -769,7 +7101,23 @@
   "giat-phoi-10": {
    "file": "giat-phoi-10.png",
    "w": 96,
-   "h": 166
+   "h": 166,
+   "spots": [
+    {
+     "do": "wash",
+     "at": [
+      61,
+      31
+     ]
+    },
+    {
+     "do": "hang",
+     "at": [
+      76,
+      28
+     ]
+    }
+   ]
   },
   "o-trong-96": {
    "file": "o-trong-96.png",
@@ -800,6 +7148,16 @@
    "file": "o-trong-432.png",
    "w": 432,
    "h": 166
+  },
+  "gio-do": {
+   "file": "gio-do.png",
+   "w": 17,
+   "h": 15
+  },
+  "thung-do": {
+   "file": "thung-do.png",
+   "w": 18,
+   "h": 16
   },
   "sanh": {
    "file": "sanh.png",
@@ -1008,25 +7366,55 @@
     "frames": 8,
     "fps": 10
    },
-   "sleep": {
-    "from": 16,
-    "frames": 4,
-    "fps": 1
-   },
    "up": {
-    "from": 20,
+    "from": 16,
     "frames": 8,
     "fps": 10
    },
    "down": {
-    "from": 28,
+    "from": 24,
     "frames": 8,
     "fps": 10
    },
    "sit": {
-    "from": 36,
+    "from": 32,
     "frames": 4,
     "fps": 2
+   },
+   "hold": {
+    "from": 36,
+    "frames": 8,
+    "fps": 10
+   },
+   "work": {
+    "from": 44,
+    "frames": 4,
+    "fps": 4
+   },
+   "hang": {
+    "from": 48,
+    "frames": 4,
+    "fps": 2
+   },
+   "desk": {
+    "from": 52,
+    "frames": 4,
+    "fps": 4
+   },
+   "study": {
+    "from": 56,
+    "frames": 4,
+    "fps": 1
+   },
+   "talk": {
+    "from": 60,
+    "frames": 4,
+    "fps": 3
+   },
+   "lie": {
+    "from": 64,
+    "frames": 4,
+    "fps": 1
    }
   },
   "people": {
@@ -1047,6 +7435,46 @@
    "meTre": "nguoi/meTre.png",
    "beTrai": "nguoi/beTrai.png",
    "beGai": "nguoi/beGai.png",
+   "beGaiHong": "nguoi/beGaiHong.png",
+   "beGaiVang": "nguoi/beGaiVang.png",
+   "beGaiTim": "nguoi/beGaiTim.png",
+   "beTraiXanh": "nguoi/beTraiXanh.png",
+   "beTraiLa": "nguoi/beTraiLa.png",
+   "beTraiCam": "nguoi/beTraiCam.png",
+   "beHoa": "nguoi/beHoa.png",
+   "beMit": "nguoi/beMit.png",
+   "beNa": "nguoi/beNa.png",
+   "beTeo": "nguoi/beTeo.png",
+   "beBon": "nguoi/beBon.png",
+   "beKem": "nguoi/beKem.png",
+   "beLan": "nguoi/beLan.png",
+   "beMo": "nguoi/beMo.png",
+   "beTi": "nguoi/beTi.png",
+   "beMinh": "nguoi/beMinh.png",
+   "nuCap3": "nguoi/nuCap3.png",
+   "nuTeenHong": "nguoi/nuTeenHong.png",
+   "nuTeenBong": "nguoi/nuTeenBong.png",
+   "namCap3": "nguoi/namCap3.png",
+   "namTeenGame": "nguoi/namTeenGame.png",
+   "namTeenBong": "nguoi/namTeenBong.png",
+   "coHoodieXanh": "nguoi/coHoodieXanh.png",
+   "coTapThe": "nguoi/coTapThe.png",
+   "coJean": "nguoi/coJean.png",
+   "chiCongNhan": "nguoi/chiCongNhan.png",
+   "namTocNhuom": "nguoi/namTocNhuom.png",
+   "anhVanPhong": "nguoi/anhVanPhong.png",
+   "anhXeOm": "nguoi/anhXeOm.png",
+   "anhThun": "nguoi/anhThun.png",
+   "coGiao": "nguoi/coGiao.png",
+   "coHangXen": "nguoi/coHangXen.png",
+   "coBaVang": "nguoi/coBaVang.png",
+   "chuPolo": "nguoi/chuPolo.png",
+   "chuKySu": "nguoi/chuKySu.png",
+   "baNgoai": "nguoi/baNgoai.png",
+   "baGiao": "nguoi/baGiao.png",
+   "baNamBo": "nguoi/baNamBo.png",
+   "ongNgoai": "nguoi/ongNgoai.png",
+   "ongLaoNong": "nguoi/ongLaoNong.png",
    "coBanhMi": "nguoi/coBanhMi.png",
    "chuNuocMia": "nguoi/chuNuocMia.png",
    "baTraDa": "nguoi/baTraDa.png"

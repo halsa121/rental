@@ -83,6 +83,12 @@ h3 { margin: 16px 0 0; font: 400 22px/1.1 var(--pixel); }
 .person { display: flex; gap: 12px; align-items: flex-start; margin-top: 12px; }
 .person > div { flex: 1; min-width: 0; }
 .portrait { flex: none; width: 72px; height: 72px; background: #cfe3e6 0 -26px no-repeat; border: 2px solid var(--line); image-rendering: pixelated; background-origin: content-box; }
+.portrait.low { background-position-y: -40px; }
+.name-link { min-height: 0; min-width: 0; padding: 0; border: 0; background: none; font: 600 14px/1.5 var(--prose); text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.name-link:hover { background: none; color: var(--accent); }
+.kin { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.kin-button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 4px; font: 400 14px/1.4 var(--prose); text-align: left; }
+.kin-button > span:last-child { display: grid; min-width: 0; }
 .gauge { display: flex; align-items: center; gap: 8px; }
 dd .gauge { justify-content: flex-end; }
 .gauge .track { flex: 1; max-width: 120px; height: 10px; border: 2px solid var(--line); background: #fffaf0; }
@@ -160,7 +166,7 @@ dialog input[type='text'] {
 dialog .error { min-height: 21px; margin-top: 4px; color: var(--bad); }
 dialog .note { font-size: 12px; color: var(--muted); }
 
-.toasts { position: absolute; top: 84px; left: 50%; translate: -50% 0; display: grid; gap: 8px; justify-items: center; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); }
+.toasts { position: absolute; top: 132px; left: 50%; translate: -50% 0; display: grid; gap: 8px; justify-items: center; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); }
 .toasts .panel { padding: 8px 16px; }
 .toasts .good { border-left: 6px solid var(--good); }
 .toasts .bad { border-left: 6px solid var(--bad); }

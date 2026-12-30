@@ -1,6 +1,7 @@
 import { economy, findArea, findTrait, floors, maxAdults, time } from '../data';
 import { dateOf } from './clock';
 import { book } from './ledger';
+import { depart, settleIn } from './people';
 import { acceptance, climbFloors, costRatio, monthlyCost, monthlyKwh, roundMoney } from './pricing';
 import { chance, random } from './rng';
 import { averageMood, hardToClimb, renewChance, updateMood } from './satisfaction';
@@ -85,7 +86,7 @@ export function sign(state: GameState, { property, room, number }: RoomSpot, app
     unhappyWeeks: 0,
     complainedWeek: null,
   };
-  state.people.push(...applicant.people);
+  for (const person of applicant.people) settleIn(state, person, number);
   property.applicants = property.applicants.filter((a) => a.id !== applicant.id);
   addNews(state, 'good', `${adults[0]!.name} đã ký thuê phòng ${number} trong ${offer.months} tháng.`);
 }
@@ -197,7 +198,7 @@ export function checkExpiry(state: GameState, spot: RoomSpot, contract: Contract
 }
 
 /** Chốt hoá đơn cuối rồi trả phòng. Khách đang nợ thì trừ vào tiền cọc. */
-function settleAndLeave(state: GameState, { room }: RoomSpot, contract: Contract): void {
+export function settleAndLeave(state: GameState, { room }: RoomSpot, contract: Contract): void {
   const bill = currentBill(contract, state.week);
   payUtilities(state, contract);
   if (contract.debt > 0) book(state, 'debtCollected', Math.min(contract.deposit, contract.debt + bill.total));
@@ -206,8 +207,7 @@ function settleAndLeave(state: GameState, { room }: RoomSpot, contract: Contract
 }
 
 function vacate(state: GameState, room: Room, contract: Contract): void {
-  const leaving = new Set(contract.tenantIds);
-  state.people = state.people.filter((person) => !leaving.has(person.id));
+  depart(state, tenantsOf(state, contract));
   room.contract = null;
 }
 

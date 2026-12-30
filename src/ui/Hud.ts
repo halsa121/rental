@@ -24,6 +24,8 @@ export interface HudActions {
   openBuild(): void;
   build: Build;
   openAds(): void;
+  openPeople(): void;
+  openProfile(id: number): void;
   openLedger(): void;
   openNews(): void;
   openPrices(roomId: number): void;
@@ -64,6 +66,7 @@ export class Hud {
       ),
       el('nav', { className: 'tools panel', aria: { label: 'Quản lý' } },
         this.visitors,
+        button('Cư dân', () => actions.openPeople()),
         button('Xây dựng', () => actions.openBuild()),
         button('Quảng cáo', () => actions.openAds()),
         button('Sổ thu chi', () => actions.openLedger()),
@@ -158,7 +161,7 @@ export class Hud {
     const bill = currentBill(contract, state.week), last = contract.lastBill;
     const left = contract.endWeek - state.week;
     return [
-      ...people.map((person) => personLine(person, state.week, gauge(person.satisfaction, moodWord(person.satisfaction), 60, 45))),
+      ...people.map((person) => personLine(person, state.week, () => actions.openProfile(person.id), gauge(person.satisfaction, moodWord(person.satisfaction), 60, 45))),
       ...(factors.length ? [el('p', { className: 'muted' }, `Điều ảnh hưởng: ${factors.map((f) => `${f.label.toLowerCase()} ${f.value > 0 ? '+' : '−'}${Math.abs(f.value)}`).join(', ')}.`)] : []),
       ...(mood < 45 ? [el('p', { className: 'warn' }, 'Khách không vui, dễ bỏ đi trước hạn.')] : []),
       el('h3', {}, 'Tiền phòng'),

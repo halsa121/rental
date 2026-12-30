@@ -197,3 +197,13 @@ export function smallLevel5(guests: Guests = [], sleepers: readonly Figure[] = [
     own(84, (px, y) => { doormat(px, 40, y + 1, 20, R.leafCool); }),
   ], guests);
 }
+
+/**
+ * Chỗ khách làm một việc trong phòng. `at` là chỗ đặt chân: hoành độ trong hình phòng và độ sâu tính từ chân tường sau.
+ * `via` là chỗ đi bộ tới trước khi ngồi hoặc nằm vào chỗ; không có thì đi thẳng tới `at`.
+ * `turn` là nằm ngang, đầu quay sang trái. `crop` là phần hình còn thấy: nửa bề ngang (đơn vị cảnh) và chiều cao (điểm ảnh).
+ * `spare` là chỗ trải chiếu, chỉ dùng khi hết giường.
+ */
+export interface Spot { do: 'sleep' | 'baby' | 'cook' | 'desk' | 'study' | 'sofa' | 'wash' | 'hang'; at: readonly [number, number]; via?: readonly [number, number]; turn?: boolean; crop?: readonly [number, number]; spare?: boolean }
+/** Trong tư thế nằm, cằm cách bàn chân bấy nhiêu; cắt hình ngay dưới cằm thì vừa mép chăn của giường. */
+export const CHIN = 20.8, QUILT_CUT = 70;

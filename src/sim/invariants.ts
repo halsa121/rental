@@ -1,5 +1,5 @@
-import { findAd, findArea, findJob, findSegment, findTrait, floors, hasSharedLaundry, looks, maxAdults } from '../data';
-import { monthIndex } from './clock';
+import { findAd, findArea, findJob, findLook, findSegment, findTrait, floors, hasSharedLaundry, maxAdults } from '../data';
+import { monthIndex, WEEKS_PER_YEAR } from './clock';
 import { closingCash } from './ledger';
 import { priceProblem } from './pricing';
 import { roomsOf, splitHousehold, tenantsOf, type GameState, type Person } from './state';
@@ -61,7 +61,9 @@ export function findProblems(state: GameState): string[] {
 /** Mỗi người ở đúng một phòng, quan hệ khớp hai chiều, không phòng nào quá người. */
 function tenancyProblems(state: GameState, checkId: (id: number, what: string) => void): string[] {
   const problems: string[] = [];
-  const housed = new Set<number>();
+  /** Ai ở phòng nào. */
+  const housed = new Map<number, string>();
+  const everyone = Object.values(state.people);
   for (const property of state.properties) {
     for (const { room, number } of roomsOf(property)) {
       const wrongPrice = priceProblem(room.listed);
@@ -77,22 +79,30 @@ function tenancyProblems(state: GameState, checkId: (id: number, what: string) =
       if (priceProblem(contract.prices)) problems.push(`Phòng ${number} sai giá hợp đồng`);
       for (const id of contract.tenantIds) {
         if (housed.has(id)) problems.push(`Người ${id} ở hai phòng`);
-        housed.add(id);
+        housed.set(id, number);
       }
       problems.push(...lookupProblems(() => findSegment(contract.segmentId)));
     }
     problems.push(...property.ads.flatMap((ad) => lookupProblems(() => findAd(ad.channelId))));
     for (const applicant of property.applicants) {
       checkId(applicant.id, 'Hồ sơ');
-      problems.push(...lookupProblems(() => { findSegment(applicant.segmentId); findAd(applicant.channelId); }), ...familyProblems(applicant.people));
-      for (const person of applicant.people) checkId(person.id, 'Người');
+      problems.push(...lookupProblems(() => { findSegment(applicant.segmentId); findAd(applicant.channelId); }));
+      for (const person of applicant.people) {
+        checkId(person.id, 'Người');
+        everyone.push(person);
+        if (person.status !== 'nguoiNgoai') problems.push(`${person.name} đang hỏi phòng mà ghi là ${person.status}`);
+      }
     }
   }
-  for (const person of state.people) {
+  for (const [key, person] of Object.entries(state.people)) {
     checkId(person.id, 'Người');
-    if (!housed.has(person.id)) problems.push(`${person.name} không ở phòng nào`);
+    if (Number(key) !== person.id) problems.push(`${person.name} ghi sai mã`);
+    if (housed.has(person.id) !== (person.status === 'dangO')) problems.push(`${person.name} ghi là ${person.status} nhưng ${housed.has(person.id) ? 'vẫn' : 'không'} ở trong phòng`);
+    if ((person.leftWeek !== null) !== (person.status === 'daChuyenDi' || person.status === 'daMat')) problems.push(`${person.name} sai tuần rời đi`);
+    const { partner } = person;
+    if (partner?.married && housed.has(person.id) && housed.has(partner.id) && housed.get(person.id) !== housed.get(partner.id)) problems.push(`${person.name} không ở cùng phòng với vợ chồng`);
   }
-  return [...problems, ...familyProblems(state.people)];
+  return [...problems, ...familyProblems(everyone)];
 }
 
 function lookupProblems(find: () => unknown): string[] {
@@ -109,11 +119,12 @@ function familyProblems(people: readonly Person[]): string[] {
   const byId = new Map(people.map((person) => [person.id, person]));
   for (const person of people) {
     const { id, name } = person;
-    if (person.partnerId !== null && (person.partnerId === id || byId.get(person.partnerId)?.partnerId !== id)) problems.push(`${name} có bạn đời không khớp`);
-    if (person.parentIds.some((p) => p === id || !byId.get(p)?.childIds.includes(id))) problems.push(`${name} có bố mẹ không khớp`);
+    const { partner } = person, back = partner && byId.get(partner.id)?.partner;
+    if (partner && (partner.id === id || back?.id !== id || back.married !== partner.married || back.since !== partner.since)) problems.push(`${name} có bạn đời không khớp`);
+    // Bố mẹ luôn sinh trước con đủ lâu, nên không ai là tổ tiên của chính mình
+    if (person.parentIds.length > 2 || person.parentIds.some((p) => { const parent = byId.get(p); return !parent?.childIds.includes(id) || person.birthWeek - parent.birthWeek < 15 * WEEKS_PER_YEAR; })) problems.push(`${name} có bố mẹ không khớp`);
     if (person.childIds.some((c) => c === id || !byId.get(c)?.parentIds.includes(id))) problems.push(`${name} có con không khớp`);
-    if (!looks.some((look) => look.id === person.look)) problems.push(`${name} không có hình`);
-    problems.push(...lookupProblems(() => { person.traitIds.forEach(findTrait); if (person.jobId !== null) findJob(person.jobId); }));
+    problems.push(...lookupProblems(() => { findLook(person.look); person.traitIds.forEach(findTrait); if (person.jobId !== null) findJob(person.jobId); }));
   }
   return problems;
 }

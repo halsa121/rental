@@ -1,17 +1,21 @@
 import Phaser from 'phaser';
+import { ageOf } from '../sim/clock';
 import { tenantsOf, type GameState, type Property, type Side } from '../sim/state';
-import { stripOf, type Manifest } from './assets';
-import { BUILDING_X, BUILDING_W, DEPTH, GATE_WAY, LANE_FEET, laneY, stairX, YARD_FEET, YARD_FRONT, yardEnds } from './layout';
-import { planRoute, type Doors, type Place } from './routes';
-import { Walker } from './Walker';
+import { stripOf, type Manifest, type Spot } from './assets';
+import { BUILDING_X, BUILDING_W, DEPTH, GATE_WAY, FLOOR_DEPTH, LANE_FEET, laneY, stairX, YARD_FEET, YARD_FRONT, yardEnds } from './layout';
+import { INDOOR_FEET, planRoute, type Doors, type Place } from './routes';
+import { Walker, type Act, type Load } from './Walker';
 
 /** Bác trông xóm, lúc nào cũng có mặt. */
 const KEEPER = 'bacGai';
 /** Khách qua đường. Nhóm hai người thì đi cạnh nhau. */
 const PASSERS: readonly (readonly string[])[] = [
   ['chiVanPhong'], ['coVayVang'], ['namCaro'], ['congNhan'], ['ongCu'], ['nuSoc'], ['anhKhoac'], ['nuSinhAoDai'], ['meTre', 'beTrai'],
+  ['coTapThe'], ['namTocNhuom'], ['anhVanPhong'], ['nuCap3'], ['namCap3'], ['coHangXen'], ['chuPolo'], ['baGiao', 'beNa'], ['ongNgoai', 'beKem'], ['coJean'],
 ];
 const PASSERS_AT_ONCE = 6;
+/** Dưới tuổi này thì chưa biết đi, chỉ ở trong phòng. Từ tuổi này thì phụ nấu ăn, giặt giũ, bê đồ. */
+const TODDLER = 2, HELPER = 14;
 /** Số nhóm khách chờ xem phòng cùng đứng trong sân. */
 const WAITING_AT_ONCE = 4;
 /** Vỉa hè chia hai làn: đi sau và đi trước các xe hàng. */
@@ -32,15 +36,28 @@ const chance = (p: number): boolean => Phaser.Math.RND.frac() < p;
 const pick = <T>(list: readonly T[]): T => list[Between(0, list.length - 1)]!;
 
 type Home = Extract<Place, { at: 'room' }>;
+/** Một chặng: đi tới đâu, bê gì theo, tới nơi làm gì, trong bao lâu. */
+interface Step {
+  place: Place;
+  act?: Act | undefined;
+  load?: Load | undefined;
+  ms?: number;
+}
 /** Người trong xóm: khách thuê, khách đang chờ xem phòng và bác trông xóm. */
 interface Local {
   look: string;
+  age: number;
   walker: Walker;
   place: Place;
   /** Phòng đang thuê; null là chưa có phòng. */
   home: Home | null;
   /** `leaving` là phải đi ra phố, `gone` là đang trên đường ra. */
   mood: 'here' | 'leaving' | 'gone';
+  /** Các chặng đã định sẵn, ví dụ giặt xong thì phơi rồi mang giỏ về. */
+  plan: Step[];
+  asleep: boolean;
+  /** Có người đang đi tới bắt chuyện. */
+  talking?: boolean;
 }
 interface Passer {
   group: readonly string[];
@@ -63,6 +80,10 @@ export class Town {
     private manifest: Manifest,
     private state: () => GameState,
     private doorX: Doors,
+    /** Mép trái và các chỗ sinh hoạt của một phòng, hoặc của khu giặt chung. */
+    private roomSpots: (side: Side, level: number, slot: number | 'bay') => { x: number; spots: readonly Spot[] } | null,
+    /** Trời đã tối chưa. */
+    private night: () => boolean,
     /** Chỗ khách hay ghé trên vỉa hè. */
     private stalls: readonly number[],
   ) {
@@ -86,6 +107,9 @@ export class Town {
   update(ms: number): void {
     for (const [key, local] of this.locals) {
       local.walker.update(ms);
+      // Trời tối thì ai đang ở trong phòng cũng bỏ dở việc đi ngủ, trời sáng thì dậy, mỗi người một lúc
+      if (!local.asleep && local.home && local.plan.length === 0 && local.place.at === 'room' && local.walker.resting && this.night()) local.walker.waitMs = Math.min(local.walker.waitMs, Between(0, 1500));
+      if (local.asleep && !this.night()) { local.asleep = false; local.walker.waitMs = Math.min(local.walker.waitMs, Between(0, 3500)); }
       if (!local.walker.free) continue;
       if (local.mood === 'gone') {
         local.walker.destroy();
@@ -116,20 +140,38 @@ export class Town {
       this.locals.clear();
     }
     const wanted = this.residents();
-    for (const [key, { look, home }] of wanted) {
+    for (const [key, { look, age, home }] of wanted) {
       const local = this.locals.get(key);
       if (!local) {
-        this.arrive(key, look, home, settled);
-      } else if (local.home?.side !== home?.side || local.home?.level !== home?.level || local.home?.slot !== home?.slot) {
+        this.arrive(key, look, age, home, settled);
+        continue;
+      }
+      local.age = age;
+      if (local.look !== look) {
+        // Lớn thêm một lứa tuổi thì đổi hình tại chỗ
+        local.look = look;
+        local.walker.become(look);
+        local.walker.waitMs = 0;
+      }
+      if (local.home?.side !== home?.side || local.home?.level !== home?.level || local.home?.slot !== home?.slot) {
         local.home = home;
+        this.moveIn(local);
         local.walker.waitMs = 0;
       }
     }
     for (const [key, local] of this.locals) {
       if (wanted.has(key) || local.mood !== 'here') continue;
       local.mood = 'leaving';
+      local.plan = [];
       local.walker.waitMs = 0;
+      if (local.age < TODDLER) { local.walker.destroy(); this.locals.delete(key); }
     }
+  }
+
+  /** Mã khách thuê hoặc khách hỏi phòng ở điểm này, ưu tiên người đứng trước. */
+  personAt(x: number, y: number): number | null {
+    const hits = [...this.locals].filter(([key, { walker }]) => key !== KEEPER && walker.hit(x, y)).sort(([, a], [, b]) => b.walker.y - a.walker.y);
+    return hits[0] ? Number(hits[0][0]) : null;
   }
 
   private get property(): Property {
@@ -137,66 +179,169 @@ export class Town {
   }
 
   /** Những người phải có mặt lúc này, theo khoá riêng của từng người. */
-  private residents(): Map<string, { look: string; home: Home | null }> {
+  private residents(): Map<string, { look: string; age: number; home: Home | null }> {
     const state = this.state(), { buildings, applicants } = this.property;
-    const all = new Map<string, { look: string; home: Home | null }>([[KEEPER, { look: KEEPER, home: null }]]);
+    const all = new Map<string, { look: string; age: number; home: Home | null }>([[KEEPER, { look: KEEPER, age: 60, home: null }]]);
+    const ageNow = ({ birthWeek }: { birthWeek: number }) => ageOf(birthWeek, state.week);
     for (const { side, floors } of buildings) for (const floor of floors) {
       floor.slots.forEach((room, slot) => {
         if (!room?.contract) return;
-        tenantsOf(state, room.contract).forEach((person, i) => all.set(`${person.id}`, { look: person.look, home: { at: 'room', side, level: floor.level, slot, dx: [0, -8, 8][i % 3]! } }));
+        tenantsOf(state, room.contract).forEach((person, i) => all.set(`${person.id}`, { look: person.look, age: ageNow(person), home: { at: 'room', side, level: floor.level, slot, dx: [0, -8, 8][i % 3]! } }));
       });
     }
-    for (const { people } of applicants.slice(0, WAITING_AT_ONCE)) for (const person of people) all.set(`${person.id}`, { look: person.look, home: null });
+    for (const { people } of applicants.slice(0, WAITING_AT_ONCE)) for (const person of people) all.set(`${person.id}`, { look: person.look, age: ageNow(person), home: null });
     return all;
   }
 
   // ---- Người trong xóm ------------------------------------------------------
 
-  private arrive(key: string, look: string, home: Home | null, settled: boolean): void {
+  private arrive(key: string, look: string, age: number, home: Home | null, settled: boolean): void {
     const { left, right } = this.ends(), start: Place = { at: 'street', x: chance(0.5) ? left : right, y: pick(PAVEMENT) };
-    const local: Local = { look, home, walker: new Walker(this.scene, this.manifest, look, start.x, start.y), place: start, mood: 'here' };
+    const local: Local = { look, age, home, walker: new Walker(this.scene, this.manifest, look, start.x, start.y), place: start, mood: 'here', plan: [], asleep: false };
     this.locals.set(key, local);
-    if (settled) this.settle(local, home && chance(0.7) ? home : home && chance(0.7) ? this.inYard() : { at: 'yard', x: Between(GATE_WAY + 40, 345) });
+    if (home && age < TODDLER) return this.settle(local, this.cradle(local, home));
+    if (home && !settled) this.moveIn(local);
+    if (!settled) return;
+    const step = home && chance(this.night() ? 0.95 : 0.7) ? this.homeStep(local, home) : null;
+    this.settle(local, step ?? { place: home && chance(0.7) ? this.inYard() : { at: 'yard', x: Between(GATE_WAY + 40, 345) } });
+  }
+
+  /** Khách mới bê thùng đồ từ chỗ đang đứng về phòng. */
+  private moveIn(local: Local): void {
+    local.plan = local.home ? [{ place: local.home, load: local.age >= HELPER ? 'thung-do' : undefined, ms: 3000 }] : [];
   }
 
   /** Đặt vào chỗ mà không đi bộ tới. Chỗ không có thì ra sân. */
-  private settle(local: Local, place: Place): void {
-    const door = place.at === 'room' ? this.doorX(place.side, place.level, place.slot) : null;
-    if (place.at === 'room' && door !== null) local.walker.warp(door, laneY(place.level) - 11);
-    else if (place.at === 'lane') local.walker.warp(place.x, laneY(place.level) + LANE_FEET);
+  private settle(local: Local, step: Step): void {
+    let { place } = step;
+    const { walker } = local, door = place.at === 'room' ? this.doorX(place.side, place.level, place.slot) : null;
+    if (place.at === 'room' && door !== null) {
+      const [x, y] = place.spot?.path.at(-1) ?? [door + place.dx, INDOOR_FEET];
+      walker.warp(x, laneY(place.level) + y);
+      if (step.act) walker.start(step.act);
+    } else if (place.at === 'lane') walker.warp(place.x, laneY(place.level) + LANE_FEET);
     else {
       place = { at: 'yard', x: place.at === 'yard' ? place.x : 300 };
-      local.walker.warp(place.x, YARD_FEET);
+      walker.warp(place.x, YARD_FEET);
     }
     local.place = place;
-    local.walker.waitMs = Between(500, 5000);
+    local.asleep = step.act?.pose === 'lie';
+    walker.waitMs = step.ms ? Between(1000, step.ms) : Between(500, 5000);
   }
 
   private stroll(local: Local): void {
-    const to = this.choosePlace(local), route = planRoute(local.place, to, this.doorX, (side) => this.property.buildings.some((b) => b.side === side && b.hasElevator));
+    const { walker, home } = local;
+    if (home && local.age < TODDLER && local.mood === 'here') return this.settle(local, this.cradle(local, home));
+    const step = this.nextStep(local), route = planRoute(local.place, step.place, this.doorX, (side) => this.property.buildings.some((b) => b.side === side && b.hasElevator));
     if (local.mood === 'leaving') local.mood = 'gone';
-    if (!route) return this.settle(local, { at: 'yard', x: 300 });
-    local.place = to;
-    local.walker.go(route);
-    local.walker.waitMs = local.mood === 'gone' ? 0 : to.at === 'room' ? Between(6000, 18_000) : Between(2000, 7000);
+    if (!route) return this.settle(local, { place: { at: 'yard', x: 300 } });
+    local.place = step.place;
+    local.asleep = step.act?.pose === 'lie';
+    walker.go(route, step.act, step.load);
+    walker.waitMs = local.mood === 'gone' ? 0 : step.ms ?? (step.place.at === 'room' ? Between(4000, 9000) : Between(2000, 7000));
   }
 
-  private choosePlace({ place: now, home, mood, look }: Local): Place {
-    const { left, right } = this.ends(), out: Place = { at: 'street', x: chance(0.5) ? left : right, y: pick(PAVEMENT) };
-    if (mood === 'leaving') return out;
-    const nearGate: Place = { at: 'yard', x: Between(GATE_WAY + 40, 345) };
+  private nextStep(local: Local): Step {
+    const { place: now, home, mood, look, age } = local, { left, right } = this.ends();
+    const out: Step = { place: { at: 'street', x: chance(0.5) ? left : right, y: pick(PAVEMENT) } };
+    if (mood === 'leaving') return { ...out, load: home && age >= HELPER ? 'thung-do' : undefined };
+    const planned = local.plan.shift();
+    if (planned) return planned;
+    const nearGate: Step = { place: { at: 'yard', x: Between(GATE_WAY + 40, 345) } };
     if (!home) {
       // Khách chờ xem phòng quanh quẩn gần cổng, bác trông xóm thì đi khắp nơi
       if (look !== KEEPER || chance(0.4)) return nearGate;
       const { side, floors } = pick(this.property.buildings);
-      return chance(0.4) && floors.length ? this.onLane(side, pick(floors).level) : this.inYard();
+      return this.chat(local) ?? { place: chance(0.4) && floors.length ? this.onLane(side, pick(floors).level) : this.inYard() };
     }
+    if (this.night()) return this.homeStep(local, home) ?? { place: home };
     const dice = Phaser.Math.RND.frac();
-    // Vừa dọn tới hoặc vừa ở ngoài phố về thì vào phòng
-    if (dice < 0.5 || now.at === 'street') return now.at === 'room' ? this.onLane(home.side, home.level) : home;
-    if (dice < 0.65) return this.onLane(home.side, home.level);
-    if (dice < 0.8) return out;
-    return chance(0.3) ? nearGate : this.inYard();
+    // Vừa ở ngoài phố về thì vào phòng
+    if (now.at === 'street' || dice < 0.55) return this.homeStep(local, home) ?? { place: home };
+    if (dice < 0.75) return this.chat(local) ?? { place: this.onLane(home.side, home.level) };
+    if (dice < 0.85 && age > 6) return out;
+    return chance(0.3) ? nearGate : { place: this.inYard() };
+  }
+
+  // ---- Sinh hoạt trong phòng ------------------------------------------------
+
+  /** Một việc trong phòng mình, tuỳ tuổi và giờ. Không còn chỗ thì trả về null. */
+  private homeStep(local: Local, home: Home): Step | null {
+    const spots = this.spots(home.side, home.level, home.slot), { age } = local;
+    const free = (what: Spot['do'], spare = false) => spots.filter((spot) => spot.do === what && !!spot.spare === spare && !this.taken(local, home, spots.indexOf(spot)));
+    const use = (spot: Spot | undefined, pose: string, ms: number): Step | null => (spot ? this.useSpot(home, spots.indexOf(spot), spot, pose, ms) : null);
+    if (this.night()) return use(free('sleep')[0] ?? free('sleep', true)[0], 'lie', 60_000);
+    const jobs: (() => Step | null)[] = [
+      () => use(free('desk')[0] ?? free('study')[0], free('desk')[0] ? 'desk' : 'study', Between(9000, 16_000)),
+      () => use(free('study')[0], 'study', Between(8000, 14_000)),
+      () => use(pick(free('sofa')), 'desk', Between(8000, 14_000)),
+    ];
+    if (age >= HELPER) jobs.push(() => use(free('cook')[0], 'work', Between(8000, 13_000)), () => this.laundry(local, home));
+    return Phaser.Math.RND.shuffle(jobs).reduce<Step | null>((found, job) => found ?? job(), null);
+  }
+
+  /** Em bé nằm trên giường bố mẹ. */
+  private cradle({ look }: Local, home: Home): Step {
+    const spots = this.spots(home.side, home.level, home.slot), i = spots.findIndex((spot) => spot.do === 'baby');
+    if (i < 0) return { place: home };
+    const twin = [...this.locals.values()].filter((other) => other.age < TODDLER && other.home?.side === home.side && other.home.level === home.level && other.home.slot === home.slot && other.look < look).length;
+    const [x, y] = spots[i]!.at;
+    return this.useSpot(home, i, { ...spots[i]!, at: [x + twin * 7, y] }, this.night() ? 'lie' : 'idle', 8000);
+  }
+
+  /** Mang giỏ đồ đi giặt, phơi rồi mang giỏ về. Phòng không có góc giặt thì ra khu chung đầu tầng. */
+  private laundry(local: Local, home: Home): Step | null {
+    const own = this.spots(home.side, home.level, home.slot), bay: Home = { at: 'room', side: home.side, level: home.level, slot: 'bay', dx: 0 };
+    const where = own.some((spot) => spot.do === 'wash') ? home : bay, spots = where === home ? own : this.spots(bay.side, bay.level, 'bay');
+    const [wash, hang] = (['wash', 'hang'] as const).map((what) => spots.findIndex((spot) => spot.do === what));
+    if (wash === undefined || hang === undefined || wash < 0 || hang < 0 || this.taken(local, where, wash) || this.taken(local, where, hang)) return null;
+    // Đang ở ngoài thì về phòng lấy giỏ trước đã
+    const { place: now } = local, inside = now.at === 'room' && now.side === home.side && now.level === home.level && now.slot === home.slot;
+    const [first, ...rest]: Step[] = [
+      ...(inside ? [] : [{ place: home, ms: 1500 }]),
+      { ...this.useSpot(where, wash, spots[wash]!, 'work', 8000), load: 'gio-do' },
+      this.useSpot(where, hang, spots[hang]!, 'hang', 9000),
+      { place: home, load: 'gio-do', ms: 2000 },
+    ];
+    local.plan = rest;
+    return first!;
+  }
+
+  private spots(side: Side, level: number, slot: Home['slot']): readonly Spot[] {
+    return this.roomSpots(side, level, slot)?.spots ?? [];
+  }
+
+  /** Có người khác đang ở, hoặc đang đi tới, chỗ thứ `i` của phòng này. */
+  private taken(self: Local, { side, level, slot }: Home, i: number): boolean {
+    const claims = (place: Place) => place.at === 'room' && place.side === side && place.level === level && place.slot === slot && place.spot?.id === `${i}`;
+    return [...this.locals.values()].some((other) => other !== self && (claims(other.place) || other.plan.some((step) => claims(step.place))));
+  }
+
+  private useSpot(room: Home, i: number, { do: what, at, via, turn, crop }: Spot, pose: string, ms: number): Step {
+    const { side, level, slot } = room, left = this.roomSpots(side, level, slot)!.x, base = laneY(level), stand = via ?? at;
+    /** Độ sâu trong phòng tính từ chân tường sau đổi ra độ cao so với mép hành lang. */
+    const lift = (depth: number) => depth - FLOOR_DEPTH, x = left + stand[0];
+    const act: Act = { pose, steam: what === 'cook', ...(turn && pose === 'lie' ? { turn } : {}), ...(crop ? { crop: [crop[0] * this.manifest.density, crop[1]] as const } : {}), ...(via ? { at: [left + at[0], base + lift(at[1])] as const } : {}) };
+    return { place: { at: 'room', side, level, slot, dx: 0, spot: { id: `${i}`, path: [[x, INDOOR_FEET], [x, lift(stand[1])]] } }, act, ms };
+  }
+
+  // ---- Trò chuyện -----------------------------------------------------------
+
+  /** Tới bắt chuyện với một người đang đứng ngoài sân hoặc ngoài hành lang. */
+  private chat(local: Local): Step | null {
+    const idle = [...this.locals.values()].filter((other) => other !== local && other.mood === 'here' && other.age >= TODDLER && other.plan.length === 0 && (other.place.at === 'yard' || other.place.at === 'lane') && other.walker.resting && !other.talking && other.walker.waitMs > 800);
+    if (!idle.length || !chance(0.8)) return null;
+    const friend = pick(idle), there = friend.place as Extract<Place, { x: number }>, side = friend.walker.x > local.walker.x ? -1 : 1;
+    friend.talking = true;
+    // Đứng đợi người kia đi tới
+    friend.walker.waitMs = 40_000;
+    const then = () => {
+      friend.talking = false;
+      if (friend.mood !== 'here' || friend.place !== there || !friend.walker.resting) return;
+      friend.walker.start({ pose: 'talk', left: side < 0 });
+      friend.walker.waitMs = local.walker.waitMs = Between(6000, 10_000);
+    };
+    return { place: { ...there, x: friend.walker.x + side * 17 }, act: { pose: 'talk', left: side > 0, then } };
   }
 
   /** Một chỗ bất kỳ trước mặt các toà nhà. */

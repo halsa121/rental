@@ -1,6 +1,6 @@
 # Khu Trọ
 
-Game quản lý khu trọ ở Việt Nam, pixel art, chạy trên trình duyệt. Đang làm, hiện xong giai đoạn 3: cho thuê phòng, thu chi, xây từ 2 phòng lên ba toà nhà 8 tầng, nâng cấp phòng và lắp thang máy.
+Game quản lý khu trọ ở Việt Nam, pixel art, chạy trên trình duyệt. Đang làm, hiện xong giai đoạn 4: cho thuê phòng, thu chi, xây từ 2 phòng lên ba toà nhà 8 tầng, và cuộc sống của khách thuê từ lúc yêu nhau, cưới, sinh con tới khi con lớn ra riêng.
 
 Cần [Node.js](https://nodejs.org) 22.12 trở lên.
 
@@ -20,5 +20,6 @@ Bắt đầu: bấm **Quảng cáo** để đăng tin, bấm `x1` cho thời gia
 | Chạy, dừng | phím cách |
 | Tốc độ x1, x2, x4 | phím `1` `2` `3` |
 | Xem phòng, khách thuê, đổi giá | bấm vào phòng, `Esc` để đóng |
+| Xem hồ sơ và gia đình một người | bấm vào người, hoặc bấm tên; **Cư dân** có đủ mọi người, kể cả đã chuyển đi |
 
 Số liệu trong game là giả lập để chơi, không phải thống kê thật.

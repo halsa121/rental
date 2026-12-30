@@ -11,6 +11,7 @@ import { EXPENSE_LINES, findRoom, INCOME_LINES, roomsOf, type Applicant, type Ex
 import { openPanel, type Panel } from './dialogs';
 import { el } from './dom';
 import { formatChange, formatDate, formatMoney, formatMonth, formatPercent } from './format';
+import { showProfile } from './profile';
 import { button, choices, gauge, personLine, priceFields, rows } from './parts';
 
 type Toast = (message: string) => void;
@@ -57,7 +58,7 @@ function applicantList(session: Session, panel: Panel, toast: Toast, openAds: ()
     ...listed.map(({ applicant, blockers, suited }) => {
       const { people } = applicant, error = errorLine();
       return el('article', { className: 'applicant' },
-        el('div', { className: 'people' }, ...people.map((person) => personLine(person, state.week))),
+        el('div', { className: 'people' }, ...people.map((person) => personLine(person, state.week, () => showProfile(session, panel, person.id, back)))),
         rows([
           ['Khách', describeHousehold(applicant)],
           ['Thu nhập', `${formatMoney(people.reduce((sum, p) => sum + p.income, 0))}/tháng`],

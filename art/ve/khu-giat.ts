@@ -1,8 +1,8 @@
 import { PAPER, PLASTIC, SHADE, basin, block, lift, line, shadow, tap, tee, tubeLight, type Five } from './do-dac';
 import { BAY_W, STAIR_W, bay, laundryLevel1, opening, washBlock } from './khung-nha';
 import { BRASS, CREAM, WALNUT, awning, dryingRack, foldTable, hangingPlant, ledStrip, plant, slats, soapShelf, tallPlant, washer } from './noi-that';
-import { FRESH, ROOM_H, WALL, glazed, marble, openFrame, wetFloor } from './phong';
-import { mixHex, type Px } from './px';
+import { FRESH, ROOM_H, WALL, glazed, marble, openFrame, wetFloor, type Spot } from './phong';
+import { finePx, mixHex, type Px } from './px';
 import { R } from './ramps';
 
 /** Khu giặt phơi chung đầu tầng, cấp 1 đến 10. Vùng dùng được rộng 43 bên phải cầu thang. */
@@ -66,5 +66,22 @@ export function paintLaundry(level: number): Px {
   if (L >= 9) px.part(0x3b444e, (p) => { p.slab(X0 + 3, WALL + 36, 7, 12, 1, 0x4b5560); p.slab(X0 + 4.4, WALL + 37.6, 4.2, 4.2, 0.4, (i, j) => ((Math.floor(i * 1.4) + Math.floor(j * 1.4)) % 2 ? 0x2f3640 : PAPER)); p.slab(X0 + 4.4, WALL + 43.4, 4.2, 2, 0.4, 0x8fe0a0); });
   if (lux) { hangingPlant(px, 12, 14, 16); tallPlant(px, X1 - 7, WALL + 80, 0.7); } else if (L >= 7) plant(px, X1 - 7, WALL + 78, 0.8);
   openFrame(px, BAY_W);
+  return px;
+}
+
+/** Chỗ đứng giặt và chỗ đứng phơi. */
+export const laundrySpots = (level: number): Spot[] => [{ do: 'wash', at: [X0 + (level === 1 ? 14 : 11), 31] }, { do: 'hang', at: [X0 + 26, 28] }];
+
+/** Đồ người ta bê theo: giỏ quần áo và thùng các tông. Vẽ rời để dùng chung cho mọi người. */
+export function clothesBasket(): Px {
+  const px = finePx(17, 15);
+  for (const [x, c] of [[4.5, R.red], [9, R.gold], [12.5, R.blue]] as const) px.part(line(c), (p) => p.ellipse(x, 5, 3.4, 3.2, (i, j) => (i < x - 1 || j < 4 ? c[0] : c[1])));
+  px.part(line(R.blue), (p) => p.polyFine([[1, 5.5], [16, 5.5], [14, 14], [3, 14]], (i, j) => (j < 7.2 ? lift(R.blue[0], 0.4) : Math.floor(i / 2) % 2 && Math.floor(j / 2) % 2 ? R.blue[2] : i > 12 ? R.blue[1] : R.blue[0])));
+  return px;
+}
+export function movingBox(): Px {
+  const px = finePx(18, 16), c = R.woodPale;
+  px.part(line(c), (p) => { p.slab(1, 1, 16, 14, 0.8, (i, j) => (j < 4.4 ? lift(c[0], 0.4) : i > 14 ? c[2] : c[1]), undefined, 1, true); });
+  px.rect(7.5, 1.5, 3, 13, lift(c[0], 0.6)); px.rect(1.5, 4.5, 15, 0.5, c[3]); px.rect(3, 9, 3, 0.5, c[3]); px.rect(3, 10.5, 2, 0.5, c[3]);
   return px;
 }

@@ -49,25 +49,26 @@ Mỗi hình phòng có thêm bản trống `phong-trong-<hạng>-<cấp>`, vẽ 
 
 ## Nhân vật
 
-Vẽ gốc ở khung 44 × 70, thu còn 80% (`fitPerson`, cao khoảng 38) để hai người nằm vừa giường đôi. Mỗi người một dải 40 khung hình, nhìn chếch sang phải, quay trái bằng cách lật hình.
+Vẽ gốc ở khung 44 × 70, thu còn 80% (`fitPerson`, cao khoảng 38) để hai người nằm vừa giường đôi. Mỗi người 68 khung hình, xếp lưới 17 cột, nhìn chếch sang phải, quay trái bằng cách lật hình. Thứ tự và tốc độ từng tư thế nằm ở `character.anims` trong manifest.
 
-| Hoạt ảnh | Khung hình | Tốc độ |
-|---|---|---|
-| `idle` | 0-7 | 3 hình/giây |
-| `walk` | 8-15 | 10 hình/giây |
-| `sleep` | 16-19 | 1 hình/giây |
-| `up` (lên cầu thang, vào phòng, nhìn từ lưng) | 20-27 | 10 hình/giây |
-| `down` (xuống cầu thang, ra khỏi phòng) | 28-35 | 10 hình/giây |
-| `sit` (ngồi ghế nhựa) | 36-39 | 2 hình/giây |
+| Tư thế | Dùng khi |
+|---|---|
+| `idle`, `walk` | đứng, đi |
+| `up`, `down` | lên xuống cầu thang, vào và ra phòng |
+| `sit` | ngồi ghế nhựa ở quán nước |
+| `hold` | bê giỏ đồ (`gio-do`) hoặc thùng đồ (`thung-do`) |
+| `work`, `hang` | nấu ăn hoặc giặt đồ; phơi đồ (nhìn từ lưng) |
+| `desk`, `study` | ngồi bàn hoặc sofa (nhìn từ lưng); ngồi đất đọc sách |
+| `talk` | trò chuyện |
+| `lie` | ngủ, có sẵn gối và chăn |
 
-Khi ngủ, người nằm ngửa, đầu quay vào tường sau (nệm trải sàn thì đầu quay sang trái), chăn vẽ đè từ ngực xuống.
-
-Đã có 20 người trong `EVERYONE`: 4 mẫu đã duyệt, 13 người trong xóm và khách qua đường (2 trẻ em), 3 người bán. Đổi bộ vẽ thì 4 mẫu này phải giữ nguyên từng điểm ảnh.
+Có 60 người trong `EVERYONE`: 4 mẫu đã duyệt, người trong xóm và khách qua đường, khách thuê đủ lứa tuổi, 3 người bán. Đổi bộ vẽ thì 4 mẫu này phải giữ nguyên từng điểm ảnh. `data/looks.json` ghi ai dùng cho tuổi, giới tính và màu da nào; tuổi nào cũng phải có hình, test sẽ báo nếu thiếu.
 
 Người đi cùng xe hoặc gánh hàng (`ON_THE_MOVE`) vẽ liền một hình với xe, mỗi loại một dải riêng, khai báo ở `movers()` trong `hang-rong.ts` và ở mục `movers` của manifest.
 
 ## Người đi lại trong cảnh
 
 - `src/game/routes.ts` tính đường: phòng → hành lang → cầu thang từng tầng (hoặc thang máy nếu toà đó đã lắp) → sân chung → cổng → vỉa hè. Vị trí cửa phòng lấy từ `door` trong manifest.
+- Chỗ ngủ, nấu ăn, học, xem tivi, giặt, phơi khai báo ở `spots` cạnh hình phòng (`flatSpots` trong `can-ho.ts`, `tinySpots` trong `phong-cap.ts`, `laundrySpots` trong `khu-giat.ts`), xuất ra manifest. Dời đồ đạc thì dời cả chỗ này.
 - `src/game/Town.ts` quyết định ai đi đâu, xe nào chạy. Chỉ để ngắm, không đọc hay ghi gì vào mô phỏng ngoài việc xem phòng nào đã xây.
 - Người ra vào phòng là khách thuê thật trong ván đang chơi.

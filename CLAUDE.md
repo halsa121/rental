@@ -24,6 +24,7 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - Mọi con số cân bằng nằm trong `data/*.json`, có schema zod ở `src/data/index.ts`. Kích thước hình nằm ở `src/game/layout.ts`.
 - Tiền là số nguyên đồng. Mọi khoản thu chi đi qua `book()` ở `sim/ledger.ts`, không cộng trừ thẳng vào `state.cash`, nếu không sổ sẽ lệch.
 - Đổi cấu trúc `GameState` thì sửa schema ở `sim/save.ts`, tăng `SAVE_VERSION` và thêm một mục `migrations`.
+- `state.people` giữ cả người đã đi và đã mất, tra bằng `findPerson`; người đang ở lấy từ `residents`. Quan hệ luôn ghi hai chiều, đổi tình trạng qua các hàm ở `sim/people.ts`.
 - Tin có `stop` làm game tự dừng: `money` luôn dừng, `visitors` thì người chơi tắt được.
 - Thêm quy tắc dữ liệu mới thì thêm kiểm tra vào `sim/invariants.ts`.
 - Chữ đưa vào DOM qua `ui/dom.ts` (`el`), không ghép chuỗi HTML.
@@ -37,6 +38,7 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - `tileSprite` của Phaser 3 làm nhoè hình có cạnh không phải luỹ thừa của 2. Hình lặp thì đặt nhiều tấm cạnh nhau.
 - Hình có 2 điểm ảnh mỗi đơn vị, nên chỉ zoom 1, 2, 4. Ở zoom 1 phải lọc LINEAR, nếu không nét mảnh bị rụng.
 - Đừng xoá cả thư mục `public/assets/` khi `npm run dev` đang chạy: Vite sẽ trả về trang HTML thay cho hình.
+- Kịch bản thử hoạt ảnh thì đọc `khuTro.scene.town.locals`: `walker.pose`, `walker.load`, `plan`.
 - `Phaser.Math.RND` chỉ có sau khi game khởi tạo, nên đọc lúc cần, đừng gán ở đầu file.
 - `src/debug.ts` chỉ được gọi sau `import.meta.env.DEV`.
 - Chữ trong canvas phải qua `createPixelText`; điểm của VT323 không vuông nên cần kéo ngang 1,25 lần.
@@ -49,6 +51,7 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - Khu trọ tối đa 3 toà (`giua`, `trai`, `phai`), mua lô đất hai bên. Mỗi toà có tầng, cầu thang, thang máy riêng; chung cổng, sân, uy tín, sổ thu chi. Hàm giá nhận `Place` (khu trọ, toà, tầng).
 - Phòng nào cũng có nhà vệ sinh khép kín. Rất Nhỏ, Nhỏ, Nhỏ+ giặt ở khu chung đầu tầng, phòng to hơn có chỗ giặt phơi riêng.
 - Tầng mới được giao 2 phòng, các ô còn lại xây dần. Không đổi loại sàn sau khi xây. Mỗi toà tối đa 8 tầng ở.
+- Sofa quay lưng ra ngoài, mặt vào tivi.
 - Người lớn tối đa phụ thuộc cả hạng lẫn cấp phòng: dùng `maxAdults(size, level)`.
 - Một tuần là 6 giây ở x1. Một ngày đêm trên màn hình là một tháng trong game, chỉ để ngắm.
 - Phá sản: tiền âm 3 lần chốt tháng liên tiếp, hoặc nợ quá 3 tháng doanh thu. Vay gia đình một lần để cứu.

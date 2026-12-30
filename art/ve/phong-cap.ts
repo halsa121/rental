@@ -5,8 +5,8 @@ import {
 import {
   CREAM, WALNUT, airCon, foldTable, fridge, glassWindow, ironCot, kitchenSet, ledPanel, ledStrip, loftCurtain, officeChair, pegboard, plant, rattanBasket, router, rug, slats, stringLights, trashBin, wardrobe, workDesk,
 } from './noi-that';
-import { flatDoor, paintFlat } from './can-ho';
-import { DOORS, FRESH, WALL, at, broomAt, compose, own, rentSignAt, smallLevel1, smallLevel5, sun, type Finish, type Guests, type Item, type Look } from './phong';
+import { flatDoor, flatSpots, paintFlat } from './can-ho';
+import { CHIN, DOORS, FRESH, QUILT_CUT, WALL, at, broomAt, compose, own, rentSignAt, smallLevel1, smallLevel5, sun, type Finish, type Guests, type Item, type Look, type Spot } from './phong';
 import { type Px } from './px';
 import { R } from './ramps';
 
@@ -88,3 +88,21 @@ export function paintRoom(size: RoomSize, level: number, guests: Guests = []): P
 export function doorOf(size: RoomSize, level: number): number {
   return size === 'ratNho' ? (level < 5 ? DOORS.smallLevel1 : DOORS.smallLevel5) : flatDoor(size);
 }
+
+/** Phòng Rất Nhỏ: nệm hoặc giường đơn ở cấp thấp, gác lửng và bàn học từ cấp 5. */
+function tinySpots(L: number): Spot[] {
+  if (L < 5) {
+    return [
+      { do: 'sleep', at: [43.5, 14], via: [38, 42], turn: true }, { do: 'baby', at: [30, 20], via: [38, 42] },
+      { do: 'sleep', at: [88, 60], turn: true, spare: true },
+      { do: 'study', at: [60, 80] }, ...(L >= 3 ? [{ do: 'cook', at: [66, 64] } as const] : []),
+    ];
+  }
+  const ladder = [10, 68] as const;
+  return [
+    ...[24.5, 41.9].map((x): Spot => ({ do: 'sleep', at: [x, -32.4 + CHIN], via: ladder, crop: [8.6, QUILT_CUT] })), { do: 'baby', at: [33, -14], via: ladder },
+    { do: 'sleep', at: [78, 78], turn: true, spare: true },
+    { do: 'desk', at: [34, 43] }, { do: 'cook', at: [66, 64] }, { do: 'study', at: [48, 82] },
+  ];
+}
+export const spotsOf = (size: RoomSize, level: number): Spot[] => (size === 'ratNho' ? tinySpots(level) : flatSpots(size, level));

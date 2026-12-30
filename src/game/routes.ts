@@ -6,7 +6,13 @@ export type Place =
   | { at: 'street'; x: number; y: number }
   | { at: 'yard'; x: number }
   | { at: 'lane'; side: Side; level: number; x: number }
-  | { at: 'room'; side: Side; level: number; slot: number; dx: number };
+  | { at: 'room'; side: Side; level: number; slot: number | 'bay'; dx: number; /** Chỗ làm việc ở sâu trong phòng. */ spot?: Inner };
+
+/** Các mốc đi từ cửa vào tới chỗ: hoành độ, và độ cao so với mép trên hành lang. `id` để biết hai người có tranh nhau một chỗ không. */
+export interface Inner {
+  id: string;
+  path: readonly (readonly [number, number])[];
+}
 
 /** Điểm mốc trên đường đi. Hai mốc cùng `zone` thì đi thẳng tới nhau được. */
 export interface Waypoint {
@@ -15,15 +21,15 @@ export interface Waypoint {
   zone: string;
 }
 
-/** Hoành độ giữa cửa phòng; null nếu ô đó chưa xây hoặc không còn. */
-export type Doors = (side: Side, level: number, slot: number) => number | null;
+/** Hoành độ giữa cửa phòng, hoặc giữa lối vào khu giặt chung (`bay`); null nếu ô đó chưa xây hoặc không còn. */
+export type Doors = (side: Side, level: number, slot: number | 'bay') => number | null;
 /** Toà nào có thang máy. */
 export type Lifts = (side: Side) => boolean;
 
 /** Tên vùng trong buồng thang máy bắt đầu bằng chữ này, ai đang ở trong thì không nhìn thấy. */
 export const LIFT = 'lift:';
 /** Chân người đứng trong phòng, ngay sau ngưỡng cửa. */
-const INDOOR_FEET = -11;
+export const INDOOR_FEET = -11;
 /** Người đi ngang qua cổng ở mép trong vỉa hè. */
 const GATE_STREET_Y = YARD_FRONT + 9;
 
@@ -39,6 +45,8 @@ function wayOut(place: Place, doors: Doors, lifts: Lifts): Waypoint[] | null {
       const door = doors(side, level, place.slot);
       if (door === null) return null;
       x = door;
+      const inner = place.spot?.path ?? [];
+      for (let i = inner.length - 1; i >= 0; i--) out.push({ x: inner[i]![0], y: laneY(level) + inner[i]![1], zone: `spot:${here}:${place.slot}:${place.spot!.id}:${i}` });
       out.push({ x: door + place.dx, y: laneY(level) + INDOOR_FEET, zone: `room:${here}:${place.slot}` });
       if (place.dx) out.push({ x: door, y: laneY(level) + INDOOR_FEET, zone: `room:${here}:${place.slot}` });
     }

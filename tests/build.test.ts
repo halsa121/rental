@@ -142,7 +142,7 @@ describe('thang máy và khu giặt', () => {
 
   it('người già và hộ có con nhỏ ngại tầng cao, có thang máy thì hết ngại', () => {
     const state = withDebugTower(start(RICH)), property = state.properties[0]!;
-    const guest = (age: number): Person => ({ id: 1, name: 'A', gender: 'nam', birthWeek: -age * 48, jobId: 'xe-om-cong-nghe', income: 30_000_000, traitIds: [], satisfaction: 60, look: 'chuBaLo', partnerId: null, parentIds: [], childIds: [] });
+    const guest = (age: number): Person => ({ id: 1, name: 'A', gender: 'nam', birthWeek: -age * 48, jobId: 'xe-om-cong-nghe', income: 30_000_000, traitIds: [], satisfaction: 60, look: 'chuBaLo', status: 'nguoiNgoai', leftWeek: null, partner: null, parentIds: [], childIds: [], history: [] });
     expect([62, 30, 4].map((age) => hardToClimb([guest(age)], 0))).toEqual([true, false, true]);
     const chance = (age: number, floor: number) => {
       const spot = roomsOf(property).find((r) => r.floor.level === floor)!;

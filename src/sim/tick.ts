@@ -3,6 +3,7 @@ import { updateApplicants } from './applicants';
 import { elevatorUpkeep } from './building';
 import { isLastWeekOfMonth } from './clock';
 import { billRoom, checkExpiry, checkUnhappy, liveOneWeek, roomUpkeep } from './contracts';
+import { forgetStrangers, liveLives } from './lifecycle';
 import { book, closeMonth } from './ledger';
 import { averageMood } from './satisfaction';
 import { roomsOf, tenantsOf, type GameState, type Property } from './state';
@@ -36,9 +37,11 @@ export function tick(state: GameState): void {
       book(state, 'landRent', findArea(property.regionId, property.areaId).area.landRent * property.buildings.length);
     }
     closeMonth(state);
+    forgetStrangers(state);
   }
   state.week += 1;
-  // 3. Tuần mới: hết hạn hợp đồng, khách tới hỏi phòng
+  // 3. Tuần mới: chuyện đời của khách thuê, hết hạn hợp đồng, khách tới hỏi phòng
+  if (!isBankrupt(state)) liveLives(state);
   for (const property of state.properties) {
     for (const spot of roomsOf(property)) if (spot.room.contract) checkExpiry(state, spot, spot.room.contract);
     if (!isBankrupt(state)) updateApplicants(state, property);

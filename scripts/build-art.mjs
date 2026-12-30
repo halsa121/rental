@@ -1,12 +1,29 @@
 // Xuất hình từ art/ve ra public/assets (PNG + manifest.json). Chạy: npm run art
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
+import { isMainThread, Worker, workerData } from 'node:worker_threads';
 import { personStrip, sheet, withArt } from './nap-ve.mjs';
 
 const OUT = new URL('../public/assets/', import.meta.url);
 mkdirSync(new URL('nguoi/', OUT), { recursive: true });
 
-await withArt(async (load) => {
-  const [canh, khung, { paintRoom, doorOf }, { DOOR_W }, { paintLaundry }, nguoi, { EVERYONE, ON_THE_MOVE }, rong] = await Promise.all(['canh', 'khung-nha', 'phong-cap', 'phong', 'khu-giat', 'nguoi', 'mau-nguoi', 'hang-rong'].map(load));
+// Vẽ người là phần lâu nhất nên chia cho các luồng phụ, luồng chính vẽ mọi thứ còn lại
+if (isMainThread) {
+  const count = Math.max(1, Math.min(6, availableParallelism() - 1));
+  const crew = Array.from({ length: count }, (_, i) => new Promise((done, fail) => new Worker(new URL(import.meta.url), { workerData: [i, count] }).on('error', fail).on('exit', (code) => (code ? fail(new Error(`Luồng vẽ người dừng với mã ${code}`)) : done()))));
+  await Promise.all([exportAll(), ...crew]);
+} else {
+  const [part, count] = workerData;
+  await withArt(async (load) => {
+    const [nguoi, { EVERYONE }] = await Promise.all(['nguoi', 'mau-nguoi'].map(load));
+    for (const [i, [name, person]] of Object.entries(EVERYONE).entries()) if (i % count === part) personStrip(nguoi, person).strip.save(new URL(`nguoi/${name}.png`, OUT));
+  });
+}
+
+function exportAll() { return withArt(async (load) => {
+  const [canh, khung, { paintRoom, doorOf, spotsOf }, { DOOR_W }, giat, nguoi, { EVERYONE, ON_THE_MOVE }, rong] = await Promise.all(['canh', 'khung-nha', 'phong-cap', 'phong', 'khu-giat', 'nguoi', 'mau-nguoi', 'hang-rong'].map(load));
+
+  const names = Object.keys(EVERYONE);
 
   /** Kích thước ghi trong manifest là đơn vị cảnh, mỗi đơn vị 2 × 2 điểm ảnh. */
   const sprites = {};
@@ -21,12 +38,15 @@ await withArt(async (load) => {
   for (let level = 1; level <= 10; level++) {
     for (const size of ['ratNho', 'nho', 'nhoRong', 'vua', 'toVua', 'lon']) {
       const door = doorOf(size, level) + DOOR_W / 2;
-      save(`phong-${size}-${level}`, paintRoom(size, level), { door });
+      save(`phong-${size}-${level}`, paintRoom(size, level), { door, spots: spotsOf(size, level) });
       save(`phong-trong-${size}-${level}`, paintRoom(size, level, null), { door });
     }
-    save(`giat-phoi-${level}`, paintLaundry(level));
+    save(`giat-phoi-${level}`, giat.paintLaundry(level), { spots: giat.laundrySpots(level) });
   }
   for (const w of [96, 144, 216, 288, 360, 432]) save(`o-trong-${w}`, khung.emptySlot(w));
+
+  save('gio-do', giat.clothesBasket());
+  save('thung-do', giat.movingBox());
 
   save('sanh', khung.lounge());
   save('dau-tang-tret', khung.groundBay());
@@ -62,15 +82,10 @@ await withArt(async (load) => {
   save('quan-tra-da', rong.teaStall(), { seats: rong.TEA_SEATS });
 
   // Nhân vật: mỗi người một dải khung hình.
-  const people = {}, anims = {};
-  let frame = {}, from = 0;
+  const people = Object.fromEntries(names.map((name) => [name, `nguoi/${name}.png`])), anims = {};
+  let from = 0;
   for (const [pose, { count, fps }] of nguoi.STRIP_POSES.map((pose) => [pose, nguoi.POSES[pose]])) { anims[pose] = { from, frames: count, fps }; from += count; }
-  for (const [name, person] of Object.entries(EVERYONE)) {
-    const { strip, ...size } = personStrip(nguoi, person);
-    strip.save(new URL(`nguoi/${name}.png`, OUT));
-    people[name] = `nguoi/${name}.png`;
-    frame = size;
-  }
+  const { strip: _, ...frame } = personStrip(nguoi, EVERYONE[names[0]], 1);
 
   // Người đi xe, gánh hàng: mỗi loại một dải, các tư thế nối tiếp nhau.
   const movers = {};
@@ -92,4 +107,4 @@ await withArt(async (load) => {
     if (entry.isFile() && !kept.has(path)) rmSync(new URL(path, OUT));
   }
   console.log(`Đã xuất ${Object.keys(sprites).length} hình, ${Object.keys(people).length} người, ${Object.keys(movers).length} xe và gánh hàng.`);
-});
+}); }

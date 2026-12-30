@@ -12,26 +12,27 @@ export function rows(pairs: readonly (readonly [string, string | Node])[]): HTML
   return el('dl', {}, ...pairs.flatMap(([term, value]) => [el('dt', {}, term), el('dd', {}, value)]));
 }
 
-/** Nửa người trên, cắt từ khung hình đầu của dải nhân vật. */
-export function portrait(person: Person): HTMLElement {
-  const box = el('span', { className: 'portrait', role: 'img', aria: { label: `Hình ${person.name}` } });
+/** Nửa người trên, cắt từ khung hình đầu của nhân vật. Trẻ em thấp hơn nên lấy khung thấp hơn. */
+export function portrait(person: Person, age: number): HTMLElement {
+  const box = el('span', { className: age < 13 ? 'portrait low' : 'portrait', role: 'img', aria: { label: `Hình ${person.name}` } });
   box.style.backgroundImage = `url("${ASSET_DIR}nguoi/${person.look}.png")`;
   return box;
 }
 
-export function jobOf(person: Person, week: number): string {
+export function jobOf(person: Person, age: number): string {
   if (person.jobId) return findJob(person.jobId).name;
-  return ageOf(person.birthWeek, week) >= 6 ? 'Học sinh' : 'Em bé';
+  return age >= 6 ? 'Học sinh' : 'Em bé';
 }
 
-/** "Trần Thị Lan, 20 tuổi" và "Sinh viên. Đúng hẹn". */
-export function personLine(person: Person, week: number, ...extra: Node[]): HTMLElement {
+/** Tên (bấm để xem hồ sơ), tuổi, nghề và tính cách. */
+export function personLine(person: Person, week: number, open: () => void, ...extra: Node[]): HTMLElement {
+  const age = ageOf(person.birthWeek, week);
   const traits = person.traitIds.map((id) => findTrait(id));
   return el('div', { className: 'person' },
-    portrait(person),
+    portrait(person, age),
     el('div', {},
-      el('strong', {}, person.name),
-      el('div', {}, `${ageOf(person.birthWeek, week)} tuổi, ${jobOf(person, week).toLowerCase()}`),
+      el('button', { type: 'button', className: 'name-link', title: `Xem hồ sơ ${person.name}`, onclick: open }, person.name),
+      el('div', {}, `${age} tuổi, ${jobOf(person, age).toLowerCase()}`),
       ...traits.map((trait) => el('div', { className: 'muted' }, `${trait.name}: ${trait.note.toLowerCase()}`)),
       ...extra,
     ),

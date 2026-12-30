@@ -4,6 +4,7 @@ import { execute, type Command } from '../src/sim/commands';
 import { offerBlocker, offerChance } from '../src/sim/contracts';
 import { totalExpense, totalIncome } from '../src/sim/ledger';
 import { fairRent, usualPrices } from '../src/sim/pricing';
+import { residents } from '../src/sim/people';
 import { averageMood } from '../src/sim/satisfaction';
 import { roomsOf, SIDES, type Building, type GameState, type Property } from '../src/sim/state';
 import { tick } from '../src/sim/tick';
@@ -172,7 +173,8 @@ export function play(state: GameState, bot: Bot, weeks: number, check?: (state: 
     act(state, bot);
     const rooms = state.properties.flatMap(roomsOf);
     full += rooms.filter(({ room }) => room.contract).length / rooms.length;
-    if (state.people.length) { moods += averageMood(state.people); lived++; }
+    const people = residents(state);
+    if (people.length) { moods += averageMood(people); lived++; }
     tick(state);
     if (bot.build) {
       const property = state.properties[0]!, main = property.buildings[0]!;

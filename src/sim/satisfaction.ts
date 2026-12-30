@@ -21,6 +21,12 @@ export function laundryQueue(floor: Floor): number {
 /** Hộ có người già hoặc trẻ nhỏ thì ngại leo cầu thang. */
 export const hardToClimb = (people: readonly Person[], week: number): boolean => people.some((p) => { const age = ageOf(p.birthWeek, week); return age >= 60 || age <= 6; });
 
+/** Có người yêu, bố mẹ hoặc con cái đang ở phòng khác trong khu trọ. */
+function hasFamilyNearby(state: GameState, contract: Contract): boolean {
+  const near = (id: number) => state.people[id]?.status === 'dangO' && !contract.tenantIds.includes(id);
+  return tenantsOf(state, contract).some((p) => (p.partner && near(p.partner.id)) || p.parentIds.some(near) || p.childIds.some(near));
+}
+
 /** Các khoản làm khách vui hay buồn, chung cho cả phòng. */
 export function roomFactors(state: GameState, spot: RoomSpot, contract: Contract): MoodFactor[] {
   const { building, floor, room } = spot;
@@ -36,6 +42,7 @@ export function roomFactors(state: GameState, spot: RoomSpot, contract: Contract
     { label: 'Khu giặt phơi chung', value: laundry },
     { label: 'Chờ lượt giặt đồ', value: size.hasPrivateLaundry ? 0 : -laundryQueue(floor) * rules.laundryQueue },
     { label: 'Leo cầu thang cao', value: hardToClimb(people, state.week) ? -climbFloors(building, floor) * rules.climbPerFloor : 0 },
+    { label: 'Có người thân trong xóm', value: hasFamilyNearby(state, contract) ? rules.familyNearby : 0 },
     { label: 'Ở đông', value: -Math.min(rules.crowdMax, Math.max(0, extra) * rules.perExtraPerson) },
   ].map((f) => ({ ...f, value: Math.round(f.value) })).filter((f) => f.value !== 0);
 }

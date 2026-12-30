@@ -1,4 +1,5 @@
 import { ads, economy, findAd, type FloorType } from '../data';
+import { dismiss } from './applicants';
 import { buildElevator, buildFloor, buildRoom, buyLot, upgradeLaundry, upgradeRoom } from './building';
 import { evict, offerBlocker, offerChance, sign, type Offer } from './contracts';
 import { book } from './ledger';
@@ -93,13 +94,13 @@ export function execute(state: GameState, command: Command): CommandResult {
       const dear = costRatio(spot, spot.room, offer.prices, applicant.people) > 1.03;
       const why = dear ? 'Khách chê giá cao hơn chỗ khác.' : offer.depositMonths > 1 ? 'Khách thấy tiền cọc hơi nhiều.' : 'Khách còn phân vân, chưa ưng hẳn.';
       if (applicant.offersLeft > 0) return { ok: true, refusal: `${why} Bạn có thể đổi điều kiện và mời thêm ${applicant.offersLeft} lần.` };
-      dismiss(property, applicant);
+      dismiss(state, property, applicant);
       return { ok: true, refusal: `${why} Khách đã đi tìm chỗ khác.` };
     }
     case 'dismissApplicant': {
       const found = findApplicant(state, command.applicantId);
       if (!found) return fail('Khách này đã đi rồi.');
-      dismiss(found.property, found.applicant);
+      dismiss(state, found.property, found.applicant);
       return done;
     }
     case 'setRenewal': {
@@ -154,10 +155,6 @@ export function execute(state: GameState, command: Command): CommandResult {
       return done;
     }
   }
-}
-
-function dismiss(property: Property, applicant: Applicant): void {
-  property.applicants = property.applicants.filter((a) => a !== applicant);
 }
 
 export function findProperty(state: GameState, id: number): Property | undefined {

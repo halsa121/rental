@@ -17,7 +17,7 @@ export function withLevel(source: GameState, what: RoomSize | 'giat-phoi', level
 export function withDebugTower(source: GameState, count = 1): GameState {
   const state = structuredClone(source);
   const property = state.properties[0]!;
-  state.people = [];
+  state.people = {};
   property.applicants = [];
   property.buildings = SIDES.slice(0, count).map((side) => ({ side, floors: [], hasElevator: false }));
   for (const building of property.buildings) TOWER.forEach((type, i) => building.floors.push(createFloor(state, { property, building }, i + 2, type, floors.floorTypes[type].slots.length)));

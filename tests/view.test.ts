@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { floors, type FloorType, type RoomSize } from '../src/data';
+import { floors, looks, type FloorType, type RoomSize } from '../src/data';
 import { withDebugTower } from '../src/debug';
 import type { Manifest } from '../src/game/assets';
 import { daylightAt } from '../src/game/daylight';
 import {
-  BAY_W, BUILDING_W, BUILDING_X, clampScroll, defaultZoom, ELEVATOR_W, LANE_H, laneY, lotAt, lotSigns, nextZoom, refRect, ROOF_H, ROOM_H, SLAB_H, slotAt, slotRect, STAIR_W, worldBounds,
+  BAY_W, BUILDING_W, BUILDING_X, clampScroll, defaultZoom, ELEVATOR_W, FLOOR_DEPTH, LANE_H, laneY, lotAt, lotSigns, nextZoom, refRect, ROOF_H, ROOM_H, SLAB_H, slotAt, slotRect, STAIR_W, UNIT_W, worldBounds,
 } from '../src/game/layout';
 import { formatDate, formatMoney } from '../src/ui/format';
 import { findProblems } from '../src/sim/invariants';
@@ -81,11 +81,22 @@ describe('hình đã xuất', () => {
     const frames = Math.max(...Object.values(anims).map((a) => a.from + a.frames));
     for (const file of Object.values(people)) {
       const png = readFileSync(`public/assets/${file}`);
-      expect([png.readUInt32BE(16), png.readUInt32BE(20)], file).toEqual([frameW * frames, frameH]);
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)], file).toEqual([frameW * 17, frameH * Math.ceil(frames / 17)]);
     }
+    for (const { id } of looks) expect(people[id], id).toBeDefined();
     for (const { file, anims: moves, ...m } of Object.values(manifest.movers)) {
       const png = readFileSync(`public/assets/${file}`);
       expect([png.readUInt32BE(16), png.readUInt32BE(20)], file).toEqual([m.frameW * Math.max(...Object.values(moves).map((a) => a.from + a.frames)), m.frameH]);
+    }
+  });
+
+  it('phòng cấp nào cũng có chỗ ngủ, chỗ học và chỗ giặt, nằm gọn trong phòng', () => {
+    for (const [size, { width, hasPrivateLaundry }] of Object.entries(floors.roomSizes)) for (let level = 1; level <= floors.maxRoomLevel; level++) {
+      const { w, spots = [] } = manifest.sprites[`phong-${size}-${level}`]!, kinds = new Set(spots.map((spot) => spot.do)), name = `${size} cấp ${level}`;
+      expect(w, name).toBe(width * UNIT_W);
+      for (const kind of ['sleep', 'baby', 'study', ...(hasPrivateLaundry ? ['wash', 'hang'] : [])]) expect(kinds.has(kind as never), `${name} thiếu ${kind}`).toBe(true);
+      for (const { at: [x, y], via } of spots) for (const [i, j] of [[x, y], via ?? [x, y]] as const) expect(i > 6 && i < w && j < FLOOR_DEPTH && (j > 20 || via !== undefined), `${name}: ${i}, ${j}`).toBe(true);
+      expect(manifest.sprites[`phong-trong-${size}-${level}`]!.spots).toBeUndefined();
     }
   });
 

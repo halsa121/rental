@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { time } from '../data';
 import type { Session } from '../session';
 import { BUILDING_NAMES, roomNumber, type Building, type GameState, type Property, type Room, type Side } from '../sim/state';
-import { createPeopleAnims, createPixelText, levelTexture, personKey, pixelTextWidth, preloadAll, stripOf, type Manifest } from './assets';
+import { createPeopleAnims, createPixelText, levelTexture, personKey, pixelTextWidth, preloadAll, stripOf, type Manifest, type Spot } from './assets';
 import { daylightAt, mix } from './daylight';
 import {
   BAY_W, BUILDING_W, BUILDING_X, CURB_Y, DEPTH, ELEVATOR_W, GATE_X, IN_HOUSE, LANE_H, LOT_SIGN_Y, ROOF_H, ROOM_H, ROOMS_W, SLAB_H, STAIR_W, YARD_BACK, YARD_FRONT,
@@ -22,10 +22,14 @@ const BIKES: Record<Side, readonly (readonly [string, number])[]> = {
 const GARAGE_LAMPS = 7, COLUMNS = 7;
 const SKY_BANDS = 14;
 const DRAG_THRESHOLD = 6;
+/** Đèn đường sáng quá mức này là chạng vạng, khách bắt đầu về giường. Đêm chỉ dài vài giây nên phải đi sớm. */
+const NIGHT = 0.35;
 
 export interface WorldEvents {
   onSelect(slot: SlotRef | null): void;
   onZoom(zoom: number): void;
+  /** Bấm vào một người. */
+  onPerson(id: number): void;
   /** Bấm vào biển trên lô đất trống. */
   onLot(side: Side): void;
 }
@@ -51,6 +55,7 @@ export class WorldScene extends Phaser.Scene {
   private frame!: Phaser.GameObjects.Graphics;
   private selected: SlotRef | null = null;
   private lastSkyTint = -1;
+  private dark = false;
   private lastUpdate = performance.now();
   private center = { x: 0, y: 0 };
 
@@ -75,6 +80,7 @@ export class WorldScene extends Phaser.Scene {
     this.createEffects();
     this.createScenery();
     this.createPeople();
+    this.syncDaylight();
     this.frame = this.add.graphics().setDepth(DEPTH.select);
     this.syncProperty();
 
@@ -132,7 +138,9 @@ export class WorldScene extends Phaser.Scene {
         g.fillRect(72 - w, y, w * 2, 4);
       }
     }
-    g.generateTexture('quang-den', 144, 168).destroy();
+    g.generateTexture('quang-den', 144, 168).clear();
+    g.fillStyle(0xffffff, 0.75).fillRect(2, 0, 2, 2).fillRect(0, 2, 4, 2).fillRect(2, 4, 4, 2).fillRect(4, 6, 2, 2).fillRect(2, 8, 2, 2);
+    g.generateTexture('hoi-nuoc', 6, 10).destroy();
   }
 
   /** Đặt một hình, `x`, `y` là góc trên trái theo đơn vị cảnh. */
@@ -221,15 +229,28 @@ export class WorldScene extends Phaser.Scene {
   private createPeople(): void {
     createPeopleAnims(this, this.manifest);
     this.createSellers();
-    this.town = new Town(this, this.manifest, () => this.session.state, (side, level, slot) => this.doorX(side, level, slot), [STALLS.bread + 40, STALLS.juice + 36, STALLS.tea + 56]);
+    this.town = new Town(this, this.manifest, () => this.session.state, (side, level, slot) => this.doorX(side, level, slot), (side, level, slot) => this.roomSpots(side, level, slot), () => this.dark, [STALLS.bread + 40, STALLS.juice + 36, STALLS.tea + 56]);
   }
 
   /** Giữa cửa của một phòng đã xây. */
-  private doorX(side: Side, level: number, slot: number): number | null {
-    const floor = this.floorAt(side, level), room = floor?.slots[slot];
+  private doorX(side: Side, level: number, slot: number | 'bay'): number | null {
+    const floor = this.floorAt(side, level);
+    if (slot === 'bay') return floor ? BUILDING_X[side] + (BAY_W + STAIR_W) / 2 : null;
+    const room = floor?.slots[slot];
     if (!floor || !room) return null;
     const { x, w } = slotRect(side, floor, slot);
     return x + (this.info(this.roomTexture(room, w)).door ?? w / 2);
+  }
+
+  /** Mép trái và các chỗ sinh hoạt của một phòng, hoặc của khu giặt chung. */
+  private roomSpots(side: Side, level: number, slot: number | 'bay'): { x: number; spots: readonly Spot[] } | null {
+    const floor = this.floorAt(side, level);
+    if (!floor) return null;
+    if (slot === 'bay') return { x: BUILDING_X[side], spots: floor.laundryLevel === null ? [] : this.info(levelTexture(this.manifest, 'giat-phoi', floor.laundryLevel)).spots ?? [] };
+    const room = floor.slots[slot];
+    if (!room) return null;
+    const { x, w } = slotRect(side, floor, slot);
+    return { x, spots: this.info(this.roomTexture(room, w)).spots ?? [] };
   }
 
   private floorAt(side: Side, level: number) {
@@ -341,6 +362,7 @@ export class WorldScene extends Phaser.Scene {
   private syncDaylight(): void {
     const week = this.session.state.week % time.weeksPerMonth;
     const light = daylightAt((week + this.session.weekProgress) / time.weeksPerMonth);
+    this.dark = light.lamp > NIGHT;
     this.night.setFillStyle(light.tint);
     for (const lamp of [...this.lamps, ...this.garageLamps]) lamp.setAlpha(light.lamp);
     const signature = light.skyTop * 0x1000000 + light.skyBottom;
@@ -421,9 +443,10 @@ export class WorldScene extends Phaser.Scene {
     const release = (p: Phaser.Input.Pointer, click: boolean) => {
       if (from && !dragging && click) {
         const { scrollX, scrollY } = this.cameras.main;
-        const x = scrollX + p.x / this.zoom, y = scrollY + p.y / this.zoom, lot = lotAt(this.property, x, y);
+        const x = scrollX + p.x / this.zoom, y = scrollY + p.y / this.zoom, lot = lotAt(this.property, x, y), person = this.town.personAt(x, y);
         this.select(slotAt(this.property, x, y));
-        if (lot) this.hooks.onLot(lot);
+        if (person !== null) this.hooks.onPerson(person);
+        else if (lot) this.hooks.onLot(lot);
       }
       from = null;
       dragging = false;

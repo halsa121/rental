@@ -9,8 +9,20 @@ export interface SpriteInfo {
   lamp?: [number, number];
   /** Giữa lối ra vào của hình phòng. */
   door?: number;
+  /** Chỗ khách nấu ăn, học, ngủ… trong phòng, hoặc chỗ giặt phơi ở khu chung. */
+  spots?: Spot[];
   /** Chỗ ghế khách của quán nước. */
   seats?: number[];
+}
+
+/** Giải thích từng mục ở `Spot` trong art/ve/phong.ts. */
+export interface Spot {
+  do: 'sleep' | 'baby' | 'cook' | 'desk' | 'study' | 'sofa' | 'wash' | 'hang';
+  at: [number, number];
+  via?: [number, number];
+  turn?: boolean;
+  crop?: [number, number];
+  spare?: boolean;
 }
 
 type Anims = Record<string, { from: number; frames: number; fps: number }>;

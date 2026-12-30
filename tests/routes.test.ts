@@ -6,6 +6,7 @@ import { newGame } from '../src/sim/state';
 
 const property = withDebugTower(newGame({ seed: 1, regionId: 'tp-hcm', areaId: 'lang-dai-hoc-thu-duc' }), 2).properties[0]!;
 const doors: Doors = (side, level, slot) => {
+  if (slot === 'bay') return stairX(side) + 50;
   const floor = property.buildings.find((b) => b.side === side)?.floors.find((f) => f.level === level);
   if (!floor?.slots[slot]) return null;
   const { x, w } = slotRect(side, floor, slot);
@@ -17,6 +18,8 @@ const places: Place[] = [
   ...property.buildings.flatMap(({ side, floors }) => floors.map((floor) => ({ side, floor }))).flatMap(({ side, floor }): Place[] => [
     { at: 'lane', side, level: floor.level, x: stairX(side) + 440 },
     ...floor.slots.flatMap((room, slot): Place[] => (room && slot % 3 === 0 ? [{ at: 'room', side, level: floor.level, slot, dx: 7 }] : [])),
+    { at: 'room', side, level: floor.level, slot: 0, dx: 0, spot: { id: '1', path: [[stairX(side) + 130, -11], [stairX(side) + 130, -60]] } },
+    { at: 'room', side, level: floor.level, slot: 'bay', dx: 0, spot: { id: '0', path: [[stairX(side) + 45, -11], [stairX(side) + 45, -65]] } },
   ]),
 ];
 const zones = (route: Waypoint[]) => route.map((p) => p.zone).filter((zone, i, all) => zone !== all[i - 1]);

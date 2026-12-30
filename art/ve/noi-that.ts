@@ -258,15 +258,22 @@ export function rug(px: Px, x: number, y: number, w: number, h: number, c: Ramp)
     return u < 2.2 ? lift(a, 0.6) : u < 4 ? b : mixHex(a, PAPER, 0.25);
   }, undefined, 1, true));
 }
-/** Sofa quay mặt ra trước. `chaise` là phần duỗi chân bên phải của sofa chữ L. */
-export function sofa(px: Px, x: number, base: number, w: number, c: Five, chaise = 0): void {
-  const seat = base - 9, n = Math.max(2, Math.round((w - 8) / 15)), part = (w - 8) / n;
+/** Sofa quay mặt vào tường sau, nơi đặt tivi: gần người xem là lưng ghế, phía trong là nệm ngồi và gối tựa. */
+export function sofa(px: Px, x: number, base: number, w: number, c: Five): void {
+  const n = Math.max(2, Math.round((w - 8) / 15)), part = (w - 8) / n, back = base - 17, seat = back - 11;
   shadow(px, x + w / 2, base - 0.6, w / 2 + 2, 3, 0.42);
-  px.part(line(c), (p) => p.slab(x + 1, base - 24, w - 2, 18, 3, (_, j) => (j < base - 22.6 ? lift(c[0], 0.3) : j < base - 20 ? c[0] : c[1]), undefined, 1, true));
-  for (let k = 0; k < n; k++) { const sx = x + 4 + k * part; block(px, sx + 0.4, base - 3, part - 0.8, 8, 5.4, c, solid(lift(c[0], 0.2)), solid(c[1]), 2); px.part(c[3], (p) => p.slab(sx + 0.8, base - 21.4, part - 1.6, 9.6, 2.4, (i, j) => (j < base - 20.2 || i < sx + 2 ? lift(c[0], 0.28) : j > base - 13.6 ? c[2] : c[0]), undefined, 1, true)); }
-  px.part(line(c), (p) => { p.slab(x + 4, base - 4, w - 8, 2.8, 0.6, c[3]); for (const lx of [x, x + w - 5]) p.slab(lx, base - 16, 5, 15, 2, (i, j) => (j < base - 14.4 ? lift(c[0], 0.35) : i < lx + 1.4 ? c[0] : i > lx + 3.6 ? c[2] : c[1]), undefined, 1, true); });
-  if (chaise) { const cx = x + w - 5 - part; shadow(px, cx + part / 2, base + chaise - 0.6, part / 2 + 2, 2.4, 0.38); block(px, cx + 0.4, base + chaise, part + 3, chaise + 8, 6, c, solid(lift(c[0], 0.2)), solid(c[1]), 2); }
-  for (const [i, t] of [[7, R.flame], [w - 15, R.gold]] as const) px.part(line(t), (p) => p.slab(x + i, seat - 9, 8, 7.4, 2, (u, v) => (u < x + i + 1.6 || v < seat - 7.8 ? lift(t[0], 0.25) : t[1]), undefined, 1, true));
+  // Mép nệm ngồi phía tivi, rồi từng ô nệm
+  px.part(line(c), (p) => p.slab(x + 3, seat, w - 6, 13, 1.6, c[2], undefined, 1, true));
+  for (let k = 0; k < n; k++) { const sx = x + 4 + k * part; px.part(c[3], (p) => p.slab(sx + 0.3, seat + 0.8, part - 0.6, 11, 1.8, (i, j) => (j < seat + 2.2 || i < sx + 1.6 ? lift(c[0], 0.3) : i > sx + part - 2 ? c[1] : c[0]), undefined, 1, true)); }
+  // Gối tựa nhô lên sau lưng ghế
+  for (const [i, t] of [[6, R.flame], [w - 15, R.gold]] as const) px.part(line(t), (p) => p.slab(x + i, back - 5.6, 9, 8, 2, (u, v) => (u < x + i + 1.6 || v < back - 4.2 ? lift(t[0], 0.25) : t[1]), undefined, 1, true));
+  // Hai tay ghế chạy từ lưng ra phía tivi
+  for (const lx of [x, x + w - 5]) px.part(line(c), (p) => p.slab(lx, seat - 2, 5, 17, 2, (i, j) => (j < seat - 0.4 || i < lx + 1.4 ? lift(c[0], 0.35) : i > lx + 3.6 ? c[1] : c[0]), undefined, 1, true));
+  // Chân gỗ, lưng ghế: gờ trên bắt sáng, đường may chia theo ô nệm
+  px.part(line(R.wood), (p) => { for (const lx of [x + 3, x + w - 6]) p.slab(lx, base - 3, 3, 3, 0.5, R.wood[2]); });
+  px.part(line(c), (p) => p.slab(x, back, w, 15.4, 2.4, (i, j) => (j < back + 1.6 ? lift(c[0], 0.38) : j < back + 4 ? c[0] : j > base - 4 ? c[3] : i < x + 1.6 ? c[0] : i > x + w - 2.4 ? c[3] : c[2]), undefined, 1, true));
+  px.rect(x + 2.5, back + 4, w - 5, 0.5, c[3]);
+  for (let k = 1; k < n; k++) px.rect(x + 4 + k * part - 0.25, back + 4.5, 0.5, 8.5, c[3]);
 }
 export function beanBag(px: Px, x: number, base: number, c: Five): void {
   shadow(px, x, base - 0.6, 10, 3, 0.42);

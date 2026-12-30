@@ -5,6 +5,7 @@ import { withDebugTower } from '../src/debug';
 import { createRng, pickWeighted, poisson } from '../src/sim/rng';
 import { execute, type Command } from '../src/sim/commands';
 import { billRoom, currentBill, evictionCost, offerBlocker, offerChance, offerCost, roomBlocker, sign } from '../src/sim/contracts';
+import { residents } from '../src/sim/people';
 import { findProblems } from '../src/sim/invariants';
 import { book, closeMonth, closingCash, mergeMonths, totalExpense, totalIncome } from '../src/sim/ledger';
 import { acceptance, costRatio, fairRent, usualPrices } from '../src/sim/pricing';
@@ -23,7 +24,7 @@ const run = (state: GameState, command: Command) => {
 function person(state: GameState, more: Partial<Person> = {}): Person {
   return {
     id: takeId(state), name: 'Trần Thị Lan', gender: 'nu', birthWeek: state.week - 20 * 48, jobId: 'sinh-vien', income: 8_000_000, traitIds: ['dung-hen'],
-    satisfaction: 60, look: 'coToc', partnerId: null, parentIds: [], childIds: [], ...more,
+    satisfaction: 60, look: 'coToc', status: 'nguoiNgoai', leftWeek: null, partner: null, parentIds: [], childIds: [], history: [], ...more,
   };
 }
 function applicant(state: GameState, people: Person[] = [person(state)], more: Partial<Applicant> = {}): Applicant {
@@ -123,7 +124,7 @@ describe('quảng cáo và ứng viên', () => {
       for (let i = 0; i < 12; i++) { execute(state, { type: 'buyAd', propertyId: property.id, channelId: 'trang-dang-tin' }); tick(state); }
       expect(findProblems(state)).toEqual([]);
       for (const { people } of property.applicants) {
-        kinds.add(`${people.length}${people.some((p) => p.partnerId) ? ' đôi' : ''}${people.some((p) => p.parentIds.length) ? ' con' : ''}`);
+        kinds.add(`${people.length}${people.some((p) => p.partner) ? ' đôi' : ''}${people.some((p) => p.parentIds.length) ? ' con' : ''}`);
         for (const p of people) if (p.parentIds.length) expect(p.income).toBe(0); else expect(p.income).toBeGreaterThan(0);
       }
     }
@@ -234,7 +235,7 @@ describe('hợp đồng', () => {
     run(state, { type: 'endContract', roomId: spot.room.id });
     expect(totalIncome(state.ledger[0]!) - income).toBe(1_800_000);
     expect(spot.room.contract).toBeNull();
-    expect(state.people).toEqual([]);
+    expect(residents(state)).toEqual([]);
     expect(findProblems(state)).toEqual([]);
   });
 
@@ -328,7 +329,7 @@ describe('chơi dài', () => {
     const bot = BOTS[1]!, check = (state: GameState) => expect(findProblems(state)).toEqual([]);
     const state = withDebugTower(start(77));
     play(state, bot, 100, check);
-    expect(state.people.length).toBeGreaterThan(8);
+    expect(residents(state).length).toBeGreaterThan(8);
     const loaded = fromJson(toJson(state));
     if (!loaded.ok) throw new Error(loaded.reason);
     play(state, bot, 100, check);

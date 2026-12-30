@@ -2,7 +2,7 @@ import { economy, findArea, floors, hasSharedLaundry, type FloorType, type Gende
 import { usualPrices } from './pricing';
 import { createRng, type RngState } from './rng';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 /** Giá một phòng: thuê mỗi tháng, điện mỗi kWh, nước mỗi m³, dịch vụ mỗi người mỗi tháng. */
 export interface Prices {
@@ -101,6 +101,22 @@ export interface Property {
   applicants: Applicant[];
 }
 
+/** `nguoiNgoai`: chưa từng ở trọ, gồm khách đang hỏi phòng và người yêu ở nơi khác. */
+export const STATUSES = ['dangO', 'daChuyenDi', 'daMat', 'nguoiNgoai'] as const;
+export type Status = (typeof STATUSES)[number];
+
+export interface LifeEvent {
+  week: number;
+  text: string;
+}
+
+/** Người yêu, hoặc vợ chồng khi `married`. `since` là tuần bắt đầu yêu hoặc tuần cưới. */
+export interface Partner {
+  id: number;
+  married: boolean;
+  since: number;
+}
+
 export interface Person {
   id: number;
   name: string;
@@ -115,9 +131,15 @@ export interface Person {
   satisfaction: number;
   /** Tên bộ hình trong data/looks.json. */
   look: string;
-  partnerId: number | null;
+  status: Status;
+  /** Tuần chuyển đi hoặc qua đời. */
+  leftWeek: number | null;
+  /** Vợ hoặc chồng đã mất thì vẫn ghi ở đây. */
+  partner: Partner | null;
   parentIds: number[];
   childIds: number[];
+  /** Cũ trước, mới sau. */
+  history: LifeEvent[];
 }
 
 /** Một hộ tới hỏi phòng. Người trong hộ chưa nằm trong `state.people`. */
@@ -178,8 +200,8 @@ export interface GameState {
   cash: number;
   nextId: number;
   properties: Property[];
-  /** Người đang ở trọ. */
-  people: Person[];
+  /** Người đang ở trọ, người thân của họ, và người đã rời đi chưa lâu, theo mã. Khách đang hỏi phòng nằm trong `applicants`. */
+  people: Record<number, Person>;
   ledger: LedgerMonth[];
   finance: Finance;
   /** Cũ trước, mới sau. */
@@ -203,7 +225,7 @@ export function newGame(options: NewGameOptions): GameState {
     cash: economy.startCash,
     nextId: 1,
     properties: [],
-    people: [],
+    people: {},
     ledger: [{ month: 0, opening: economy.startCash, income: {}, expense: {} }],
     finance: newFinance(),
     news: [],
@@ -277,8 +299,7 @@ export function findRoom(state: GameState, roomId: number): RoomSpot | undefined
 }
 
 export function tenantsOf(state: GameState, contract: Contract): Person[] {
-  const ids = new Set(contract.tenantIds);
-  return state.people.filter((person) => ids.has(person.id));
+  return contract.tenantIds.flatMap((id) => state.people[id] ?? []);
 }
 
 /** Con là người có bố hoặc mẹ ở cùng hộ. */

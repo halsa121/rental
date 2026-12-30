@@ -20,6 +20,7 @@ import { formatDate, formatMoney } from './ui/format';
 import { openBuild } from './ui/building';
 import { openLevelSliders } from './ui/levelSliders';
 import { Hud } from './ui/Hud';
+import { openPeople, openProfile } from './ui/profile';
 import { openAds, openApplicants, openLedger, openNews, openPrices } from './ui/panels';
 
 /** Khu vực cố định cho giai đoạn 1-5. Màn chọn tỉnh tới ở giai đoạn 6. */
@@ -51,6 +52,8 @@ async function start(): Promise<void> {
     openAds: () => openAds(session),
     openBuild: () => openBuild(session, build, scene.selectedSide ?? 'giua'),
     build,
+    openPeople: () => openPeople(session),
+    openProfile: (id) => openProfile(session, id),
     openLedger: () => openLedger(session),
     openNews: () => openNews(session),
     openPrices: (roomId) => openPrices(session, roomId, toast),
@@ -75,6 +78,7 @@ async function start(): Promise<void> {
   const scene = new WorldScene(session, manifest, {
     onSelect: (slot) => hud.setSlot(slot),
     onZoom: (zoom) => hud.setZoom(zoom),
+    onPerson: (id) => openProfile(session, id),
     onLot: (side) => openBuild(session, build, side),
   });
   const game = new Phaser.Game({

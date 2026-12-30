@@ -9,6 +9,8 @@ import { SIDES, type Building, type Floor, type Property, type Side } from '../s
 export const UNIT_W = 96;
 export const ROOM_H = 166;
 export const LANE_H = 32;
+/** Sàn phòng sâu bấy nhiêu, từ chân tường sau tới mép hành lang. */
+export const FLOOR_DEPTH = 96;
 export const SLAB_H = 10;
 export const FLOOR_H = ROOM_H + LANE_H + SLAB_H;
 /** Mép trái của từng toà. Cổng và sân chung nằm giữa toà bên trái và toà giữa. */

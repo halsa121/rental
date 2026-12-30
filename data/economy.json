@@ -54,6 +54,7 @@
     "perExtraPerson": 5,
     "crowdMax": 10,
     "climbPerFloor": 3,
+    "familyNearby": 4,
     "complainBelow": 45,
     "complainEveryWeeks": 8,
     "leaveBelow": 35,

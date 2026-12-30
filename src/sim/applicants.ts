@@ -1,8 +1,9 @@
-import { ads, economy, findAd, findArea, findSegment, looks, names, segments, traits, type Gender, type HouseholdKind, type Segment } from '../data';
+import { ads, economy, findAd, findArea, findLook, findSegment, life, segments, type Gender, type HouseholdKind, type Segment } from '../data';
 import { ageOf, dateOf, WEEKS_PER_YEAR } from './clock';
 import { roomBlocker, unsuited } from './contracts';
+import { createPerson, sendAway } from './people';
 import { acceptance, listedRatio } from './pricing';
-import { chance, pick, pickWeighted, poisson, randomInt } from './rng';
+import { chance, pickWeighted, poisson, randomInt } from './rng';
 import { addNews, roomsOf, splitHousehold, takeId, type Applicant, type GameState, type Person, type Property, type RoomSpot } from './state';
 
 const STREAM = 'applicants';
@@ -46,9 +47,15 @@ function segmentWeights(property: Property, channelId: string): [Segment, number
   });
 }
 
+/** Khách thôi không hỏi phòng nữa. */
+export function dismiss(state: GameState, property: Property, applicant: Applicant): void {
+  property.applicants = property.applicants.filter((a) => a !== applicant);
+  if (sendAway(state, applicant.people)) addNews(state, 'plain', `${applicant.people[0]!.name} không thuê được phòng nên đã dọn đi nơi khác.`);
+}
+
 /** Khách cũ rời đi, tin hết hạn, khách mới tới. */
 export function updateApplicants(state: GameState, property: Property): void {
-  property.applicants = property.applicants.filter((applicant) => applicant.leaveWeek > state.week);
+  for (const applicant of property.applicants.filter(({ leaveWeek }) => leaveWeek <= state.week)) dismiss(state, property, applicant);
 
   const interest = priceInterest(state, property);
   const pull = monthDemand(property, state.week) * (0.5 + property.reputation / 100) * interest;
@@ -122,53 +129,36 @@ const ADULTS: Record<HouseholdKind, number> = { single: 1, singleParent: 1, room
 const hasChild = (kind: HouseholdKind): boolean => kind === 'singleParent' || kind === 'family';
 
 function createHousehold(state: GameState, property: Property, segment: Segment, kind: HouseholdKind): Person[] {
-  const used = new Set([...state.people, ...property.applicants.flatMap((a) => a.people)].map((p) => p.look));
-  const add = (person: Person): Person => { used.add(person.look); return person; };
+  const used = new Set([...Object.values(state.people).filter((p) => p.status === 'dangO'), ...property.applicants.flatMap((a) => a.people)].map((p) => p.look));
+  const add = (want: Parameters<typeof createPerson>[3]): Person => { const person = createPerson(state, STREAM, used, want); used.add(person.look); return person; };
   const [minAge, maxAge] = segment.age;
   // Ít nhất 22 tuổi mới có con đi cùng
-  const first = add(createPerson(state, used, { age: randomInt(state.rng, STREAM, hasChild(kind) ? Math.max(22, minAge) : minAge, maxAge), segment }));
+  const first = add({ age: randomInt(state.rng, STREAM, hasChild(kind) ? Math.max(22, minAge) : minAge, maxAge), segment });
   const people = [first];
   const age = ageOf(first.birthWeek, state.week);
   if (ADULTS[kind] === 2) {
     const together = kind !== 'roommates';
     const gender: Gender = together ? (first.gender === 'nam' ? 'nu' : 'nam') : first.gender;
     const otherAge = Math.min(maxAge, Math.max(minAge, age + randomInt(state.rng, STREAM, -3, 3)));
-    const second = add(createPerson(state, used, { age: otherAge, segment, gender }));
-    if (together) { first.partnerId = second.id; second.partnerId = first.id; }
+    const second = add({ age: otherAge, segment, gender });
+    if (together) {
+      // Có con thì đã cưới, chưa có con thì một nửa mới là người yêu
+      const youngest = Math.min(age, otherAge), married = kind === 'family' || (youngest >= life.marry.minAge && chance(state.rng, STREAM, 0.5));
+      const since = state.week - randomInt(state.rng, STREAM, 0, Math.min(6, youngest - minAge) * WEEKS_PER_YEAR);
+      first.partner = { id: second.id, married, since };
+      second.partner = { id: first.id, married, since };
+    }
     people.push(second);
   }
   if (hasChild(kind)) {
     const youngest = Math.min(...people.map((p) => ageOf(p.birthWeek, state.week)));
-    const child = add(createPerson(state, used, { age: randomInt(state.rng, STREAM, 0, Math.min(14, youngest - 20)), segment: null }));
+    const child = add({ age: randomInt(state.rng, STREAM, 0, Math.min(14, youngest - 20)), segment: null, skin: findLook(first.look).skin });
     child.name = `${first.name.split(' ')[0]} ${child.name.split(' ').slice(1).join(' ')}`;
     child.parentIds = people.map((p) => p.id);
     for (const parent of people) parent.childIds = [child.id];
     people.push(child);
   }
   return people;
-}
-
-function createPerson(state: GameState, used: ReadonlySet<string>, want: { age: number; segment: Segment | null; gender?: Gender }): Person {
-  const { rng } = state;
-  const gender = want.gender ?? pick(rng, STREAM, ['nam', 'nu'] as const);
-  const { family, [gender]: given } = names;
-  const job = want.segment && pick(rng, STREAM, want.segment.jobs);
-  const suited = looks.filter((look) => look.gender === gender && want.age >= look.ages[0] && want.age <= look.ages[1]);
-  const fresh = suited.filter((look) => !used.has(look.id));
-  return {
-    id: takeId(state),
-    name: `${pick(rng, STREAM, family)} ${pick(rng, STREAM, given.middle)} ${pick(rng, STREAM, given.given)}`,
-    gender,
-    birthWeek: state.week - want.age * WEEKS_PER_YEAR - randomInt(rng, STREAM, 0, WEEKS_PER_YEAR - 1),
-    jobId: job?.id ?? null,
-    income: job ? randomInt(rng, STREAM, job.income[0] / 100_000, job.income[1] / 100_000) * 100_000 : 0,
-    traitIds: want.segment && chance(rng, STREAM, 0.75) ? [pick(rng, STREAM, traits).id] : [],
-    satisfaction: economy.satisfaction.base,
-    look: pick(rng, STREAM, fresh.length ? fresh : suited).id,
-    partnerId: null,
-    parentIds: [],
-    childIds: [],
-  };
 }
 
 /** "Sinh viên, đi một mình", "Gia đình trẻ, 2 người lớn và 1 trẻ em". */

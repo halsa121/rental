@@ -3,6 +3,7 @@ import adsJson from '../../data/ads.json';
 import economyJson from '../../data/economy.json';
 import floorsJson from '../../data/floors.json';
 import jobsJson from '../../data/jobs.json';
+import lifeJson from '../../data/life.json';
 import looksJson from '../../data/looks.json';
 import namesJson from '../../data/names.json';
 import timeJson from '../../data/time.json';
@@ -98,6 +99,8 @@ const economySchema = z.strictObject({
     perExtraPerson: z.number(),
     crowdMax: z.number(),
     climbPerFloor: z.number(),
+    /** Có bố mẹ, con cái, người yêu ở phòng khác trong khu trọ. */
+    familyNearby: z.number(),
     complainBelow: z.number(),
     complainEveryWeeks: positiveInt,
     leaveBelow: z.number(),
@@ -163,8 +166,32 @@ export const genderSchema = z.enum(['nam', 'nu']);
 export type Gender = z.infer<typeof genderSchema>;
 const givenNames = z.strictObject({ middle: z.array(z.string()).min(1), given: z.array(z.string()).min(1) });
 const namesSchema = z.strictObject({ family: z.array(z.string()).min(1), nam: givenNames, nu: givenNames });
-/** Bộ hình nhân vật dùng được cho giới tính và độ tuổi nào. */
-const lookSchema = z.strictObject({ id: z.string(), gender: genderSchema, ages: range });
+export const skinSchema = z.enum(['sang', 'vang', 'ngam']);
+export type SkinTone = z.infer<typeof skinSchema>;
+/** Bộ hình nhân vật dùng được cho giới tính và độ tuổi nào. Lớn lên thì đổi sang bộ khác cùng màu da. */
+const lookSchema = z.strictObject({ id: z.string(), gender: genderSchema, skin: skinSchema, ages: range });
+
+/** Vòng đời. `yearly` là xác suất mỗi năm, sim/lifecycle.ts đổi sang tuần. */
+const lifeSchema = z.strictObject({
+  yearly: z.strictObject({ love: share, marry: share, birth: share, changeJob: share, leaveHome: share }),
+  /** `neighbour`: có người hợp trong xóm thì bấy nhiêu phần là yêu người trong xóm. */
+  love: z.strictObject({ age: range, maxGap: positiveInt, neighbour: share }),
+  /** `waitWeeks`: cưới xong mà phải tìm phòng thì đợi chủ trọ trả lời bấy nhiêu tuần. */
+  marry: z.strictObject({ minAge: positiveInt, afterWeeks: positiveInt, waitWeeks: positiveInt }),
+  birth: z.strictObject({ motherAge: range, gapWeeks: positiveInt }),
+  /** `rentNearby`: phần con cái muốn thuê phòng khác trong khu trọ thay vì đi nơi khác. */
+  leaveHome: z.strictObject({ from: positiveInt, latest: positiveInt, rentNearby: share }),
+  study: z.strictObject({ from: positiveInt, chance: share, jobId: z.string(), until: positiveInt, graduateSegments: z.array(z.string()).min(1), workSegments: z.array(z.string()).min(1) }),
+  work: z.strictObject({ incomeChange: range, maxIncome: money }),
+  retire: z.strictObject({ from: positiveInt, incomeShare: share, job: z.strictObject({ id: z.string(), name: z.string() }) }),
+  /** Các mốc [tuổi, xác suất mất trong năm], ở giữa thì nội suy. */
+  death: z.array(z.tuple([positiveInt, share])).min(2),
+  /** Cộng ngay vào mức hài lòng của người trong nhà. */
+  mood: z.strictObject({ love: z.number(), marry: z.number(), birth: z.number(), grief: z.number() }),
+  newlywedSegment: z.string(),
+  /** Người đã rời đi và không còn liên quan tới ai trong xóm thì sau bấy lâu được xoá khỏi ván. */
+  forgetAfterWeeks: positiveInt,
+});
 
 const levelNames = z.array(z.string().min(1));
 
@@ -252,6 +279,7 @@ export const ads = z.array(adSchema).min(1).parse(adsJson);
 export const segments = z.array(segmentSchema).min(1).parse(jobsJson);
 export const traits = z.array(traitSchema).min(1).parse(traitsJson);
 export const names = namesSchema.parse(namesJson);
+export const life = lifeSchema.parse(lifeJson);
 export const looks = z.array(lookSchema).min(1).parse(looksJson);
 export const regions: Region[] = [regionSchema.parse(tpHcmJson)];
 
@@ -288,7 +316,12 @@ function byId<T extends { id: string }>(list: readonly T[], what: string): (id: 
 export const findAd = byId(ads, 'kênh tìm khách');
 export const findSegment = byId(segments, 'nhóm khách');
 export const findTrait = byId(traits, 'tính cách');
-export const findJob = byId(segments.flatMap((segment) => segment.jobs), 'nghề');
+export const findJob = byId<{ id: string; name: string }>([...segments.flatMap((segment) => segment.jobs), life.retire.job], 'nghề');
+export const findLook = byId(looks, 'bộ hình');
 
+[life.newlywedSegment, ...life.study.graduateSegments, ...life.study.workSegments].forEach(findSegment);
+findJob(life.study.jobId);
+// Tuổi nào cũng phải có hình
+for (const gender of genderSchema.options) for (let age = 0; age <= 120; age++) if (!looks.some((look) => look.gender === gender && age >= look.ages[0] && age <= look.ages[1])) throw new Error(`Thiếu hình ${gender} ${age} tuổi`);
 // Mã nhóm khách nằm ở nhiều file nên phải khớp nhau.
 for (const ids of [...ads.map((ad) => ad.segments), ...regions.flatMap((r) => r.areas.map((a) => a.segments))]) Object.keys(ids).forEach(findSegment);

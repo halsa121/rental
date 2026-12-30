@@ -1,11 +1,11 @@
 import LZString from 'lz-string';
 import { z } from 'zod';
 import { economy, floorTypeSchema, genderSchema, roomSizeSchema } from '../data';
-import { monthIndex } from './clock';
+import { monthIndex, WEEKS_PER_YEAR } from './clock';
 import { findProblems } from './invariants';
 import { usualPrices } from './pricing';
 import { createRng } from './rng';
-import { EXPENSE_LINES, INCOME_LINES, newFinance, SAVE_VERSION, SIDES, type Floor, type GameState, type Property } from './state';
+import { EXPENSE_LINES, INCOME_LINES, newFinance, SAVE_VERSION, SIDES, STATUSES, type Floor, type GameState, type Person, type Property, type Status } from './state';
 
 const int = z.number().int();
 const uint32 = int.min(0).max(0xffff_ffff);
@@ -47,9 +47,12 @@ const personSchema = z.strictObject({
   traitIds: z.array(z.string()),
   satisfaction: percent,
   look: z.string(),
-  partnerId: int.nullable(),
+  status: z.enum(STATUSES),
+  leftWeek: int.nullable(),
+  partner: z.strictObject({ id: int, married: z.boolean(), since: int }).nullable(),
   parentIds: z.array(int),
   childIds: z.array(int),
+  history: z.array(z.strictObject({ week: int, text: z.string() })),
 });
 
 const applicantSchema = z.strictObject({
@@ -95,7 +98,7 @@ const stateSchema: z.ZodType<GameState> = z.strictObject({
       applicants: z.array(applicantSchema),
     }),
   ),
-  people: z.array(personSchema),
+  people: z.record(z.string().regex(/^\d+$/), personSchema),
   ledger: z
     .array(z.strictObject({ month: money, opening: int, income: z.partialRecord(z.enum(INCOME_LINES), money), expense: z.partialRecord(z.enum(EXPENSE_LINES), money) }))
     .min(1),
@@ -110,6 +113,9 @@ const stateSchema: z.ZodType<GameState> = z.strictObject({
 
 /** Trước bản 5, khu trọ chỉ có một toà nên tầng và thang máy nằm thẳng trong khu trọ. */
 type OldProperty = Omit<Property, 'buildings'> & { floors: Floor[]; hasElevator: boolean };
+
+/** Trước bản 6, người chỉ ghi mã bạn đời và chỉ có người đang ở trọ. */
+type OldPerson = Omit<Person, 'partner' | 'status' | 'leftWeek' | 'history'> & { partnerId: number | null };
 
 /** Đổi save bản n sang bản n+1. Tăng SAVE_VERSION thì thêm một mục ở đây. */
 const migrations: Record<number, (old: Record<string, unknown>) => Record<string, unknown>> = {
@@ -149,6 +155,18 @@ const migrations: Record<number, (old: Record<string, unknown>) => Record<string
       floors: property.floors.map((floor) => ({ ...floor, slots: floor.slots.map((room) => (room?.contract ? { ...room, contract: { ...room.contract, minUnits: 1 } } : room)) })),
     })),
   }),
+  // Bản 5 chưa có vòng đời. Đôi nào cũng coi như đã cưới được một năm.
+  5: (old) => {
+    const week = old['week'] as number;
+    const grow = (status: Status) => ({ partnerId, ...person }: OldPerson): Person => ({ ...person, status, leftWeek: null, partner: partnerId === null ? null : { id: partnerId, married: true, since: week - WEEKS_PER_YEAR }, history: [] });
+    return {
+      ...old,
+      people: Object.fromEntries((old['people'] as OldPerson[]).map((person) => [person.id, grow('dangO')(person)])),
+      properties: (old['properties'] as (Omit<Property, 'applicants'> & { applicants: { people: OldPerson[] }[] })[]).map((property) => ({
+        ...property, applicants: property.applicants.map((a) => ({ ...a, people: a.people.map(grow('nguoiNgoai')) })),
+      })),
+    };
+  },
   // Bản 4 chỉ có một toà nhà.
   4: (old) => ({
     ...old,

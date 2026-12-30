@@ -4,9 +4,10 @@ import { floors, hasSharedLaundry, maxAdults, type FloorType, type RoomSize } fr
 import { dateOf, isLastWeekOfMonth, WEEKS_PER_YEAR } from '../src/sim/clock';
 import { execute } from '../src/sim/commands';
 import { findProblems } from '../src/sim/invariants';
+import { residents } from '../src/sim/people';
 import { createRng, pick, random, randomInt } from '../src/sim/rng';
 import { fromJson, pack, toJson, unpack } from '../src/sim/save';
-import { newGame, roomNumber, roomsOf, type GameState } from '../src/sim/state';
+import { newGame, roomNumber, roomsOf, type GameState, type Person } from '../src/sim/state';
 import { tick } from '../src/sim/tick';
 
 const start = (seed = 1): GameState =>
@@ -49,11 +50,27 @@ describe('đồng hồ', () => {
   });
 });
 
-/** Ghi ván đang chơi theo cấu trúc trước bản 5: tầng và thang máy nằm thẳng trong khu trọ. */
-const older = (state: GameState, version: number): object => ({
-  ...state, version,
-  properties: state.properties.map(({ buildings, ...property }) => ({ ...property, floors: buildings[0]!.floors, hasElevator: buildings[0]!.hasElevator })),
-});
+/** Ghi ván đang chơi theo cấu trúc cũ. Trước bản 6 chưa có vòng đời, trước bản 5 tầng và thang máy nằm thẳng trong khu trọ. */
+const older = (state: GameState, version: number): object => {
+  const plain = ({ status: _s, leftWeek: _l, partner, history: _h, ...person }: Person) => ({ ...person, partnerId: partner?.id ?? null });
+  return {
+    ...state, version, people: residents(state).map(plain),
+    properties: state.properties.map(({ buildings, applicants, ...property }) => ({
+      ...property, applicants: applicants.map((a) => ({ ...a, people: a.people.map(plain) })),
+      ...(version < 5 ? { floors: buildings[0]!.floors, hasElevator: buildings[0]!.hasElevator } : { buildings }),
+    })),
+  };
+};
+/** Ván không còn dấu vết vòng đời, để so với file lưu cũ. */
+function forget(state: GameState): GameState {
+  const copy = structuredClone(state);
+  copy.people = Object.fromEntries(residents(copy).map((p) => [p.id, p]));
+  for (const p of [...Object.values(copy.people), ...copy.properties[0]!.applicants.flatMap(({ people }) => people)]) {
+    p.history = [];
+    p.partner = null;
+  }
+  return copy;
+}
 
 describe('khởi đầu', () => {
   it('có tầng 2 loại 6 ô với 2 phòng nhỏ cấp 1', () => {
@@ -141,7 +158,7 @@ describe('lưu và tải', () => {
     for (const version of [1, 2] as const) {
       const loaded = fromJson(JSON.stringify(old(version)));
       if (!loaded.ok) throw new Error(loaded.reason);
-      expect(loaded.state).toMatchObject({ week: 30, cash: 41_000_000, people: [], ledger: [{ month: 7, opening: 41_000_000 }] });
+      expect(loaded.state).toMatchObject({ week: 30, cash: 41_000_000, people: {}, ledger: [{ month: 7, opening: 41_000_000 }] });
       expect(loaded.state.properties[0]!.buildings).toEqual(state.properties[0]!.buildings);
       for (let i = 0; i < 60; i++) tick(loaded.state);
       expect(findProblems(loaded.state)).toEqual([]);
@@ -157,19 +174,22 @@ describe('lưu và tải', () => {
     for (let i = 0; i < 8 && state.properties[0]!.applicants.length === 0; i++) tick(state);
     expect(roomsOf(state.properties[0]!).some(({ room }) => room.contract)).toBe(true);
     expect(state.properties[0]!.applicants.length).toBeGreaterThan(0);
-    const loaded = fromJson(JSON.stringify(older(state, 3), (key, value: unknown) => (key === 'minUnits' ? undefined : value)));
+    const loaded = fromJson(JSON.stringify(older(forget(state), 3), (key, value: unknown) => (key === 'minUnits' ? undefined : value)));
     if (!loaded.ok) throw new Error(loaded.reason);
     for (const { room } of roomsOf(loaded.state.properties[0]!)) if (room.contract) expect(room.contract.minUnits).toBe(1);
     for (let i = 0; i < 60; i++) tick(loaded.state);
     expect(findProblems(loaded.state)).toEqual([]);
   });
 
-  it('đọc được file lưu bản 4, lúc mới có một toà nhà', () => {
-    const state = start(7);
+  it('đọc được file lưu bản 4 và 5, lúc mới có một toà nhà và chưa có vòng đời', () => {
+    let state = start(7);
     for (let i = 0; i < 40; i++) { act(state, { name: 'thử', rent: 1, utilities: 1, ad: 'hoi-nhom' }); tick(state); }
     state.properties[0]!.buildings[0]!.hasElevator = true;
-    const loaded = fromJson(JSON.stringify(older(state, 4)));
-    expect(loaded.ok && loaded.state).toEqual(state);
+    state = forget(state);
+    for (const version of [4, 5]) {
+      const loaded = fromJson(JSON.stringify(older(state, version)));
+      expect(loaded.ok && loaded.state).toEqual(state);
+    }
   });
 
   it('từ chối file hỏng, file lạ, file từ bản mới hơn', () => {

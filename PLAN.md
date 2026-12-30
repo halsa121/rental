@@ -1,6 +1,6 @@
 # PLAN: Game quản lý khu trọ "Khu Trọ"
 
-Trạng thái: **đã duyệt** toàn bộ đề xuất ngày 30/12/2026. Mẫu phòng và nhân vật đã duyệt, cùng lúc thiết kế đổi sang các kiểu sàn và hạng phòng theo tài liệu của chủ dự án. Giai đoạn 1 và 2 đã duyệt. Giai đoạn 3 xong; sau đó thêm căn hộ chia phòng, Phòng Rất Nhỏ và nhiều toà theo yêu cầu, chờ chơi thử.
+Trạng thái: **đã duyệt** toàn bộ đề xuất ngày 30/12/2026. Mẫu phòng và nhân vật đã duyệt, cùng lúc thiết kế đổi sang các kiểu sàn và hạng phòng theo tài liệu của chủ dự án. Giai đoạn 1, 2, 3 đã duyệt, gồm cả căn hộ chia phòng, Phòng Rất Nhỏ và nhiều toà. Giai đoạn 4 xong, chờ chơi thử.
 Mọi con số trong tài liệu là số giả lập để chơi, không phải thống kê thật.
 
 - Mục 1: những điều đã chốt, cột "Đề xuất" là phương án được chọn.
@@ -106,14 +106,14 @@ khu-tro/
     economy.json        # giá gốc, xây dựng, nâng cấp, bảo trì
     floors.json         # loại sàn, loại phòng, sức chứa
     ads.json  jobs.json  names.json  traits.json
-    lifecycle.json  seasons.json  amenities.json  goals.json
+    life.json  looks.json  seasons.json  amenities.json  goals.json
     events/*.json
     regions/*.json      # mỗi tỉnh một file
   src/
     sim/                # logic thuần
       rng.ts  clock.ts  state.ts  commands.ts  tick.ts
       pricing.ts  applicants.ts  contracts.ts  ledger.ts
-      building.ts  satisfaction.ts  lifecycle.ts  events.ts
+      building.ts  satisfaction.ts  people.ts  lifecycle.ts  events.ts
       invariants.ts  save.ts
     data/               # đọc và kiểm tra JSON bằng zod
     game/               # Phaser: camera, toà nhà, nhân vật, thời tiết
@@ -167,12 +167,14 @@ interface Person {
   id; name; gender; birthWeek; jobId; income;
   traits: string[]; satisfaction: number; look: string;   // tên bộ hình
   status: 'dangO'|'daChuyenDi'|'daMat'|'nguoiNgoai';
-  partnerId?; parentIds: PersonId[]; childIds: PersonId[];
-  history: LifeEvent[];
+  leftWeek: number|null;           // tuần rời đi hoặc qua đời
+  partner: { id; married: boolean; since }|null;
+  parentIds: PersonId[]; childIds: PersonId[];
+  history: LifeEvent[];            // tiểu sử: tuần và câu kể
 }
 ```
 
-**Dung lượng save.** Trình duyệt thường chỉ cho localStorage khoảng 5 MB, mà 50 năm có thể sinh ra hàng nghìn người. Người đã rời đi và không còn quan hệ với ai đang ở sẽ bị rút gọn, rồi xoá sau 10 năm. Ai còn được nhắc tên trong một hồ sơ thì luôn bấm vào xem được. Test 50 năm đặt trần 2 MB sau khi nén.
+**Dung lượng save.** Trình duyệt thường chỉ cho localStorage khoảng 5 MB, mà 50 năm có thể sinh ra hàng nghìn người. Người đã rời đi quá 10 năm thì xoá, trừ người trong hai đời gần nhất với ai đó đang ở hoặc đang hỏi phòng. Người thân còn hiện trong hồ sơ thì luôn bấm vào xem được. Đo được 25-95 KB sau 50 năm (đã nén), test đặt trần 2 MB.
 
 ---
 
@@ -241,22 +243,22 @@ Giá xây tính cho tầng ở thứ hai, đã gồm 2 phòng được giao sẵ
 
 ### 5.5 Nhịp tiến triển dự kiến
 
-Kết quả `npm run sim -- --xay --years 20 --runs 6`: người chơi máy đặt đúng giá, có tiền là xây hoặc nâng cấp, chưa có sự kiện.
+Kết quả `npm run sim -- --xay --years 20 --runs 6`: người chơi máy đặt đúng giá, có tiền là xây hoặc nâng cấp, đã có vòng đời, chưa có sự kiện.
 
 | Cách xây | Tầng ở thứ hai | Toà thứ hai | Đủ 8 tầng | Mọi thứ cấp 10 | Lãi tháng năm 20 | Tiền cuối |
 |---|---|---|---|---|---|---|
-| Toàn sàn 9 phòng | năm 2,0 | | chưa, 4,8 tầng | | 85 triệu | 8,9 tỷ |
-| Toàn sàn 6 phòng | năm 2,2 | | năm 10,6 | năm 13,9 | 173 triệu | 13,7 tỷ |
-| Toàn sàn 4 phòng | năm 2,9 | | năm 9,1 | năm 12,3 | 199 triệu | 18,5 tỷ |
-| Toàn sàn 3A | năm 3,3 | | năm 10,7 | năm 13,1 | 208 triệu | 17,7 tỷ |
-| Toàn sàn 3B | năm 3,5 | | năm 11,1 | năm 13,1 | 219 triệu | 17,7 tỷ |
-| Toàn sàn 2 phòng | năm 3,7 | | năm 11,5 | năm 13,2 | 228 triệu | 18,5 tỷ |
-| Pha trộn, một toà | năm 2,2 | | năm 10,1 | năm 12,4 | 215 triệu | 19,6 tỷ |
-| Pha trộn, mở cả ba toà | năm 2,2 | năm 4,6 | chưa, 20 tầng cả ba toà | | 431 triệu | 19,7 tỷ |
+| Toàn sàn 9 phòng | năm 2,1 | | chưa, 5,5 tầng | | 104 triệu | 9,0 tỷ |
+| Toàn sàn 6 phòng | năm 2,2 | | năm 8,7 | năm 12,6 | 192 triệu | 16,4 tỷ |
+| Toàn sàn 4 phòng | năm 2,7 | | năm 9,0 | năm 12,2 | 206 triệu | 18,9 tỷ |
+| Toàn sàn 3A | năm 3,0 | | năm 10,7 | năm 13,1 | 213 triệu | 17,7 tỷ |
+| Toàn sàn 3B | năm 3,4 | | năm 11,1 | năm 13,1 | 217 triệu | 17,8 tỷ |
+| Toàn sàn 2 phòng | năm 3,8 | | năm 11,6 | năm 13,3 | 227 triệu | 18,0 tỷ |
+| Pha trộn, một toà | năm 2,2 | | năm 10,3 | năm 12,5 | 215 triệu | 19,3 tỷ |
+| Pha trộn, mở cả ba toà | năm 2,2 | năm 4,8 | năm 17,1 | năm 17,7 | 487 triệu | 20,6 tỷ |
 
-Không kiểu nào tốt nhất ở mọi mặt: sàn 9 phòng lên tầng sớm nhất, sàn 4 phòng xây xong sớm nhất, sàn 2 phòng lãi cuối cao nhất trong một toà. Xây toàn một cỡ phòng thì khách cỡ đó cạn dần: sàn 9 phòng kín 82%, sàn 6 phòng 84%, các kiểu khác 96-97%. Vì vậy sàn 9 phòng hợp để khởi đầu ít vốn, không hợp để xây cả toà.
+Không kiểu nào tốt nhất ở mọi mặt: sàn 9 phòng lên tầng sớm nhất, sàn 4 phòng xây xong sớm nhất, sàn 2 phòng lãi cuối cao nhất trong một toà. Xây toàn một cỡ phòng thì khách cỡ đó cạn dần: sàn 9 phòng kín 83%, sàn 6 phòng 89%, các kiểu khác 96-97%. Vì vậy sàn 9 phòng hợp để khởi đầu ít vốn, không hợp để xây cả toà.
 
-Ba toà lãi gấp đôi một toà, và tới năm 20 vẫn còn chỗ để xây. Xây hết ba toà rồi thì tiền lại tăng mãi, nên khu trọ thứ hai ở tỉnh khác (giai đoạn 6) và việc tu sửa định kỳ vẫn cần.
+Ba toà lãi hơn gấp đôi một toà, và phải tới khoảng năm 17 mới xây hết. Xây hết ba toà rồi thì tiền lại tăng mãi, nên khu trọ thứ hai ở tỉnh khác (giai đoạn 6) và việc tu sửa định kỳ vẫn cần.
 
 ### 5.6 Mức hài lòng (0-100)
 
@@ -271,7 +273,8 @@ Mức hướng tới = 60, cộng trừ các khoản sau, rồi mỗi tuần d�
 | Hư hỏng chưa sửa | 0 đến −20 |
 | Đông người | 0 đến −10 |
 | Tầng cao không thang máy (người già, con nhỏ) | −3 mỗi tầng từ tầng 4 |
-| Quan hệ hàng xóm, sự kiện | −10 đến +10 |
+| Có bố mẹ, con cái hoặc người yêu ở phòng khác trong xóm | +4 |
+| Quan hệ hàng xóm, sự kiện (giai đoạn 5) | −10 đến +10 |
 
 - Dưới 45: phàn nàn. Dưới 35 suốt 4 tuần: mỗi tuần 10% khả năng bỏ đi.
 - Hết hạn: xác suất gia hạn là `(hài lòng − 30) ÷ 50`, giới hạn từ 5% đến 95%.
@@ -279,10 +282,10 @@ Mức hướng tới = 60, cộng trừ các khoản sau, rồi mỗi tuần d�
 ### 5.7 Thứ tự xử lý mỗi tuần
 
 1. Tuần vừa qua: ghi điện nước, hài lòng, khách buồn bỏ đi, danh tiếng.
-2. Nếu là tuần thứ 4: thu tiền, trả chi phí, trả góp, xét phá sản, sang trang sổ mới.
-3. Tuần mới: hết hạn và gia hạn hợp đồng, khách cũ bỏ đi, khách mới tới hỏi.
+2. Nếu là tuần thứ 4: thu tiền, trả chi phí, trả góp, xét phá sản, sang trang sổ mới, xoá hồ sơ người lạ đã đi quá 10 năm.
+3. Tuần mới: vòng đời của từng người, hết hạn và gia hạn hợp đồng, khách cũ bỏ đi, khách mới tới hỏi.
 
-Vòng đời, sự kiện, chuyển mùa sẽ thêm vào bước 1 và 3.
+Sự kiện, chuyển mùa sẽ thêm vào bước 1 và 3.
 
 ### 5.8 Tiền thuê đất, vay và phá sản
 
@@ -314,15 +317,18 @@ Xác suất ghi theo năm, đổi sang tuần bằng `1 − (1 − P)^(1/48)`.
 
 | Sự kiện | Xác suất mỗi năm | Điều kiện |
 |---|---|---|
-| Yêu | 25% | 18-45 tuổi, độc thân. Ưu tiên người cùng toà, nếu không thì người ngoài |
-| Kết hôn | 30% | Yêu ít nhất 1 năm |
-| Sinh con | 25% | Đã kết hôn, mẹ 20-42 tuổi, còn suất con |
+| Yêu | 25% | 18-45 tuổi, độc thân. 70% là người cùng xóm khác phòng, chênh nhau tối đa 10 tuổi, không phải họ hàng; còn lại là người ngoài |
+| Kết hôn | 30% | Yêu ít nhất 1 năm, cả hai từ 20 tuổi |
+| Sinh con | 25% | Đã kết hôn, ở cùng phòng, mẹ 20-42 tuổi, còn suất con, cách lần trước ít nhất 1 năm |
+| Con ra ở riêng | 25% | Từ 18 tuổi, chậm nhất 25 tuổi |
 | Đổi việc | 12% | Người đi làm. Thu nhập đổi −15% đến +30% |
 | Qua đời | 1% ở tuổi 60, 2,5% ở 70, 7% ở 80, 18% ở 90 | Từ 60 tuổi |
 
-- Tuổi: 0-5 ở nhà, 6-17 đi học, 18-22 học tiếp hoặc đi làm, rời nhà trong khoảng 18-25.
-- Hình: trẻ em 0-12, thiếu niên dùng hình người lớn thu thấp, người lớn 18-59, người già từ 60.
-- Con của khách kết hôn: còn phòng trống thì vào đầu hàng chờ duyệt, hết phòng hoặc bị từ chối thì rời đi.
+- Tuổi: 0-5 ở nhà, 6-17 đi học, 18 tuổi thì 60% học tiếp tới 22, còn lại đi làm. Nghỉ hưu ở 65, thu nhập còn 70%.
+- Hình đổi theo lứa tuổi và giữ màu da: em bé, trẻ em, thiếu niên, người lớn, người già. Số liệu ở `data/life.json`, hình ở `data/looks.json`.
+- Cưới xong thì về phòng của một trong hai nếu đủ chỗ, chọn phòng to hơn. Không đủ thì xin thuê phòng khác trong xóm.
+- Đôi mới cưới cần phòng, và một nửa số con ra riêng: còn phòng trống hợp thì đứng đầu hàng chờ duyệt, hết phòng hoặc bị từ chối thì rời đi.
+- Yêu, cưới, sinh con làm vui thêm 5, 12, 10 điểm. Có người thân qua đời thì buồn đi 20 điểm.
 - Người ký hợp đồng qua đời: hợp đồng chuyển cho người lớn còn lại trong phòng. Nếu chỉ còn trẻ em, họ hàng đón về và phòng trả lại.
 - Khách hài lòng ở lại lâu, vì chỉ khi đó người chơi mới thấy một gia đình lớn lên.
 
@@ -401,7 +407,7 @@ Nhìn chếch từ trên xuống. Đơn vị là đơn vị cảnh, 16 đơn v�
 
 ### 9.2 Nhân vật
 
-Dùng bộ vẽ của repo `halsa121/school`, thu còn 80% để hai người nằm vừa giường đôi. Giai đoạn 1 đã có đứng, đi, ngủ, lên xuống cầu thang, ngồi, cùng 20 người từ trẻ em tới người già và cảnh phố có khách qua đường, xe cộ, hàng rong. Giai đoạn 4 thêm nhiều kiểu tóc và quần áo để ghép ngẫu nhiên, cùng các hoạt ảnh nấu ăn, học và làm việc, trò chuyện, chuyển đồ, giặt và phơi đồ.
+Dùng bộ vẽ của repo `halsa121/school`, thu còn 80% để hai người nằm vừa giường đôi. Giai đoạn 1 đã có đứng, đi, ngủ, lên xuống cầu thang, ngồi, cùng 20 người từ trẻ em tới người già và cảnh phố có khách qua đường, xe cộ, hàng rong. Giai đoạn 4 đã nâng lên 60 người đủ lứa tuổi và ba màu da, thêm nấu ăn, học và làm việc, xem tivi, trò chuyện, bê thùng chuyển đồ, bê giỏ đi giặt, phơi đồ. Chi tiết ở `ASSETS.md`.
 
 ### 9.3 Phòng
 
