@@ -6,6 +6,7 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 
 - `npm run dev`: chạy game. Ở chế độ này có `window.khuTro` (session, scene, game) để gỡ lỗi.
 - `npm test`: toàn bộ test. `npm run check`: kiểm tra kiểu. `npm run build`: kiểm tra kiểu và đóng gói.
+- `npm run sim -- --years 3 --runs 50`: người chơi máy chơi thử để cân bằng, kiểm tra dữ liệu mỗi tuần. Thêm `--toa` để thử toà 5 tầng. Đổi số trong `data/economy.json` thì chạy lại lệnh này.
 - `npm run art`: xuất lại `public/assets/` từ nguồn vẽ trong `art/ve/`. Không sửa tay file đã xuất.
 - `npm run mau`: xuất bảng mẫu để duyệt ra `art/mau/`.
 
@@ -21,8 +22,9 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - `src/sim` là logic thuần: không Phaser, DOM, `Date`, `Math.random` (`tests/purity.test.ts` chặn). Ngẫu nhiên đi qua `sim/rng.ts`, mỗi mảng một luồng.
 - Giao diện không sửa `state`, chỉ gọi `session.run(command)`. Lệnh lỗi trả về lý do tiếng Việt và giữ nguyên `state`.
 - Mọi con số cân bằng nằm trong `data/*.json`, có schema zod ở `src/data/index.ts`. Kích thước hình nằm ở `src/game/layout.ts`.
-- Tiền là số nguyên đồng.
+- Tiền là số nguyên đồng. Mọi khoản thu chi đi qua `book()` ở `sim/ledger.ts`, không cộng trừ thẳng vào `state.cash`, nếu không sổ sẽ lệch.
 - Đổi cấu trúc `GameState` thì sửa schema ở `sim/save.ts`, tăng `SAVE_VERSION` và thêm một mục `migrations`.
+- Tin có `stop` làm game tự dừng: `money` luôn dừng, `visitors` thì người chơi tắt được.
 - Thêm quy tắc dữ liệu mới thì thêm kiểm tra vào `sim/invariants.ts`.
 - Chữ đưa vào DOM qua `ui/dom.ts` (`el`), không ghép chuỗi HTML.
 
@@ -46,6 +48,7 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - Người lớn tối đa phụ thuộc cả hạng lẫn cấp phòng: dùng `maxAdults(size, level)`.
 - Một tuần là 6 giây ở x1. Một ngày đêm trên màn hình là một tháng trong game, chỉ để ngắm.
 - Phá sản: tiền âm 3 lần chốt tháng liên tiếp, hoặc nợ quá 3 tháng doanh thu. Vay gia đình một lần để cứu.
+- Tiền thuê đất trả cố định mỗi tháng theo khu vực, để phòng trống thì lỗ thật.
 - Tiền cọc giữ riêng, không tiêu được. Giá mới chỉ áp dụng khi ký mới hoặc gia hạn.
 - Ba tỉnh/thành đầu: Hà Nội, Đà Nẵng, TP.HCM. Giai đoạn 1-5 cố định ở Làng đại học Thủ Đức.
 - Ưu tiên máy tính. Điện thoại không được vỡ giao diện nhưng chưa tối ưu.

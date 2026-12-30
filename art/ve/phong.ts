@@ -1,6 +1,6 @@
 import {
-  GLAZE, IRON, PAPER, SHADE, UMBER, basin, boxFan, bucket, calendar, clothWardrobe, deskChair, diningTable, doormat, doubleBed, dryingBay, floorMattress, hooks, kitchen, ladder,
-  laundryBasket, lift, line, loft, lowTable, mirror, shadow, shoeRack, slippers, standFan, stool, studyDesk, suitcase, tap, tee, toiletBowl, tubeLight, wallFan, wallShelf, wash, washbasin, waterJug, windowBars, type Five,
+  GLAZE, IRON, PAPER, SHADE, UMBER, basin, boxFan, broom, bucket, calendar, clothWardrobe, deskChair, diningTable, doormat, doubleBed, dryingBay, floorMattress, hooks, kitchen, ladder,
+  laundryBasket, lift, line, loft, lowTable, mirror, rentSign, shadow, shoeRack, slippers, standFan, stool, studyDesk, suitcase, tap, tee, toiletBowl, tubeLight, wallFan, wallShelf, wash, washbasin, waterJug, windowBars, type Five,
 } from './do-dac';
 import type { Figure } from './nguoi';
 import { finePx, hash2, mixHex, smoothNoise, type Hex, type Px } from './px';
@@ -24,7 +24,10 @@ export const PLAIN: Look = { floor: 'gach-tau', upper: [0xfbf0d8, 0xf5e4c2, 0xe9
 
 /** Người đứng trong phòng: `x` là giữa hai bàn chân, `depth` là khoảng cách tới tường sau. */
 export interface Guest { who: Figure; x: number; depth: number; flip?: boolean }
-interface Item { base: number; draw: (px: Px) => void }
+/** Người trong phòng; `null` là phòng đang trống, chỉ còn đồ gắn liền. */
+export type Guests = readonly Guest[] | null;
+/** `when` là chỉ vẽ khi phòng có khách (đồ khách mang tới) hoặc chỉ khi trống. */
+interface Item { base: number; when?: 'co-khach' | 'trong'; draw: (px: Px) => void }
 
 export function floorTone(kind: Finish, x: number, v: number): Hex {
   if (kind === 'xi-mang') {
@@ -110,18 +113,23 @@ function bathWalls(px: Px, b: Bath, look: Look): void {
   px.part(line(R.gold), (p) => p.ellipse(gx - 5.6, foot - 2.4, 0.7, 0.7, R.gold[0]));
 }
 
-function compose(w: number, look: Look, door: number, bath: Bath, wall: (px: Px) => void, items: Item[], guests: readonly Guest[]): Px {
+function compose(w: number, look: Look, door: number, bath: Bath, wall: (px: Px, empty: boolean) => void, items: Item[], guests: Guests): Px {
+  const empty = guests === null;
   const px = finePx(w, ROOM_H);
   shell(px, w, look);
-  wall(px);
+  wall(px, empty);
   bathInside(px, bath);
-  const all: Item[] = [...items, { base: WALL + bath.depth, draw: (p) => bathWalls(p, bath, look) },
-    ...guests.map((g): Item => ({ base: WALL + g.depth, draw: (p) => { const { image, footX, footY, scale } = g.who; shadow(p, g.x, WALL + g.depth - 0.5, 10 * scale, 2.8 * scale, 0.42); p.blit(image, g.x - (g.flip ? image.w - footX : footX), WALL + g.depth - footY, g.flip); } }))];
-  all.sort((a, b) => a.base - b.base).forEach((i) => i.draw(px));
+  const all: Item[] = [...items, rentSignAt(Math.min(door + 29, w - 34)), { base: WALL + bath.depth, draw: (p) => bathWalls(p, bath, look) },
+    ...(guests ?? []).map((g): Item => ({ base: WALL + g.depth, draw: (p) => { const { image, footX, footY, scale } = g.who; shadow(p, g.x, WALL + g.depth - 0.5, 10 * scale, 2.8 * scale, 0.42); p.blit(image, g.x - (g.flip ? image.w - footX : footX), WALL + g.depth - footY, g.flip); } }))];
+  all.filter(({ when }) => !when || when === (empty ? 'trong' : 'co-khach')).sort((a, b) => a.base - b.base).forEach((i) => i.draw(px));
   frame(px, w, door);
   return px;
 }
 const at = (depth: number, draw: (px: Px, base: number) => void): Item => ({ base: WALL + depth, draw: (px) => draw(px, WALL + depth) });
+const own = (depth: number, draw: (px: Px, base: number) => void): Item => ({ ...at(depth, draw), when: 'co-khach' });
+/** Phòng trống có biển cho thuê dựng cạnh cửa và cây chổi tựa tường. */
+const rentSignAt = (x: number): Item => ({ ...at(88, (px, y) => rentSign(px, x, y)), when: 'trong' });
+const broomAt = (x: number): Item => ({ ...at(4, (px, y) => broom(px, x, y)), when: 'trong' });
 /** Vệt nắng từ cửa sổ rơi xuống sàn. */
 const sun = (px: Px, x: number, w: number, depth: number): void => { for (const [s, a] of [[0, 0.12], [2, 0.12]] as const) px.tintPoly([[x + 6 + s, WALL + depth + s], [x + w + 6 - s, WALL + depth + s], [x + w + 18 - s, WALL + depth + 26 - s], [x + 18 + s, WALL + depth + 26 - s]], 0xfff3c4, a); };
 
@@ -130,138 +138,143 @@ export const DOOR_W = 24;
 export const DOORS = { smallLevel1: 30, smallLevel5: 38, widerLevel1: 62, mediumLevel1: 84, studioLevel1: 108, largeLevel1: 136 } as const;
 
 /** Phòng Nhỏ cấp 1 (6 × 6 ô): trọ thô sơ cho một người, giặt phơi ở khu chung. */
-export function smallLevel1(guests: readonly Guest[] = [], sleepers: readonly Figure[] = []): Px {
-  return compose(96, OLD, DOORS.smallLevel1, { x0: 55, x1: 93, depth: 40, gap: 78, tiled: 30, fresh: false }, (px) => {
-    tubeLight(px, 34, 7, 30); windowBars(px, 8, 14, 24, 25); hooks(px, 33, 24); calendar(px, 70, 18);
+export function smallLevel1(guests: Guests = [], sleepers: readonly Figure[] = []): Px {
+  return compose(96, OLD, DOORS.smallLevel1, { x0: 55, x1: 93, depth: 40, gap: 78, tiled: 30, fresh: false }, (px, empty) => {
+    tubeLight(px, 34, 7, 30); windowBars(px, 8, 14, 24, 25); if (!empty) { hooks(px, 33, 24); calendar(px, 70, 18); }
     sun(px, 4, 24, 34);
   }, [
-    at(32, (px, y) => floorMattress(px, 5, y, 45, 29, sleepers[0])),
-    at(51, (px, y) => boxFan(px, 6, y)),
-    at(76, (px, y) => lowTable(px, 6, y)),
-    at(53, (px, y) => laundryBasket(px, 63, y)),
-    at(80, (px, y) => suitcase(px, 74, y)),
-    at(84, (px, y) => { doormat(px, 32, y + 1, 20, R.flame); slippers(px, 56, y + 1, R.blue[1]); }),
+    broomAt(44),
+    own(32, (px, y) => floorMattress(px, 5, y, 45, 29, sleepers[0])),
+    own(51, (px, y) => boxFan(px, 6, y)),
+    own(76, (px, y) => lowTable(px, 6, y)),
+    own(53, (px, y) => laundryBasket(px, 63, y)),
+    own(80, (px, y) => suitcase(px, 74, y)),
+    own(84, (px, y) => { doormat(px, 32, y + 1, 20, R.flame); slippers(px, 56, y + 1, R.blue[1]); }),
   ], guests);
 }
 
 /** Phòng Nhỏ cấp 5: gác lửng, đủ chỗ cho hai người ở ghép. */
-export function smallLevel5(guests: readonly Guest[] = [], sleepers: readonly Figure[] = []): Px {
-  return compose(96, FRESH, DOORS.smallLevel5, { x0: 55, x1: 93, depth: 40, gap: 78, tiled: 34, fresh: true }, (px) => {
-    tubeLight(px, 60, 8, 26); wallFan(px, 85, 20); wallShelf(px, 57, 27, 18); windowBars(px, 20, 5, 26, 18, R.pinkCloth);
+export function smallLevel5(guests: Guests = [], sleepers: readonly Figure[] = []): Px {
+  return compose(96, FRESH, DOORS.smallLevel5, { x0: 55, x1: 93, depth: 40, gap: 78, tiled: 34, fresh: true }, (px, empty) => {
+    tubeLight(px, 60, 8, 26); wallFan(px, 85, 20); if (!empty) wallShelf(px, 57, 27, 18); windowBars(px, 20, 5, 26, 18, R.pinkCloth);
     sun(px, 24, 24, 52);
   }, [
-    at(28, (px, y) => { px.tintPoly([[3, WALL - 4], [53, WALL - 4], [53, WALL + 34], [3, WALL + 34]], SHADE, 0.13); studyDesk(px, 18, y, 32); }),
-    at(40, (px, y) => deskChair(px, 33, y, R.leafCool)),
+    own(28, (px, y) => { px.tintPoly([[3, WALL - 4], [53, WALL - 4], [53, WALL + 34], [3, WALL + 34]], SHADE, 0.13); studyDesk(px, 18, y, 32); }),
+    own(40, (px, y) => deskChair(px, 33, y, R.leafCool)),
     { base: WALL + 41, draw: (px) => loft(px, 3, 53, WALL, 41, 47, sleepers) },
     at(66, (px, y) => ladder(px, 5, y, WALL + 41 - 47)),
     at(54, (px, y) => kitchen(px, 52, y, 24, { sink: true })),
-    at(91, (px, y) => clothWardrobe(px, 5, y, 16, 27, R.purple)),
-    at(89, (px, y) => shoeRack(px, 77, y)),
-    at(66, (px, y) => laundryBasket(px, 84, y, R.blue)),
-    at(54, (px, y) => waterJug(px, 46, y)),
-    at(84, (px, y) => { doormat(px, 40, y + 1, 20, R.leafCool); }),
+    own(91, (px, y) => clothWardrobe(px, 5, y, 16, 27, R.purple)),
+    own(89, (px, y) => shoeRack(px, 77, y)),
+    own(66, (px, y) => laundryBasket(px, 84, y, R.blue)),
+    own(54, (px, y) => waterJug(px, 46, y)),
+    own(84, (px, y) => { doormat(px, 40, y + 1, 20, R.leafCool); }),
   ], guests);
 }
 
 /** Góc giặt phơi riêng từ `bay` tới vách nhà vệ sinh `end`: nền gạch ướt có gờ, tường ốp gạch, ô thoáng nhìn ra ngoài. */
-function laundryCorner(px: Px, bay: number, end: number): void {
+function laundryCorner(px: Px, bay: number, end: number, empty: boolean): void {
   px.polyFine([[bay, WALL - 22], [end, WALL - 22], [end, WALL], [bay, WALL]], (x, y) => (WALL - y > 20.6 ? R.blue[0] : glazed(x - bay, WALL - y)));
   px.polyFine([[bay, WALL], [end, WALL], [end, WALL + 46], [bay, WALL + 46]], (x, y) => mixHex(wetFloor(x - bay, y - WALL), SHADE, y < WALL + 3 ? 0.2 : x > end - 6 ? 0.1 : 0));
   px.part(0x7d6a58, (p) => { p.rect(bay - 2.5, WALL, 2.5, 48, (x) => (x < bay - 1.5 ? PAPER : 0xe6d6b8)); p.rect(bay - 2.5, WALL + 45, end - bay + 3, 3, (_, y) => (y < WALL + 46 ? PAPER : 0xdcc9a8)); });
   const w = Math.min(end - bay - 4, 40);
-  dryingBay(px, bay + 2, 12, w, 34);
-  if (w > 34) tee(px, bay + 34, 18, R.leafCool, 0.8);
+  dryingBay(px, bay + 2, 12, w, 34, !empty);
+  if (w > 34 && !empty) tee(px, bay + 34, 18, R.leafCool, 0.8);
   tap(px, bay + 7, WALL - 13);
 }
 
 /** Phòng Nhỏ+ cấp 1 (9 × 6 ô): một người, nhà vệ sinh 3 × 3 ô, giặt phơi ở khu chung. */
-export function widerLevel1(guests: readonly Guest[] = [], sleepers: readonly Figure[] = []): Px {
+export function widerLevel1(guests: Guests = [], sleepers: readonly Figure[] = []): Px {
   const w = 144;
-  return compose(w, { ...OLD, upper: PLAIN.upper }, DOORS.widerLevel1, { x0: 96, x1: w - EDGE, depth: 48, gap: 124, tiled: 32, fresh: false }, (px) => {
-    tubeLight(px, 52, 7, 34); windowBars(px, 10, 13, 30, 25); hooks(px, 46, 22); calendar(px, 80, 20); tubeLight(px, 106, 8, 24);
+  return compose(w, { ...OLD, upper: PLAIN.upper }, DOORS.widerLevel1, { x0: 96, x1: w - EDGE, depth: 48, gap: 124, tiled: 32, fresh: false }, (px, empty) => {
+    tubeLight(px, 52, 7, 34); windowBars(px, 10, 13, 30, 25); if (!empty) { hooks(px, 46, 22); calendar(px, 80, 20); } tubeLight(px, 106, 8, 24);
     sun(px, 8, 30, 34);
   }, [
-    at(32, (px, y) => floorMattress(px, 5, y, 52, 29, sleepers[0])),
-    at(22, (px, y) => boxFan(px, 70, y)),
-    at(80, (px, y) => diningTable(px, 12, y, 34, 16)),
-    at(74, (px, y) => stool(px, 48, y, R.blue)),
+    broomAt(52),
+    own(32, (px, y) => floorMattress(px, 5, y, 52, 29, sleepers[0])),
+    own(22, (px, y) => boxFan(px, 70, y)),
+    own(80, (px, y) => diningTable(px, 12, y, 34, 16)),
+    own(74, (px, y) => stool(px, 48, y, R.blue)),
     at(62, (px, y) => kitchen(px, 93, y, 25)),
-    at(66, (px, y) => laundryBasket(px, 80, y)),
-    at(86, (px, y) => suitcase(px, 116, y)),
-    at(84, (px, y) => { doormat(px, 64, y + 1, 20, R.leafCool); slippers(px, 88, y + 1, R.flame[1]); }),
+    own(66, (px, y) => laundryBasket(px, 80, y)),
+    own(86, (px, y) => suitcase(px, 116, y)),
+    own(84, (px, y) => { doormat(px, 64, y + 1, 20, R.leafCool); slippers(px, 88, y + 1, R.flame[1]); }),
   ], guests);
 }
 
 /** Phòng Vừa cấp 1 (12 × 6 ô): hai người, nhà vệ sinh 3 × 3 ô liền góc giặt phơi riêng 2 × 3 ô. */
-export function mediumLevel1(guests: readonly Guest[] = [], sleepers: readonly Figure[] = []): Px {
+export function mediumLevel1(guests: Guests = [], sleepers: readonly Figure[] = []): Px {
   const w = 192, bay = 107, wash0 = 141;
-  return compose(w, PLAIN, DOORS.mediumLevel1, { x0: wash0, x1: w - EDGE, depth: 48, gap: 172, tiled: 34, fresh: false }, (px) => {
-    tubeLight(px, 58, 7, 34); windowBars(px, 12, 11, 30, 26); wallShelf(px, 84, 30, 18); tubeLight(px, 152, 8, 24);
+  return compose(w, PLAIN, DOORS.mediumLevel1, { x0: wash0, x1: w - EDGE, depth: 48, gap: 172, tiled: 34, fresh: false }, (px, empty) => {
+    tubeLight(px, 58, 7, 34); windowBars(px, 12, 11, 30, 26); if (!empty) wallShelf(px, 84, 30, 18); tubeLight(px, 152, 8, 24);
     sun(px, 40, 30, 50);
-    laundryCorner(px, bay, wash0 - EDGE);
+    laundryCorner(px, bay, wash0 - EDGE, empty);
   }, [
+    broomAt(64),
     at(52, (px, y) => doubleBed(px, 8, y, 38, 40, sleepers)),
-    at(17, (px, y) => clothWardrobe(px, 52, y, 26, 42, R.blue)),
-    at(22, (px, y) => standFan(px, 93, y)),
-    at(14, (px, y) => basin(px, bay + 10, y, R.red, true)),
-    at(32, (px, y) => { basin(px, bay + 18, y, R.blue, false); }),
-    at(87, (px, y) => diningTable(px, 18, y)),
-    at(82, (px, y) => stool(px, 11, y, R.red)),
-    at(83, (px, y) => stool(px, 64, y, R.blue)),
+    own(17, (px, y) => clothWardrobe(px, 52, y, 26, 42, R.blue)),
+    own(22, (px, y) => standFan(px, 93, y)),
+    own(14, (px, y) => basin(px, bay + 10, y, R.red, true)),
+    own(32, (px, y) => { basin(px, bay + 18, y, R.blue, false); }),
+    own(87, (px, y) => diningTable(px, 18, y)),
+    own(82, (px, y) => stool(px, 11, y, R.red)),
+    own(83, (px, y) => stool(px, 64, y, R.blue)),
     at(62, (px, y) => kitchen(px, 138, y, 34)),
-    at(80, (px, y) => waterJug(px, 182, y)),
-    at(88, (px, y) => shoeRack(px, 122, y)),
-    at(84, (px, y) => { doormat(px, 86, y + 1, 20, R.flame); slippers(px, 110, y + 1, R.pinkCloth[1]); }),
+    own(80, (px, y) => waterJug(px, 182, y)),
+    own(88, (px, y) => shoeRack(px, 122, y)),
+    own(84, (px, y) => { doormat(px, 86, y + 1, 20, R.flame); slippers(px, 110, y + 1, R.pinkCloth[1]); }),
   ], guests);
 }
 
 /** Phòng To Vừa cấp 1 (15 × 6 ô): hai người, nhà vệ sinh 3,5 × 3 ô, lô gia giặt phơi 2,5 × 3 ô. */
-export function studioLevel1(guests: readonly Guest[] = [], sleepers: readonly Figure[] = []): Px {
+export function studioLevel1(guests: Guests = [], sleepers: readonly Figure[] = []): Px {
   const w = 240, wash0 = 181, bay = 138;
-  return compose(w, { ...PLAIN, floor: 'gach-men' }, DOORS.studioLevel1, { x0: wash0, x1: w - EDGE, depth: 48, gap: 220, tiled: 34, fresh: false }, (px) => {
-    tubeLight(px, 66, 7, 38); windowBars(px, 12, 11, 34, 26); wallShelf(px, 96, 28, 20); tubeLight(px, 196, 8, 28);
+  return compose(w, { ...PLAIN, floor: 'gach-men' }, DOORS.studioLevel1, { x0: wash0, x1: w - EDGE, depth: 48, gap: 220, tiled: 34, fresh: false }, (px, empty) => {
+    tubeLight(px, 66, 7, 38); windowBars(px, 12, 11, 34, 26); if (!empty) wallShelf(px, 96, 28, 20); tubeLight(px, 196, 8, 28);
     sun(px, 44, 34, 46);
-    laundryCorner(px, bay, wash0 - EDGE);
+    laundryCorner(px, bay, wash0 - EDGE, empty);
   }, [
+    broomAt(64),
     at(52, (px, y) => doubleBed(px, 8, y, 38, 40, sleepers)),
-    at(17, (px, y) => clothWardrobe(px, 54, y, 30, 42, R.leafCool)),
-    at(26, (px, y) => studyDesk(px, 92, y, 32)),
-    at(39, (px, y) => deskChair(px, 104, y, R.blue)),
-    at(54, (px, y) => standFan(px, 62, y)),
-    at(14, (px, y) => basin(px, bay + 10, y, R.red, true)),
-    at(32, (px, y) => { basin(px, bay + 22, y, R.blue, false); }),
-    at(87, (px, y) => diningTable(px, 22, y)),
-    at(82, (px, y) => stool(px, 14, y, R.red)),
-    at(83, (px, y) => stool(px, 68, y, R.blue)),
+    own(17, (px, y) => clothWardrobe(px, 54, y, 30, 42, R.leafCool)),
+    own(26, (px, y) => studyDesk(px, 92, y, 32)),
+    own(39, (px, y) => deskChair(px, 104, y, R.blue)),
+    own(54, (px, y) => standFan(px, 62, y)),
+    own(14, (px, y) => basin(px, bay + 10, y, R.red, true)),
+    own(32, (px, y) => { basin(px, bay + 22, y, R.blue, false); }),
+    own(87, (px, y) => diningTable(px, 22, y)),
+    own(82, (px, y) => stool(px, 14, y, R.red)),
+    own(83, (px, y) => stool(px, 68, y, R.blue)),
     at(62, (px, y) => kitchen(px, 176, y, 42, { sink: true })),
-    at(84, (px, y) => waterJug(px, 228, y)),
-    at(88, (px, y) => shoeRack(px, 150, y)),
-    at(84, (px, y) => { doormat(px, 110, y + 1, 20, R.flame); slippers(px, 134, y + 1, R.blue[1]); }),
+    own(84, (px, y) => waterJug(px, 228, y)),
+    own(88, (px, y) => shoeRack(px, 150, y)),
+    own(84, (px, y) => { doormat(px, 110, y + 1, 20, R.flame); slippers(px, 134, y + 1, R.blue[1]); }),
   ], guests);
 }
 
 /** Phòng Lớn cấp 1 (18 × 6 ô): chỗ ngủ và chỗ sinh hoạt tách nhau, nhà vệ sinh 4 × 3 ô, ban công giặt phơi 3 × 3 ô. */
-export function largeLevel1(guests: readonly Guest[] = [], sleepers: readonly Figure[] = []): Px {
+export function largeLevel1(guests: Guests = [], sleepers: readonly Figure[] = []): Px {
   const w = 288, wash0 = 221, bay = 170;
-  return compose(w, { ...FRESH, lower: null }, DOORS.largeLevel1, { x0: wash0, x1: w - EDGE, depth: 48, gap: 268, tiled: 34, fresh: true }, (px) => {
-    tubeLight(px, 60, 7, 38); tubeLight(px, 124, 7, 34); windowBars(px, 12, 9, 38, 27, R.blue); windowBars(px, 102, 13, 30, 24); wallShelf(px, 142, 30, 20); tubeLight(px, 240, 8, 30);
+  return compose(w, { ...FRESH, lower: null }, DOORS.largeLevel1, { x0: wash0, x1: w - EDGE, depth: 48, gap: 268, tiled: 34, fresh: true }, (px, empty) => {
+    tubeLight(px, 60, 7, 38); tubeLight(px, 124, 7, 34); windowBars(px, 12, 9, 38, 27, R.blue); windowBars(px, 102, 13, 30, 24); if (!empty) wallShelf(px, 142, 30, 20); tubeLight(px, 240, 8, 30);
     sun(px, 48, 38, 44); sun(px, 112, 30, 40);
-    laundryCorner(px, bay, wash0 - EDGE);
+    laundryCorner(px, bay, wash0 - EDGE, empty);
   }, [
+    broomAt(66),
     at(54, (px, y) => doubleBed(px, 8, y, 40, 42, sleepers)),
-    at(18, (px, y) => clothWardrobe(px, 56, y, 34, 44, R.purple)),
-    at(26, (px, y) => studyDesk(px, 100, y, 34)),
-    at(39, (px, y) => deskChair(px, 112, y, R.red)),
-    at(24, (px, y) => standFan(px, 152, y)),
-    at(14, (px, y) => basin(px, bay + 10, y, R.red, true)),
-    at(32, (px, y) => { basin(px, bay + 30, y, R.blue, false); }),
-    at(88, (px, y) => diningTable(px, 66, y, 42, 18)),
-    at(70, (px, y) => stool(px, 76, y, R.blue)), at(70, (px, y) => stool(px, 98, y, R.red)),
-    at(84, (px, y) => stool(px, 57, y, R.red)), at(84, (px, y) => stool(px, 117, y, R.blue)),
-    at(88, (px, y) => suitcase(px, 12, y)),
+    own(18, (px, y) => clothWardrobe(px, 56, y, 34, 44, R.purple)),
+    own(26, (px, y) => studyDesk(px, 100, y, 34)),
+    own(39, (px, y) => deskChair(px, 112, y, R.red)),
+    own(24, (px, y) => standFan(px, 152, y)),
+    own(14, (px, y) => basin(px, bay + 10, y, R.red, true)),
+    own(32, (px, y) => { basin(px, bay + 30, y, R.blue, false); }),
+    own(88, (px, y) => diningTable(px, 66, y, 42, 18)),
+    own(70, (px, y) => stool(px, 76, y, R.blue)), own(70, (px, y) => stool(px, 98, y, R.red)),
+    own(84, (px, y) => stool(px, 57, y, R.red)), own(84, (px, y) => stool(px, 117, y, R.blue)),
+    own(88, (px, y) => suitcase(px, 12, y)),
     at(62, (px, y) => kitchen(px, 216, y, 50, { sink: true })),
-    at(84, (px, y) => waterJug(px, 276, y)),
-    at(88, (px, y) => shoeRack(px, 178, y)),
-    at(84, (px, y) => { doormat(px, 138, y + 1, 20, R.leafCool); slippers(px, 162, y + 1, R.pinkCloth[1]); }),
+    own(84, (px, y) => waterJug(px, 276, y)),
+    own(88, (px, y) => shoeRack(px, 178, y)),
+    own(84, (px, y) => { doormat(px, 138, y + 1, 20, R.leafCool); slippers(px, 162, y + 1, R.pinkCloth[1]); }),
   ], guests);
 }

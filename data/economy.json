@@ -1,4 +1,58 @@
 {
   "startCash": 50000000,
-  "roundTo": 1000
+  "roundTo": 1000,
+  "pricing": {
+    "levelGain": { "nho": 0.12, "nhoRong": 0.13, "vua": 0.15, "toVua": 0.17, "lon": 0.18 },
+    "privateLaundry": 0.08,
+    "sharedLaundryPerLevel": 0.009,
+    "highFloor": { "from": 4, "penalty": 0.04 },
+    "maxRent": 50000000,
+    "maxElectricity": 20000,
+    "maxWater": 100000,
+    "maxService": 1000000
+  },
+  "utilities": {
+    "electricity": { "cost": 2500, "usual": 3800, "kwhPerPerson": 45, "perLevel": 0.04 },
+    "water": { "cost": 10000, "usual": 18000, "litersPerPerson": 4000 },
+    "service": { "cost": 40000, "usual": 100000 }
+  },
+  "maintenance": { "perUnit": 60000, "rentShare": 0.03 },
+  "acceptance": {
+    "steepness": 8,
+    "middle": 1.1,
+    "incomeShare": 0.4,
+    "perDepositMonth": 0.04,
+    "wrongTerm": 0.05,
+    "perSpareLevel": 0.02
+  },
+  "contract": {
+    "termMonths": [6, 12],
+    "depositMonths": [0, 1, 2],
+    "noticeWeeks": 4,
+    "evictDebtMonths": 2,
+    "payChance": 0.97
+  },
+  "applicants": { "maxWaiting": 12, "waitWeeks": [4, 6], "offers": 2, "interestWhenFull": 0.25, "sureVisitFrom": 0.75 },
+  "satisfaction": {
+    "base": 60,
+    "weeklyShift": 0.25,
+    "pricePerPercent": 1,
+    "priceRange": [-25, 10],
+    "perSpareLevel": 5,
+    "levelRange": [-15, 15],
+    "sharedLaundryMax": 15,
+    "perExtraPerson": 5,
+    "crowdMax": 10,
+    "complainBelow": 45,
+    "complainEveryWeeks": 8,
+    "leaveBelow": 35,
+    "leaveAfterWeeks": 4,
+    "leaveChance": 0.1,
+    "renewFrom": 30,
+    "renewSpan": 50,
+    "renewRange": [0.05, 0.95]
+  },
+  "reputation": { "start": 50, "weeklyShift": 0.03 },
+  "bankruptcy": { "negativeMonths": 3, "debtMonths": 3, "debtFloor": 20000000 },
+  "familyLoan": { "amount": 30000000, "months": 12 }
 }

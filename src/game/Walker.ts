@@ -69,6 +69,11 @@ export class Walker {
     this.play('idle');
   }
 
+  destroy(): void {
+    this.sprite.destroy();
+    this.shadow?.destroy();
+  }
+
   flip(left: boolean): this {
     this.sprite.setFlipX(left);
     return this;

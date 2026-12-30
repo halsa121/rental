@@ -1,12 +1,62 @@
-import { economy, findArea, floors, hasSharedLaundry, type FloorType, type RoomSize } from '../data';
+import { economy, findArea, floors, hasSharedLaundry, type FloorType, type Gender, type RoomSize } from '../data';
+import { usualPrices } from './pricing';
 import { createRng, type RngState } from './rng';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
+
+/** Giá một phòng: thuê mỗi tháng, điện mỗi kWh, nước mỗi m³, dịch vụ mỗi người mỗi tháng. */
+export interface Prices {
+  rent: number;
+  electricity: number;
+  water: number;
+  service: number;
+}
+
+export interface Bill {
+  /** Tuần chốt. */
+  week: number;
+  rent: number;
+  electricity: number;
+  water: number;
+  service: number;
+  total: number;
+  paid: boolean;
+}
+
+export interface Contract {
+  id: number;
+  segmentId: string;
+  tenantIds: number[];
+  /** Người đứng tên, luôn là người lớn. */
+  signerId: number;
+  /** Cấp phòng thấp nhất khách chịu ở. */
+  minLevel: number;
+  /** Giá chụp lúc ký, đổi giá niêm yết không ảnh hưởng. */
+  prices: Prices;
+  /** Chủ trọ giữ hộ, không nằm trong tiền mặt. */
+  deposit: number;
+  months: number;
+  startWeek: number;
+  endWeek: number;
+  /** Chủ trọ có cho gia hạn không. */
+  renew: boolean;
+  debt: number;
+  /** Số liệu từ lần chốt trước: số tuần đã ở, điện, nước. */
+  weeks: number;
+  kwh: number;
+  liters: number;
+  lastBill: Bill | null;
+  unhappyWeeks: number;
+  complainedWeek: number | null;
+}
 
 export interface Room {
   id: number;
   size: RoomSize;
   level: number;
+  /** Giá niêm yết, dùng khi ký mới và gia hạn. */
+  listed: Prices;
+  contract: Contract | null;
 }
 
 export interface Floor {
@@ -26,6 +76,75 @@ export interface Property {
   name: string;
   floors: Floor[];
   hasElevator: boolean;
+  /** 0 đến 100. */
+  reputation: number;
+  ads: { channelId: string; endWeek: number; visits: number }[];
+  applicants: Applicant[];
+}
+
+export interface Person {
+  id: number;
+  name: string;
+  gender: Gender;
+  /** Tuần sinh, âm nếu sinh trước khi game bắt đầu. */
+  birthWeek: number;
+  /** null là chưa đi làm. */
+  jobId: string | null;
+  income: number;
+  traitIds: string[];
+  /** 0 đến 100. */
+  satisfaction: number;
+  /** Tên bộ hình trong data/looks.json. */
+  look: string;
+  partnerId: number | null;
+  parentIds: number[];
+  childIds: number[];
+}
+
+/** Một hộ tới hỏi phòng. Người trong hộ chưa nằm trong `state.people`. */
+export interface Applicant {
+  id: number;
+  channelId: string;
+  segmentId: string;
+  people: Person[];
+  minLevel: number;
+  /** Thời hạn muốn ký, tính bằng tháng. */
+  months: number;
+  arrivedWeek: number;
+  leaveWeek: number;
+  /** Còn chịu nghe mấy lời đề nghị nữa. */
+  offersLeft: number;
+}
+
+export const INCOME_LINES = ['rent', 'electricity', 'water', 'service', 'debtCollected', 'depositKept', 'loan'] as const;
+export const EXPENSE_LINES = ['landRent', 'electricityCost', 'waterCost', 'serviceCost', 'maintenance', 'ads', 'compensation', 'loanRepayment'] as const;
+export type IncomeLine = (typeof INCOME_LINES)[number];
+export type ExpenseLine = (typeof EXPENSE_LINES)[number];
+
+/** Sổ thu chi một tháng. Phần tử cuối của `state.ledger` là tháng đang chạy. */
+export interface LedgerMonth {
+  /** Đếm từ 0. */
+  month: number;
+  opening: number;
+  income: Partial<Record<IncomeLine, number>>;
+  expense: Partial<Record<ExpenseLine, number>>;
+}
+
+export interface News {
+  week: number;
+  tone: 'good' | 'bad' | 'plain';
+  text: string;
+  /** Tin cần dừng game để người chơi xử lý. */
+  stop: 'visitors' | 'money' | null;
+}
+
+export interface Finance {
+  /** Số lần chốt tháng liên tiếp mà tiền âm. */
+  negativeMonths: number;
+  loan: { monthsLeft: number; monthly: number } | null;
+  loanUsed: boolean;
+  /** `free`: đã phá sản và chọn chơi tiếp không tính thua. */
+  status: 'playing' | 'bankrupt' | 'free';
 }
 
 export interface GameState {
@@ -38,6 +157,12 @@ export interface GameState {
   cash: number;
   nextId: number;
   properties: Property[];
+  /** Người đang ở trọ. */
+  people: Person[];
+  ledger: LedgerMonth[];
+  finance: Finance;
+  /** Cũ trước, mới sau. */
+  news: News[];
 }
 
 export interface NewGameOptions {
@@ -57,32 +182,89 @@ export function newGame(options: NewGameOptions): GameState {
     cash: economy.startCash,
     nextId: 1,
     properties: [],
+    people: [],
+    ledger: [{ month: 0, opening: economy.startCash, income: {}, expense: {} }],
+    finance: newFinance(),
+    news: [],
   };
-  state.properties.push({
+  const property: Property = {
     id: takeId(state),
     regionId: options.regionId,
     areaId: options.areaId,
     name: options.name ?? 'Khu trọ của tôi',
-    floors: [createFloor(state, 2, floors.start.floorType, floors.start.rooms)],
+    floors: [],
     hasElevator: false,
-  });
+    reputation: economy.reputation.start,
+    ads: [],
+    applicants: [],
+  };
+  property.floors.push(createFloor(state, property, 2, floors.start.floorType, floors.start.rooms));
+  state.properties.push(property);
   return state;
 }
+
+export const newFinance = (): Finance => ({ negativeMonths: 0, loan: null, loanUsed: false, status: 'playing' });
 
 export function takeId(state: GameState): number {
   return state.nextId++;
 }
 
 /** Tạo một tầng với `builtRooms` phòng cấp 1 đầu tiên, các ô còn lại để trống. */
-export function createFloor(state: GameState, level: number, type: FloorType, builtRooms: number): Floor {
-  return {
+export function createFloor(state: GameState, property: Property, level: number, type: FloorType, builtRooms: number): Floor {
+  const floor: Floor = {
     level,
     type,
-    slots: floors.floorTypes[type].slots.map((size, i) =>
-      i < builtRooms ? { id: takeId(state), size, level: 1 } : null,
-    ),
+    slots: [],
     laundryLevel: hasSharedLaundry(type) ? 1 : null,
   };
+  floor.slots = floors.floorTypes[type].slots.map((size, i) => {
+    if (i >= builtRooms) return null;
+    const room = { size, level: 1 };
+    return { id: takeId(state), ...room, listed: usualPrices(property, floor, room), contract: null };
+  });
+  return floor;
+}
+
+export interface RoomSpot {
+  property: Property;
+  floor: Floor;
+  room: Room;
+  /** Vị trí trên tầng, từ cầu thang ra. */
+  index: number;
+  number: string;
+}
+
+/** Mọi phòng đã xây của một khu trọ. */
+export function roomsOf(property: Property): RoomSpot[] {
+  return property.floors.flatMap((floor) =>
+    floor.slots.flatMap((room, index) => (room ? [{ property, floor, room, index, number: roomNumber(floor.level, index) }] : [])),
+  );
+}
+
+export function findRoom(state: GameState, roomId: number): RoomSpot | undefined {
+  for (const property of state.properties) {
+    const spot = roomsOf(property).find(({ room }) => room.id === roomId);
+    if (spot) return spot;
+  }
+  return undefined;
+}
+
+export function tenantsOf(state: GameState, contract: Contract): Person[] {
+  const ids = new Set(contract.tenantIds);
+  return state.people.filter((person) => ids.has(person.id));
+}
+
+/** Con là người có bố hoặc mẹ ở cùng hộ. */
+export function splitHousehold(people: readonly Person[]): { adults: Person[]; children: Person[] } {
+  const ids = new Set(people.map((person) => person.id));
+  const isChild = (person: Person) => person.parentIds.some((id) => ids.has(id));
+  return { adults: people.filter((p) => !isChild(p)), children: people.filter(isChild) };
+}
+
+const MAX_NEWS = 40;
+export function addNews(state: GameState, tone: News['tone'], text: string, stop: News['stop'] = null): void {
+  state.news.push({ week: state.week, tone, text, stop });
+  if (state.news.length > MAX_NEWS) state.news.splice(0, state.news.length - MAX_NEWS);
 }
 
 /** Số phòng như trên cửa: tầng 2 ô thứ nhất là 201. */

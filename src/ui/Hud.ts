@@ -1,17 +1,31 @@
 import { findArea, floors, maxAdults, time } from '../data';
+import { currentBill } from '../sim/contracts';
+import { listedRatio } from '../sim/pricing';
+import { averageMood, roomFactors } from '../sim/satisfaction';
 import { bayName, type SlotRef } from '../game/layout';
-import type { Session } from '../session';
-import { roomNumber, type Floor } from '../sim/state';
+import type { Session, Speed } from '../session';
+import { roomNumber, tenantsOf, type Bill, type Contract, type Floor, type GameState, type News, type Property, type Room } from '../sim/state';
 import { el } from './dom';
 import { formatDate, formatMoney } from './format';
+import { priceVerdict } from './panels';
+import { button, gauge, moodWord, personLine, rows } from './parts';
 
 const PAUSE_ICON = '<svg width="14" height="14" viewBox="0 0 7 7" fill="currentColor" aria-hidden="true"><path d="M1 0h2v7H1zM4 0h2v7H4z"/></svg>';
 const TOAST_MS = 4000;
+const MAX_TOASTS = 4;
 
 export interface HudActions {
   openMenu(): void;
   zoomBy(step: number): void;
+  setSpeed(speed: Speed): void;
   closeCard(): void;
+  openApplicants(): void;
+  openAds(): void;
+  openLedger(): void;
+  openNews(): void;
+  openPrices(roomId: number): void;
+  setRenewal(roomId: number, renew: boolean): void;
+  endContract(roomId: number): void;
 }
 
 export class Hud {
@@ -22,6 +36,7 @@ export class Hud {
   private speedButtons = new Map<number, HTMLButtonElement>();
   private zoomLevel = el('output', { aria: { label: 'Mức phóng to' } });
   private card = el('section', { className: 'card panel', hidden: true, aria: { label: 'Thông tin ô đang chọn' } });
+  private visitors = button('Khách hỏi', () => this.actions.openApplicants());
   private toasts = el('div', { className: 'toasts', role: 'status' });
   private slot: SlotRef | null = null;
 
@@ -29,7 +44,7 @@ export class Hud {
     const speeds = el('div', { className: 'speeds', role: 'group', aria: { label: 'Tốc độ' } });
     for (const speed of [0, ...time.speeds]) {
       const label = speed === 0 ? 'Tạm dừng (phím cách)' : `Chạy x${speed} (phím ${time.speeds.indexOf(speed) + 1})`;
-      const button = el('button', { type: 'button', title: label, aria: { label }, onclick: () => session.setSpeed(speed) });
+      const button = el('button', { type: 'button', title: label, aria: { label }, onclick: () => actions.setSpeed(speed) });
       if (speed === 0) button.innerHTML = PAUSE_ICON;
       else button.textContent = `x${speed}`;
       this.speedButtons.set(speed, button);
@@ -43,6 +58,12 @@ export class Hud {
         el('div', { className: 'place' }, this.name, this.area),
         el('div', { className: 'time' }, this.date, speeds),
         el('div', { className: 'money' }, this.cash, el('button', { type: 'button', onclick: () => actions.openMenu() }, 'Mở menu')),
+      ),
+      el('nav', { className: 'tools panel', aria: { label: 'Quản lý' } },
+        this.visitors,
+        button('Quảng cáo', () => actions.openAds()),
+        button('Sổ thu chi', () => actions.openLedger()),
+        button('Tin tức', () => actions.openNews()),
       ),
       this.toasts,
       this.card,
@@ -61,6 +82,9 @@ export class Hud {
     this.date.textContent = formatDate(state.week);
     this.cash.textContent = formatMoney(state.cash);
     this.cash.classList.toggle('negative', state.cash < 0);
+    const waiting = property.applicants.length;
+    this.visitors.textContent = waiting ? `Khách hỏi (${waiting})` : 'Khách hỏi';
+    this.visitors.classList.toggle('alert', waiting > 0);
     for (const [value, button] of this.speedButtons) button.setAttribute('aria-pressed', String(value === speed));
     this.renderCard();
   }
@@ -74,9 +98,10 @@ export class Hud {
     this.renderCard();
   }
 
-  toast(message: string): void {
-    const box = el('div', { className: 'panel' }, message);
+  toast(message: string, tone: News['tone'] = 'plain'): void {
+    const box = el('div', { className: `panel ${tone}` }, message);
     this.toasts.append(box);
+    while (this.toasts.children.length > MAX_TOASTS) this.toasts.firstElementChild!.remove();
     setTimeout(() => box.remove(), TOAST_MS);
   }
 
@@ -86,41 +111,91 @@ export class Hud {
     const floor = property?.floors.find((f) => f.level === slot?.floorLevel);
     this.card.hidden = !slot || !floor;
     if (!slot || !floor) return;
-    const { title, rows } = slot.slotIndex === 'bay' ? describeBay(floor) : describeSlot(floor, slot.slotIndex);
-    this.card.replaceChildren(
-      el('header', {},
-        el('h2', {}, title),
-        el('button', { type: 'button', onclick: () => this.actions.closeCard() }, 'Đóng'),
-      ),
-      el('dl', {}, ...rows.flatMap(([term, value]) => [el('dt', {}, term), el('dd', {}, value)])),
-    );
+    const { title, body } = slot.slotIndex === 'bay' ? describeBay(floor) : this.describeSlot(this.session.state, property!, floor, slot.slotIndex);
+    const top = this.card.scrollTop;
+    this.card.replaceChildren(el('header', {}, el('h2', {}, title), button('Đóng', () => this.actions.closeCard())), ...body);
+    this.card.scrollTop = top;
   }
+
+  private describeSlot(state: GameState, property: Property, floor: Floor, index: number): CardText {
+    const room = floor.slots[index];
+    const id = floors.floorTypes[floor.type].slots[index]!;
+    const size = floors.roomSizes[id];
+    const number = roomNumber(floor.level, index);
+    const facts: [string, string][] = [
+      ['Hạng phòng', `${size.name}, ${size.units * 6} ô`],
+      ['Sức chứa', `${maxAdults(id, room?.level ?? 1)} người lớn, ${size.maxChildren} trẻ em`],
+      ['Giặt phơi', size.hasPrivateLaundry ? 'Riêng trong phòng' : 'Khu chung đầu tầng'],
+    ];
+    if (!room) return { title: `Ô ${number}`, body: [rows([...facts, ['Tình trạng', 'Chưa xây']])] };
+    facts.push(['Cấp phòng', levelText(size.levelNames, room.level)]);
+    const { contract } = room, { actions } = this;
+    if (contract) return { title: `Phòng ${number}`, body: this.describeTenants(state, property, floor, room, contract) };
+    const waiting = property.applicants.length;
+    return {
+      title: `Phòng ${number}`,
+      body: [
+        el('p', { className: 'status' }, 'Đang trống'),
+        rows([...facts, ['Giá niêm yết', `${formatMoney(room.listed.rent)}/tháng`], ['Mức giá', priceVerdict(listedRatio(property, floor, room, room.listed))]]),
+        el('div', { className: 'stack' },
+          waiting ? button(`Xem ${waiting} khách đang hỏi`, () => actions.openApplicants(), 'primary') : button('Đăng quảng cáo', () => actions.openAds(), 'primary'),
+          button('Đổi giá niêm yết', () => actions.openPrices(room.id)),
+        ),
+      ],
+    };
+  }
+
+  private describeTenants(state: GameState, property: Property, floor: Floor, room: Room, contract: Contract): Node[] {
+    const { actions } = this, people = tenantsOf(state, contract), mood = averageMood(people);
+    const factors = roomFactors(state, { property, floor, room, index: 0, number: '' }, contract);
+    const bill = currentBill(contract, state.week), last = contract.lastBill;
+    const left = contract.endWeek - state.week;
+    return [
+      ...people.map((person) => personLine(person, state.week, gauge(person.satisfaction, moodWord(person.satisfaction), 60, 45))),
+      ...(factors.length ? [el('p', { className: 'muted' }, `Điều ảnh hưởng: ${factors.map((f) => `${f.label.toLowerCase()} ${f.value > 0 ? '+' : '−'}${Math.abs(f.value)}`).join(', ')}.`)] : []),
+      ...(mood < 45 ? [el('p', { className: 'warn' }, 'Khách không vui, dễ bỏ đi trước hạn.')] : []),
+      el('h3', {}, 'Tiền phòng'),
+      rows([
+        ['Tháng trước', last ? (last.paid ? `${formatMoney(last.total)}, đã trả` : `${formatMoney(last.total)}, chưa trả`) : 'Chưa có'],
+        ...(contract.debt ? [['Đang nợ', formatMoney(contract.debt)] as [string, string]] : []),
+        ...billRows(bill, contract),
+      ]),
+      el('h3', {}, 'Hợp đồng'),
+      rows([
+        ['Giá thuê', `${formatMoney(contract.prices.rent)}/tháng`],
+        ['Điện, nước', `${formatMoney(contract.prices.electricity)}/kWh, ${formatMoney(contract.prices.water)}/m³`],
+        ['Tiền cọc', formatMoney(contract.deposit)],
+        ['Hết hạn', `${formatDate(contract.endWeek)}, còn ${left} tuần`],
+        ['Khi hết hạn', contract.renew ? `Cho ở tiếp, giá ${formatMoney(room.listed.rent)}` : 'Lấy lại phòng'],
+        ['Phòng', `${floors.roomSizes[room.size].name}, cấp ${room.level}`],
+      ]),
+      el('div', { className: 'stack' },
+        button('Đổi giá niêm yết', () => actions.openPrices(room.id)),
+        button(contract.renew ? 'Không cho gia hạn' : 'Cho gia hạn', () => actions.setRenewal(room.id, !contract.renew)),
+        button('Chấm dứt hợp đồng', () => actions.endContract(room.id)),
+      ),
+    ];
+  }
+}
+
+function billRows(bill: Bill, contract: Contract): [string, string][] {
+  if (contract.weeks === 0) return [['Tháng này', 'Vừa bắt đầu']];
+  return [
+    ['Tháng này, thuê', formatMoney(bill.rent)],
+    [`Điện, ${contract.kwh} kWh`, formatMoney(bill.electricity)],
+    [`Nước, ${(contract.liters / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} m³`, formatMoney(bill.water)],
+    ['Dịch vụ', formatMoney(bill.service)],
+    ['Tạm tính', formatMoney(bill.total)],
+  ];
 }
 
 interface CardText {
   title: string;
-  rows: [string, string][];
+  body: Node[];
 }
 
 const levelText = (names: string[], level: number): string => `${level}/${floors.maxRoomLevel}, ${lowerFirst(names[level - 1]!)}`;
 const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
-
-function describeSlot(floor: Floor, index: number): CardText {
-  const room = floor.slots[index];
-  const id = floors.floorTypes[floor.type].slots[index]!;
-  const size = floors.roomSizes[id];
-  const number = roomNumber(floor.level, index);
-  return {
-    title: room ? `Phòng ${number}` : `Ô ${number}`,
-    rows: [
-      ['Hạng phòng', `${size.name}, ${size.units * 6} ô`],
-      ['Sức chứa', `${maxAdults(id, room?.level ?? 1)} người lớn, ${size.maxChildren} trẻ em`],
-      ['Giặt phơi', size.hasPrivateLaundry ? 'Riêng trong phòng' : 'Khu chung đầu tầng'],
-      ...(room ? [['Cấp phòng', levelText(size.levelNames, room.level)] as [string, string]] : []),
-      ['Tình trạng', room ? 'Đang trống' : 'Chưa xây'],
-    ],
-  };
-}
 
 function describeBay(floor: Floor): CardText {
   const { slots, name } = floors.floorTypes[floor.type];
@@ -128,7 +203,7 @@ function describeBay(floor: Floor): CardText {
   const users = slots.filter((size) => !floors.roomSizes[size].hasPrivateLaundry).length;
   return {
     title: bayName(floor.type),
-    rows: [
+    body: [rows([
       ['Tầng', `${floor.level}, ${lowerFirst(name)}`],
       ...(level === null
         ? ([['Giặt phơi', 'Phòng nào cũng có chỗ riêng']] as [string, string][])
@@ -137,6 +212,6 @@ function describeBay(floor: Floor): CardText {
             ['Cấp', levelText(floors.sharedLaundry.levelNames, level)],
             ['Khi mưa', level < floors.sharedLaundry.coveredFrom ? 'Đồ phơi bị ướt' : 'Đồ phơi vẫn khô'],
           ] as [string, string][])),
-    ],
+    ])],
   };
 }

@@ -1,0 +1,10 @@
+[
+  { "id": "dung-hen", "name": "Đúng hẹn", "note": "Luôn trả tiền đúng ngày", "payChance": 1 },
+  { "id": "hay-tre-tien", "name": "Hay trễ tiền", "note": "Có tháng quên trả tiền nhà", "payChance": 0.7 },
+  { "id": "tiet-kiem", "name": "Tiết kiệm", "note": "Dùng ít điện, kỹ tính về giá", "energy": 0.75, "priceSense": 0.04 },
+  { "id": "nghien-may-tinh", "name": "Nghiện máy tính", "note": "Tốn nhiều điện", "energy": 1.5 },
+  { "id": "de-tinh", "name": "Dễ tính", "note": "Ít phàn nàn", "mood": 7, "priceSense": -0.03 },
+  { "id": "kho-tinh", "name": "Khó tính", "note": "Hay chê, khó làm hài lòng", "mood": -7 },
+  { "id": "vui-ve", "name": "Vui vẻ", "note": "Quý xóm trọ, hay ở lại lâu", "mood": 4 },
+  { "id": "ngan-nap", "name": "Ngăn nắp", "note": "Giữ phòng sạch, ít hỏng hóc", "wear": 0.5 }
+]

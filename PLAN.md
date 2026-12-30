@@ -1,6 +1,6 @@
 # PLAN: Game quản lý khu trọ "Khu Trọ"
 
-Trạng thái: **đã duyệt** toàn bộ đề xuất ngày 30/12/2026. Mẫu phòng và nhân vật đã duyệt, cùng lúc thiết kế đổi sang 5 kiểu sàn và 5 hạng phòng theo tài liệu của chủ dự án. Giai đoạn 1 xong, chờ chơi thử.
+Trạng thái: **đã duyệt** toàn bộ đề xuất ngày 30/12/2026. Mẫu phòng và nhân vật đã duyệt, cùng lúc thiết kế đổi sang 5 kiểu sàn và 5 hạng phòng theo tài liệu của chủ dự án. Giai đoạn 1 đã duyệt. Giai đoạn 2 xong, chờ chơi thử.
 Mọi con số trong tài liệu là số giả lập để chơi, không phải thống kê thật.
 
 - Mục 1: những điều đã chốt, cột "Đề xuất" là phương án được chọn.
@@ -230,7 +230,7 @@ Giá xây tính cho tầng ở thứ hai, đã gồm 2 phòng được giao sẵ
 
 ### 5.5 Nhịp tiến triển dự kiến
 
-**Bảng này tính với giá của bản kế hoạch trước, sẽ chạy lại bằng mô phỏng nhanh ở giai đoạn 2.** Đó là một mô hình rút gọn: chủ trọ luôn chọn khoản hoàn vốn nhanh nhất, chưa có sự kiện hay quảng cáo. "Tốt" là lấp 92% phòng, "vừa" là 75%.
+**Bảng này tính với giá của bản kế hoạch trước, sẽ chạy lại bằng mô phỏng nhanh ở giai đoạn 3, khi đã xây và nâng cấp được.** Đó là một mô hình rút gọn: chủ trọ luôn chọn khoản hoàn vốn nhanh nhất, chưa có sự kiện hay quảng cáo. "Tốt" là lấp 92% phòng, "vừa" là 75%.
 
 | Mốc | Chơi tốt | Chơi vừa |
 |---|---|---|
@@ -260,7 +260,33 @@ Mức hướng tới = 60, cộng trừ các khoản sau, rồi mỗi tuần d�
 
 ### 5.7 Thứ tự xử lý mỗi tuần
 
-1. Tăng tuần, cập nhật mùa. 2. Chuyển vào, chuyển đi, hết hạn hợp đồng. 3. Ghi điện nước. 4. Hài lòng. 5. Vòng đời. 6. Quảng cáo, ứng viên. 7. Sự kiện. 8. Tuần thứ 4 của tháng: thu tiền, trả chi phí, ghi sổ, xét phá sản.
+1. Tuần vừa qua: ghi điện nước, hài lòng, khách buồn bỏ đi, danh tiếng.
+2. Nếu là tuần thứ 4: thu tiền, trả chi phí, trả góp, xét phá sản, sang trang sổ mới.
+3. Tuần mới: hết hạn và gia hạn hợp đồng, khách cũ bỏ đi, khách mới tới hỏi.
+
+Vòng đời, sự kiện, chuyển mùa sẽ thêm vào bước 1 và 3.
+
+### 5.8 Tiền thuê đất, vay và phá sản
+
+- **Tiền thuê đất: 2 triệu mỗi tháng** ở Làng đại học Thủ Đức, khai báo theo khu vực. Thêm ở giai đoạn 2: nếu không có khoản cố định này thì phòng trống gần như không tốn gì, và không cách nào thua trong 3 năm.
+- Âm tiền 3 lần chốt tháng liên tiếp, hoặc nợ quá mức doanh thu 3 tháng (ít nhất 20 triệu) thì phá sản. Sau đó mở ván mới, nhập file lưu, hoặc chơi tiếp không tính thua.
+- Vay gia đình 30 triệu, một lần, chỉ khi đang âm tiền; trả góp 12 tháng không lãi.
+- Chủ trọ chấm dứt hợp đồng sớm thì đền một khoản bằng tiền cọc (không có cọc thì một tháng tiền thuê), trừ khi khách nợ từ 2 tháng.
+- Giá trong khoảng hợp lý thì mỗi đợt quảng cáo mất tiền luôn có ít nhất một người hỏi. Tin hết hạn mà không còn khách thì game báo và dừng.
+- Khách nghe tối đa 2 lời mời. Mỗi tháng tiền cọc thêm hoặc bớt so với 1 tháng tính như giá tăng hoặc giảm 4%, sai thời hạn khách muốn tính như tăng 5%.
+
+Kết quả `npm run sim -- --runs 100`, 3 năm, từ 2 phòng trống và 50 triệu:
+
+| Người chơi máy | Giá thuê | Phá sản | Lãi mỗi tháng | Kín phòng |
+|---|---|---|---|---|
+| Thận trọng | 95% | 0% | 1,4 triệu | 96% |
+| Đúng giá | 100% | 0% | 1,5 triệu | 96% |
+| Hơi cao | 112% | 0% | 1,6 triệu | 91% |
+| Tham lam | 150% | 100%, khoảng năm thứ 2 | −3,3 triệu | 2% |
+| Phá giá | 40% | 0% | −0,8 triệu | 98% |
+| Bỏ mặc phòng trống | | 100%, khoảng năm thứ 3 | −2,1 triệu | 0% |
+
+Khi chỉ có 2 phòng, đòi cao hơn mặt bằng một chút vẫn đủ khách. Ở toà 5 tầng (`--toa --years 20`), giá 112% chỉ kín 68% phòng và lãi kém giá đúng khoảng một phần ba, vì mỗi nhóm khách có trần nhu cầu.
 
 ---
 
@@ -363,7 +389,7 @@ Dùng bộ vẽ của repo `halsa121/school`, thu còn 80% để hai người n�
 
 5 hạng × 10 cấp = 50 hình, thêm 10 cấp của khu giặt phơi chung. Các cấp dùng chung bộ đồ đạc trong `art/ve/do-dac.ts`, mỗi cấp thêm hoặc thay vài món theo lộ trình trong tài liệu. Hiện có cấp 1 của cả 5 hạng và cấp 5 của Phòng Nhỏ.
 
-Ở giai đoạn 1, phòng trống vẫn hiện đủ đồ như mẫu đã duyệt. Giai đoạn 2 thêm bản phòng trống ít đồ, để nhìn là biết phòng nào có khách.
+Phòng chưa có khách dùng bản riêng: bỏ đồ khách mang tới, chỉ còn đồ gắn liền, cây chổi và biển "Cho thuê".
 
 ### 9.4 Đổi hình không sửa logic
 
@@ -400,7 +426,7 @@ Từ giai đoạn 1 đến 5 dùng một khu vực cố định, nhưng đã đ�
 ## 11. Kiểm thử
 
 - **Test đơn vị:** giá, sổ thu chi, hợp đồng, vòng đời, sự kiện, lưu/tải, seed cho cùng kết quả.
-- **Mô phỏng nhanh:** `npm run sim -- --years 50 --runs 20 --seed 1`. Ba kiểu người chơi máy: thận trọng, tham lam, phá giá. In bảng tiền, tỉ lệ kín phòng, hài lòng, dân số.
+- **Mô phỏng nhanh:** `npm run sim -- --years 3 --runs 50 --seed 1`, thêm `--toa` để thử toà 5 tầng. Sáu kiểu người chơi máy trong `scripts/bot.ts`. In bảng tiền, tỉ lệ kín phòng, hài lòng, dân số.
 - **Điều luôn phải đúng, kiểm tra mỗi tuần khi mô phỏng:**
   - quan hệ hai chiều khớp nhau, không ai là cha mẹ của chính mình;
   - mỗi người ở nhiều nhất một phòng, người đã mất không ở phòng nào;

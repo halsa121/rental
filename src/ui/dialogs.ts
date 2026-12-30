@@ -1,3 +1,4 @@
+import type { Session } from '../session';
 import { el } from './dom';
 
 /** Mở một hộp thoại, tự gỡ khỏi trang khi đóng. Esc luôn đóng được. */
@@ -8,6 +9,38 @@ function open(title: string, ...content: Node[]): HTMLDialogElement {
   document.body.append(dialog);
   dialog.showModal();
   return dialog;
+}
+
+/** Bảng lớn có nội dung vẽ lại được. Thời gian đứng yên trong lúc mở, đóng lại thì chạy tiếp như cũ. */
+export function openPanel(session: Session, title: string, render: (panel: Panel) => Node[]): void {
+  const speed = session.resumeSpeed;
+  session.setSpeed(0);
+  const body = el('div', { className: 'body' });
+  const dialog = open(title, body);
+  dialog.classList.add('wide');
+  const panel: Panel = {
+    refresh: () => {
+      const top = dialog.scrollTop;
+      body.replaceChildren(...render(panel));
+      dialog.scrollTop = top;
+    },
+    show: (nextTitle, next) => {
+      dialog.querySelector('h2')!.textContent = nextTitle;
+      render = next;
+      panel.refresh();
+      dialog.scrollTop = 0;
+    },
+    close: () => dialog.close(),
+  };
+  dialog.addEventListener('close', () => { if (!document.querySelector('dialog[open]')) session.setSpeed(speed); });
+  panel.refresh();
+}
+
+export interface Panel {
+  refresh(): void;
+  /** Đổi sang nội dung khác trong cùng bảng. */
+  show(title: string, render: (panel: Panel) => Node[]): void;
+  close(): void;
 }
 
 export interface MenuItem {
@@ -24,12 +57,12 @@ export function openMenu(title: string, note: string, items: MenuItem[]): void {
   stack.append(el('button', { type: 'button', className: 'primary', onclick: () => dialog.close() }, 'Chơi tiếp'));
 }
 
-export function confirm(title: string, message: string, action: string, run: () => void): void {
+export function confirm(title: string, message: string, action: string, run: () => void, cancel = 'Giữ ván này'): void {
   const dialog = open(
     title,
     el('p', {}, message),
     el('div', { className: 'row' },
-      el('button', { type: 'button', autofocus: true, onclick: () => dialog.close() }, 'Giữ ván này'),
+      el('button', { type: 'button', autofocus: true, onclick: () => dialog.close() }, cancel),
       el('button', { type: 'button', className: 'danger', onclick: () => { dialog.close(); run(); } }, action),
     ),
   );
@@ -55,4 +88,10 @@ export function askText(title: string, label: string, value: string, action: str
   });
   const dialog = open(title, form);
   input.select();
+}
+
+/** Báo tin quan trọng kèm vài lựa chọn. Lựa chọn đầu là nút chính. */
+export function choose(title: string, message: string, items: MenuItem[]): void {
+  const dialog = open(title, el('p', {}, message), el('div', { className: 'stack' }, ...items.map((item, i) =>
+    el('button', { type: 'button', className: i === 0 ? 'primary' : '', onclick: () => { dialog.close(); item.run(); } }, item.label))));
 }

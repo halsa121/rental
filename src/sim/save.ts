@@ -1,16 +1,72 @@
 import LZString from 'lz-string';
 import { z } from 'zod';
-import { floorTypeSchema, roomSizeSchema } from '../data';
+import { economy, floorTypeSchema, genderSchema, roomSizeSchema } from '../data';
+import { monthIndex } from './clock';
 import { findProblems } from './invariants';
-import { SAVE_VERSION, type GameState } from './state';
+import { usualPrices } from './pricing';
+import { createRng } from './rng';
+import { EXPENSE_LINES, INCOME_LINES, newFinance, SAVE_VERSION, type Floor, type GameState, type Property } from './state';
 
 const int = z.number().int();
 const uint32 = int.min(0).max(0xffff_ffff);
 
+const money = int.nonnegative();
+const percent = z.number().min(0).max(100);
+
+const pricesSchema = z.strictObject({ rent: money, electricity: money, water: money, service: money });
+
+const contractSchema = z.strictObject({
+  id: int,
+  segmentId: z.string(),
+  tenantIds: z.array(int).min(1),
+  signerId: int,
+  minLevel: int.positive(),
+  prices: pricesSchema,
+  deposit: money,
+  months: int.positive(),
+  startWeek: int,
+  endWeek: int,
+  renew: z.boolean(),
+  debt: money,
+  weeks: money,
+  kwh: money,
+  liters: money,
+  lastBill: z.strictObject({ week: int, rent: money, electricity: money, water: money, service: money, total: money, paid: z.boolean() }).nullable(),
+  unhappyWeeks: money,
+  complainedWeek: int.nullable(),
+});
+
+const personSchema = z.strictObject({
+  id: int,
+  name: z.string(),
+  gender: genderSchema,
+  birthWeek: int,
+  jobId: z.string().nullable(),
+  income: money,
+  traitIds: z.array(z.string()),
+  satisfaction: percent,
+  look: z.string(),
+  partnerId: int.nullable(),
+  parentIds: z.array(int),
+  childIds: z.array(int),
+});
+
+const applicantSchema = z.strictObject({
+  id: int,
+  channelId: z.string(),
+  segmentId: z.string(),
+  people: z.array(personSchema).min(1),
+  minLevel: int.positive(),
+  months: int.positive(),
+  arrivedWeek: int,
+  leaveWeek: int,
+  offersLeft: int.positive(),
+});
+
 const stateSchema: z.ZodType<GameState> = z.strictObject({
   version: z.literal(SAVE_VERSION),
   seed: uint32,
-  rng: z.strictObject({ applicants: uint32, events: uint32, lifecycle: uint32, misc: uint32 }),
+  rng: z.strictObject({ applicants: uint32, events: uint32, lifecycle: uint32, misc: uint32, tenants: uint32 }),
   week: int.nonnegative(),
   cash: int,
   nextId: int.positive(),
@@ -24,13 +80,27 @@ const stateSchema: z.ZodType<GameState> = z.strictObject({
         z.strictObject({
           level: int,
           type: floorTypeSchema,
-          slots: z.array(z.strictObject({ id: int, size: roomSizeSchema, level: int }).nullable()),
+          slots: z.array(z.strictObject({ id: int, size: roomSizeSchema, level: int, listed: pricesSchema, contract: contractSchema.nullable() }).nullable()),
           laundryLevel: int.nullable(),
         }),
       ),
       hasElevator: z.boolean(),
+      reputation: percent,
+      ads: z.array(z.strictObject({ channelId: z.string(), endWeek: int, visits: money })),
+      applicants: z.array(applicantSchema),
     }),
   ),
+  people: z.array(personSchema),
+  ledger: z
+    .array(z.strictObject({ month: money, opening: int, income: z.partialRecord(z.enum(INCOME_LINES), money), expense: z.partialRecord(z.enum(EXPENSE_LINES), money) }))
+    .min(1),
+  finance: z.strictObject({
+    negativeMonths: money,
+    loan: z.strictObject({ monthsLeft: int.positive(), monthly: money }).nullable(),
+    loanUsed: z.boolean(),
+    status: z.enum(['playing', 'bankrupt', 'free']),
+  }),
+  news: z.array(z.strictObject({ week: int, tone: z.enum(['good', 'bad', 'plain']), text: z.string(), stop: z.enum(['visitors', 'money']).nullable() })),
 });
 
 /** Đổi save bản n sang bản n+1. Tăng SAVE_VERSION thì thêm một mục ở đây. */
@@ -42,6 +112,25 @@ const migrations: Record<number, (old: Record<string, unknown>) => Record<string
       ...property,
       floors: property.floors.map((floor) => ({ ...floor, laundryLevel: 1 })),
     })),
+  }),
+  // Bản 2 chưa có khách thuê, giá và sổ thu chi.
+  2: (old) => ({
+    ...old,
+    rng: { ...(old['rng'] as object), tenants: createRng(old['seed'] as number).tenants },
+    properties: (old['properties'] as Property[]).map((property) => ({
+      ...property,
+      reputation: economy.reputation.start,
+      ads: [],
+      applicants: [],
+      floors: property.floors.map((floor: Floor) => ({
+        ...floor,
+        slots: floor.slots.map((room) => room && { ...room, listed: usualPrices(property, floor, room), contract: null }),
+      })),
+    })),
+    people: [],
+    ledger: [{ month: monthIndex(old['week'] as number), opening: old['cash'], income: {}, expense: {} }],
+    finance: newFinance(),
+    news: [],
   }),
 };
 

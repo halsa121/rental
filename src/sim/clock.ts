@@ -24,3 +24,8 @@ export function dateOf(week: number): GameDate {
 export function isLastWeekOfMonth(week: number): boolean {
   return dateOf(week).weekOfMonth === time.weeksPerMonth;
 }
+
+/** Số tháng đã trôi qua, đếm từ 0. */
+export const monthIndex = (week: number): number => Math.floor(week / time.weeksPerMonth);
+
+export const ageOf = (birthWeek: number, week: number): number => Math.floor((week - birthWeek) / WEEKS_PER_YEAR);

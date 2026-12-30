@@ -1,0 +1,17 @@
+[
+  { "id": "coToc", "gender": "nu", "ages": [18, 40] },
+  { "id": "nuSinhAoDai", "gender": "nu", "ages": [18, 23] },
+  { "id": "chiVanPhong", "gender": "nu", "ages": [22, 50] },
+  { "id": "coVayVang", "gender": "nu", "ages": [18, 35] },
+  { "id": "nuSoc", "gender": "nu", "ages": [18, 45] },
+  { "id": "meTre", "gender": "nu", "ages": [24, 65] },
+  { "id": "namSinh", "gender": "nam", "ages": [18, 25] },
+  { "id": "namHoodie", "gender": "nam", "ages": [18, 32] },
+  { "id": "namCaro", "gender": "nam", "ages": [18, 40] },
+  { "id": "anhKhoac", "gender": "nam", "ages": [20, 45] },
+  { "id": "anhTho", "gender": "nam", "ages": [22, 50] },
+  { "id": "congNhan", "gender": "nam", "ages": [19, 50] },
+  { "id": "ongCu", "gender": "nam", "ages": [50, 120] },
+  { "id": "beTrai", "gender": "nam", "ages": [0, 17] },
+  { "id": "beGai", "gender": "nu", "ages": [0, 17] }
+]

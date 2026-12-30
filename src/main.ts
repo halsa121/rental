@@ -6,16 +6,18 @@ import Phaser from 'phaser';
 import { ASSET_DIR, PIXEL_FONT, type Manifest } from './game/assets';
 import { WorldScene } from './game/WorldScene';
 import { withDebugTower } from './debug';
-import { Session } from './session';
-import { dateOf } from './sim/clock';
+import { Session, type Speed } from './session';
+import { dateOf, monthIndex } from './sim/clock';
 import { fromJson, toJson } from './sim/save';
-import { newGame, type GameState } from './sim/state';
-import { loadGame, storeGame } from './storage';
-import { time } from './data';
-import { askText, confirm, openMenu } from './ui/dialogs';
+import { findRoom, newGame, type GameState } from './sim/state';
+import { loadGame, loadPauseForVisitors, storeGame } from './storage';
+import { economy, time } from './data';
+import { evictionCost } from './sim/contracts';
+import { askText, choose, confirm, openMenu } from './ui/dialogs';
 import { el } from './ui/dom';
-import { formatDate } from './ui/format';
+import { formatDate, formatMoney } from './ui/format';
 import { Hud } from './ui/Hud';
+import { openAds, openApplicants, openLedger, openNews, openPrices } from './ui/panels';
 
 /** Khu vực cố định cho giai đoạn 1-5. Màn chọn tỉnh tới ở giai đoạn 6. */
 const START_AREA = { regionId: 'tp-hcm', areaId: 'lang-dai-hoc-thu-duc' };
@@ -35,12 +37,25 @@ async function start(): Promise<void> {
 
   const loaded = loadGame();
   const session = new Session(loaded?.ok ? loaded.state : freshGame());
+  session.pauseForVisitors = loadPauseForVisitors();
 
   const hud = new Hud(document.getElementById('ui')!, session, {
     openMenu: showMenu,
     zoomBy: (step) => scene.stepZoom(step),
+    setSpeed: changeSpeed,
     closeCard: () => scene.select(null),
+    openApplicants: () => openApplicants(session, toast, () => openAds(session)),
+    openAds: () => openAds(session),
+    openLedger: () => openLedger(session),
+    openNews: () => openNews(session),
+    openPrices: (roomId) => openPrices(session, roomId, toast),
+    setRenewal: (roomId, renew) => {
+      const result = session.run({ type: 'setRenewal', roomId, renew });
+      toast(result.ok ? (renew ? 'Khách sẽ được ở tiếp khi hết hạn.' : 'Sẽ lấy lại phòng khi hết hạn.') : result.reason);
+    },
+    endContract: askEndContract,
   });
+  const toast = (message: string) => hud.toast(message);
   const scene = new WorldScene(session, manifest, {
     onSelect: (slot) => hud.setSlot(slot),
     onZoom: (zoom) => hud.setZoom(zoom),
@@ -80,6 +95,53 @@ async function start(): Promise<void> {
     session.replaceState(state);
     save();
     hud.toast(message);
+  }
+
+  // ---- Tin tức và tiền bạc ---------------------------------------------------
+  session.onNews((news) => {
+    for (const item of news.slice(-3)) hud.toast(item.text, item.tone);
+    if (news.some((item) => item.stop === 'money')) showMoneyTrouble();
+  });
+
+  /** null là bấm phím tạm dừng. Đã phá sản thì hỏi lại muốn làm gì, vì thời gian không chạy nữa. */
+  function changeSpeed(speed: Speed | null): void {
+    if (session.state.finance.status === 'bankrupt') showMoneyTrouble();
+    else if (speed === null) session.togglePause();
+    else session.setSpeed(speed);
+  }
+
+  function showMoneyTrouble(): void {
+    const { finance, cash } = session.state, { amount, months } = economy.familyLoan;
+    if (document.querySelector('dialog[open]')) return;
+    if (finance.status === 'bankrupt') {
+      choose('Khu trọ đã phá sản', `Bạn trụ được tới ${formatDate(session.state.week).toLowerCase()} và đang nợ ${formatMoney(-cash)}. Thường là do phòng trống quá lâu: thử đặt giá gần mặt bằng hơn và quảng cáo sớm hơn.`, [
+        { label: 'Bắt đầu ván mới', run: () => replaceGame(freshGame(), 'Đã mở khu trọ mới.') },
+        { label: 'Chơi tiếp, không tính thua', run: () => { session.run({ type: 'continueFree' }); save(); } },
+        { label: 'Nhập file lưu', run: importFile },
+        { label: 'Xem sổ thu chi', run: () => openLedger(session) },
+      ]);
+    } else if (cash < 0) {
+      const left = economy.bankruptcy.negativeMonths - finance.negativeMonths;
+      choose('Hết tiền', `Bạn đang âm ${formatMoney(-cash)}. Còn ${left} tháng để có tiền dương trở lại, nếu không khu trọ sẽ phá sản.`, [
+        ...(finance.loanUsed ? [] : [{
+          label: `Vay gia đình ${formatMoney(amount)}`,
+          run: () => { const r = session.run({ type: 'takeFamilyLoan' }); toast(r.ok ? `Đã vay. Mỗi tháng trả ${formatMoney(amount / months)} trong ${months} tháng, không lãi.` : r.reason); save(); },
+        }]),
+        { label: 'Tự xoay xở', run: () => undefined },
+        { label: 'Xem sổ thu chi', run: () => openLedger(session) },
+      ]);
+    }
+  }
+
+  function askEndContract(roomId: number): void {
+    const spot = findRoom(session.state, roomId), contract = spot?.room.contract;
+    if (!spot || !contract) return;
+    const cost = evictionCost(contract);
+    session.setSpeed(0);
+    confirm(`Chấm dứt hợp đồng phòng ${spot.number}?`,
+      cost ? `Hợp đồng chưa hết hạn nên bạn phải đền ${formatMoney(cost)} và trả lại tiền cọc. Khách dọn đi ngay.` : 'Khách nợ quá lâu nên bạn không phải đền. Tiền cọc sẽ trừ vào nợ, khách dọn đi ngay.',
+      cost ? 'Đền tiền và lấy phòng' : 'Lấy lại phòng',
+      () => { const r = session.run({ type: 'endContract', roomId }); toast(r.ok ? `Phòng ${spot.number} đã trống.` : r.reason); }, 'Giữ hợp đồng');
   }
 
   // ---- Menu -----------------------------------------------------------------
@@ -142,8 +204,8 @@ async function start(): Promise<void> {
     const speed = time.speeds[Number(event.key) - 1];
     if (event.key === ' ') {
       event.preventDefault(); // không để phím cách bấm nhầm nút đang được chọn
-      session.togglePause();
-    } else if (speed !== undefined) session.setSpeed(speed);
+      changeSpeed(null);
+    } else if (speed !== undefined) changeSpeed(speed);
     else if (event.key === '+' || event.key === '=') scene.stepZoom(1);
     else if (event.key === '-') scene.stepZoom(-1);
     else if (event.key === 'Escape') scene.select(null);
@@ -151,12 +213,11 @@ async function start(): Promise<void> {
 
   if (loaded && !loaded.ok) hud.toast(`Không mở được ván cũ, đã bắt đầu ván mới. ${loaded.reason}`);
   else if (loaded) hud.toast('Đã mở lại ván chơi. Bấm phím cách để chạy tiếp.');
-  else hud.toast('Bấm x1 hoặc phím cách để thời gian bắt đầu chạy.');
+  else hud.toast('Hai phòng đang trống. Hãy đăng quảng cáo, rồi bấm x1 cho thời gian chạy.');
+  if (session.state.finance.status === 'bankrupt') showMoneyTrouble();
 
   if (import.meta.env.DEV) Object.assign(window, { khuTro: { session, scene, game } });
 }
-
-const monthIndex = (week: number) => Math.floor(week / time.weeksPerMonth);
 
 start().catch((error: unknown) => {
   console.error(error);

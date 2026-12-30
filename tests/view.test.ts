@@ -96,7 +96,7 @@ describe('hình đã xuất', () => {
       slots.forEach((id: RoomSize, i) => {
         const { w, h } = slotRect({ level: 2, type: type as FloorType }, i);
         expect(size(`o-trong-${w}`)).toEqual([w, h]);
-        for (let level = 1; level <= floors.maxRoomLevel; level++) expect(size(levelTexture(manifest, `phong-${id}`, level))).toEqual([w, h]);
+        for (let level = 1; level <= floors.maxRoomLevel; level++) for (const prefix of ['phong', 'phong-trong']) expect(size(levelTexture(manifest, `${prefix}-${id}`, level))).toEqual([w, h]);
       });
     }
     expect(levelTexture(manifest, 'phong-nho', 4)).toBe('phong-nho-1');

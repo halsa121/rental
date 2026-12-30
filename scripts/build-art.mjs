@@ -18,7 +18,12 @@ await withArt(async (load) => {
   };
 
   // Phòng: phong-<hạng>-<cấp>. Cấp chưa vẽ thì game dùng hình của cấp gần nhất bên dưới.
-  const room = (key, paint) => save(key, phong[paint](), { door: phong.DOORS[paint] + phong.DOOR_W / 2 });
+  // Mỗi phòng có thêm bản phong-trong-… khi chưa có người thuê.
+  const room = (key, paint) => {
+    const door = phong.DOORS[paint] + phong.DOOR_W / 2;
+    save(key, phong[paint](), { door });
+    save(key.replace('phong-', 'phong-trong-'), phong[paint](null), { door });
+  };
   room('phong-nho-1', 'smallLevel1');
   room('phong-nho-5', 'smallLevel5');
   room('phong-nhoRong-1', 'widerLevel1');

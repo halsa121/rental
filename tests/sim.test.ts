@@ -117,13 +117,26 @@ describe('lưu và tải', () => {
     }
   });
 
-  it('đọc được file lưu bản 1, thêm khu giặt chung cho từng tầng', () => {
+  it('đọc được file lưu bản 1 và 2, thêm khu giặt chung, giá và sổ thu chi', () => {
     const state = start(5);
-    const old = structuredClone(state) as unknown as { version: number; properties: { floors: { laundryLevel?: number }[] }[] };
-    old.version = 1;
-    delete old.properties[0]!.floors[0]!.laundryLevel;
-    const loaded = fromJson(JSON.stringify(old));
-    expect(loaded.ok && loaded.state).toEqual(state);
+    const old = (version: 1 | 2) => ({
+      version, seed: 5, rng: { applicants: 1, events: 2, lifecycle: 3, misc: 4 }, week: 30, cash: 41_000_000, nextId: 4,
+      properties: [{
+        id: 1, regionId: 'tp-hcm', areaId: 'lang-dai-hoc-thu-duc', name: 'Xóm Mận', hasElevator: false,
+        floors: [{
+          level: 2, type: '6', slots: [{ id: 2, size: 'nho', level: 1 }, { id: 3, size: 'nho', level: 1 }, null, null, null, null],
+          ...(version === 2 ? { laundryLevel: 1 } : {}),
+        }],
+      }],
+    });
+    for (const version of [1, 2] as const) {
+      const loaded = fromJson(JSON.stringify(old(version)));
+      if (!loaded.ok) throw new Error(loaded.reason);
+      expect(loaded.state).toMatchObject({ week: 30, cash: 41_000_000, people: [], ledger: [{ month: 7, opening: 41_000_000 }] });
+      expect(loaded.state.properties[0]!.floors).toEqual(state.properties[0]!.floors);
+      for (let i = 0; i < 60; i++) tick(loaded.state);
+      expect(findProblems(loaded.state)).toEqual([]);
+    }
   });
 
   it('từ chối file hỏng, file lạ, file từ bản mới hơn', () => {

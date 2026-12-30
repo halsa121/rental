@@ -1,16 +1,37 @@
-import type { GameState, Property } from './state';
+import { ads, economy, findAd } from '../data';
+import { evict, offerBlocker, offerChance, sign, type Offer } from './contracts';
+import { book } from './ledger';
+import { costRatio, fairRent, priceProblem, roundMoney } from './pricing';
+import { chance } from './rng';
+import { findRoom, roomsOf, type Applicant, type GameState, type Prices, type Property } from './state';
 
 export const MAX_NAME_LENGTH = 30;
 
 /** Mọi việc người chơi làm đều đi qua đây. Thêm loại lệnh mới vào union này. */
-export type Command = { type: 'renameProperty'; propertyId: number; name: string };
+export type Command =
+  | { type: 'renameProperty'; propertyId: number; name: string }
+  /** `all`: phòng khác lấy cùng giá điện nước, còn tiền thuê theo cùng mức so với mặt bằng. */
+  | { type: 'setPrices'; roomId: number; prices: Prices; all: boolean }
+  | { type: 'buyAd'; propertyId: number; channelId: string }
+  | { type: 'offerContract'; applicantId: number; roomId: number; offer: Offer }
+  | { type: 'dismissApplicant'; applicantId: number }
+  | { type: 'setRenewal'; roomId: number; renew: boolean }
+  | { type: 'endContract'; roomId: number }
+  | { type: 'takeFamilyLoan' }
+  | { type: 'continueFree' };
 
-export type CommandResult = { ok: true } | { ok: false; reason: string };
+/** `refusal` là lời khách từ chối: lệnh vẫn chạy đúng nhưng không ký được. */
+export type CommandResult = { ok: true; refusal?: string } | { ok: false; reason: string };
 
 const fail = (reason: string): CommandResult => ({ ok: false, reason });
+const done: CommandResult = { ok: true };
+const NO_ROOM = 'Không tìm thấy phòng này.';
+const VACANT = 'Phòng này chưa có người thuê.';
 
 /** Lệnh lỗi thì `state` giữ nguyên. */
 export function execute(state: GameState, command: Command): CommandResult {
+  const { finance } = state;
+  if (finance.status === 'bankrupt' && command.type !== 'continueFree') return fail('Khu trọ đã phá sản.');
   switch (command.type) {
     case 'renameProperty': {
       const property = findProperty(state, command.propertyId);
@@ -19,11 +40,104 @@ export function execute(state: GameState, command: Command): CommandResult {
       if (name.length === 0) return fail('Hãy nhập tên khu trọ.');
       if (name.length > MAX_NAME_LENGTH) return fail(`Tên dài tối đa ${MAX_NAME_LENGTH} chữ.`);
       property.name = name;
-      return { ok: true };
+      return done;
+    }
+    case 'setPrices': {
+      const spot = findRoom(state, command.roomId);
+      if (!spot) return fail(NO_ROOM);
+      const problem = priceProblem(command.prices);
+      if (problem) return fail(problem);
+      const { property, floor, room } = spot, level = command.prices.rent / fairRent(property, floor, room);
+      const others = command.all ? roomsOf(property).filter((other) => other.room.id !== room.id) : [];
+      room.listed = { ...command.prices };
+      for (const other of others) {
+        const rent = Math.min(economy.pricing.maxRent, roundMoney(fairRent(property, other.floor, other.room) * level, 10_000));
+        other.room.listed = { ...command.prices, rent };
+      }
+      return done;
+    }
+    case 'buyAd': {
+      const property = findProperty(state, command.propertyId);
+      if (!property) return fail('Không tìm thấy khu trọ này.');
+      if (!ads.some((ad) => ad.id === command.channelId && ad.weeks > 0)) return fail('Không có kênh quảng cáo này.');
+      const ad = findAd(command.channelId);
+      if (property.ads.some((running) => running.channelId === ad.id)) return fail(`${ad.name} vẫn đang chạy.`);
+      if (state.cash < ad.cost) return fail('Không đủ tiền.');
+      book(state, 'ads', ad.cost);
+      property.ads.push({ channelId: ad.id, endWeek: state.week + ad.weeks, visits: 0 });
+      return done;
+    }
+    case 'offerContract': {
+      const { offer } = command;
+      const found = findApplicant(state, command.applicantId), spot = findRoom(state, command.roomId);
+      if (!found) return fail('Khách này đã đi rồi.');
+      if (!spot || spot.property !== found.property) return fail(NO_ROOM);
+      const problem = priceProblem(offer.prices) ?? offerBlocker(spot.room, found.applicant, offer.prices);
+      if (problem) return fail(problem);
+      if (!economy.contract.termMonths.includes(offer.months)) return fail('Thời hạn hợp đồng không hợp lệ.');
+      if (!economy.contract.depositMonths.includes(offer.depositMonths)) return fail('Tiền cọc không hợp lệ.');
+      const { applicant, property } = found;
+      if (chance(state.rng, 'applicants', offerChance(spot, applicant, offer))) {
+        sign(state, spot, applicant, offer);
+        return done;
+      }
+      applicant.offersLeft -= 1;
+      const dear = costRatio(property, spot.floor, spot.room, offer.prices, applicant.people) > 1.03;
+      const why = dear ? 'Khách chê giá cao hơn chỗ khác.' : offer.depositMonths > 1 ? 'Khách thấy tiền cọc hơi nhiều.' : 'Khách còn phân vân, chưa ưng hẳn.';
+      if (applicant.offersLeft > 0) return { ok: true, refusal: `${why} Bạn có thể đổi điều kiện và mời thêm ${applicant.offersLeft} lần.` };
+      dismiss(property, applicant);
+      return { ok: true, refusal: `${why} Khách đã đi tìm chỗ khác.` };
+    }
+    case 'dismissApplicant': {
+      const found = findApplicant(state, command.applicantId);
+      if (!found) return fail('Khách này đã đi rồi.');
+      dismiss(found.property, found.applicant);
+      return done;
+    }
+    case 'setRenewal': {
+      const spot = findRoom(state, command.roomId);
+      if (!spot) return fail(NO_ROOM);
+      if (!spot.room.contract) return fail(VACANT);
+      spot.room.contract.renew = command.renew;
+      return done;
+    }
+    case 'endContract': {
+      const spot = findRoom(state, command.roomId);
+      if (!spot) return fail(NO_ROOM);
+      if (!spot.room.contract) return fail(VACANT);
+      evict(state, spot, spot.room.contract);
+      return done;
+    }
+    case 'takeFamilyLoan': {
+      if (finance.loanUsed) return fail('Gia đình chỉ cho vay được một lần.');
+      if (state.cash >= 0) return fail('Chỉ vay gia đình khi đang âm tiền.');
+      const { amount, months } = economy.familyLoan;
+      book(state, 'loan', amount);
+      finance.loan = { monthsLeft: months, monthly: amount / months };
+      finance.loanUsed = true;
+      return done;
+    }
+    case 'continueFree': {
+      if (finance.status !== 'bankrupt') return fail('Khu trọ chưa phá sản.');
+      finance.status = 'free';
+      finance.negativeMonths = 0;
+      return done;
     }
   }
 }
 
+function dismiss(property: Property, applicant: Applicant): void {
+  property.applicants = property.applicants.filter((a) => a !== applicant);
+}
+
 export function findProperty(state: GameState, id: number): Property | undefined {
   return state.properties.find((p) => p.id === id);
+}
+
+export function findApplicant(state: GameState, id: number): { property: Property; applicant: Applicant } | undefined {
+  for (const property of state.properties) {
+    const applicant = property.applicants.find((a) => a.id === id);
+    if (applicant) return { property, applicant };
+  }
+  return undefined;
 }

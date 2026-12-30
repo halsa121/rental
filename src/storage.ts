@@ -26,3 +26,20 @@ export function loadGame(): LoadResult | null {
     return null;
   }
 }
+
+const PAUSE_KEY = 'khu-tro:dung-khi-co-khach';
+
+/** Lựa chọn của người chơi, không thuộc ván nào. */
+export function storePauseForVisitors(on: boolean): void {
+  try {
+    localStorage.setItem(PAUSE_KEY, on ? '1' : '0');
+  } catch { /* không lưu được thì lần sau dùng mặc định */ }
+}
+
+export function loadPauseForVisitors(): boolean {
+  try {
+    return localStorage.getItem(PAUSE_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}

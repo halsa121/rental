@@ -37,6 +37,8 @@ Tên hình là `phong-<hạng>-<cấp>`, hạng là `nho`, `nhoRong`, `vua`, `to
 
 Đã có cấp 1 của 5 hạng, cấp 5 của Phòng Nhỏ, cấp 1 của khu giặt. Mẫu đã duyệt là Phòng Nhỏ cấp 1 và 5, Phòng Vừa cấp 1; các hình còn lại vẽ theo cùng nét.
 
+Mỗi hình phòng có thêm bản trống `phong-trong-<hạng>-<cấp>`, vẽ từ cùng một hàm. Trong `phong.ts`, đồ khách mang tới khai báo bằng `own(...)`, đồ gắn liền bằng `at(...)`; phòng trống bỏ hết `own` và thêm chổi, biển "Cho thuê".
+
 - Nhà vệ sinh nằm ở góc sau phải, vách lửng cao ngang ngực.
 - Phòng 6 và 9 ô chỉ có giỏ đồ bẩn. Phòng từ 12 ô có góc giặt phơi riêng.
 

@@ -1,6 +1,6 @@
 import { time } from './data';
 import { execute, type Command, type CommandResult } from './sim/commands';
-import type { GameState } from './sim/state';
+import type { GameState, News } from './sim/state';
 import { tick } from './sim/tick';
 
 export type Speed = number;
@@ -17,8 +17,12 @@ export class Session {
   /** 0 là tạm dừng. */
   speed: Speed = 0;
   private lastSpeed: Speed;
+  private stoppedByNews = false;
   private elapsedMs = 0;
   private listeners = new Set<() => void>();
+  private newsListeners = new Set<(news: News[]) => void>();
+  /** Dừng khi có khách tới hỏi phòng trống. Tin về tiền thì luôn dừng. */
+  pauseForVisitors = true;
 
   constructor(state: GameState) {
     this.state = state;
@@ -35,19 +39,36 @@ export class Session {
     const weekMs = time.secondsPerWeek * 1000;
     this.elapsedMs += Math.min(realMs, MAX_FRAME_MS) * this.speed;
     let changed = false;
+    const fresh: News[] = [];
     while (this.elapsedMs >= weekMs) {
       this.elapsedMs -= weekMs;
+      const before = this.state.news.at(-1);
       tick(this.state);
       changed = true;
+      const news = this.state.news.slice(before ? this.state.news.indexOf(before) + 1 : 0);
+      fresh.push(...news);
+      if (news.some((item) => item.stop === 'money' || (item.stop === 'visitors' && this.pauseForVisitors))) {
+        this.speed = 0;
+        this.stoppedByNews = true;
+        break;
+      }
     }
     if (changed) this.emit();
+    if (fresh.length) for (const listener of this.newsListeners) listener(fresh);
   }
 
   setSpeed(speed: Speed): void {
     if (speed !== 0 && !time.speeds.includes(speed)) throw new Error(`Không có tốc độ x${speed}`);
+    this.stoppedByNews = false;
+    if (this.state.finance.status === 'bankrupt') speed = 0;
     this.speed = speed;
     if (speed !== 0) this.lastSpeed = speed;
     this.emit();
+  }
+
+  /** Tốc độ nên chạy lại sau khi đóng bảng: đang chạy, hoặc vừa bị tin tức dừng lại. */
+  get resumeSpeed(): Speed {
+    return this.stoppedByNews ? this.lastSpeed : this.speed;
   }
 
   togglePause(): void {
@@ -64,12 +85,19 @@ export class Session {
     this.state = state;
     this.elapsedMs = 0;
     this.speed = 0;
+    this.stoppedByNews = false;
     this.emit();
   }
 
   onChange(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  /** Tin mới của các tuần vừa chạy qua. */
+  onNews(listener: (news: News[]) => void): () => void {
+    this.newsListeners.add(listener);
+    return () => this.newsListeners.delete(listener);
   }
 
   private emit(): void {

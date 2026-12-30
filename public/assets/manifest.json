@@ -7,8 +7,20 @@
    "h": 166,
    "door": 42
   },
+  "phong-trong-nho-1": {
+   "file": "phong-trong-nho-1.png",
+   "w": 96,
+   "h": 166,
+   "door": 42
+  },
   "phong-nho-5": {
    "file": "phong-nho-5.png",
+   "w": 96,
+   "h": 166,
+   "door": 50
+  },
+  "phong-trong-nho-5": {
+   "file": "phong-trong-nho-5.png",
    "w": 96,
    "h": 166,
    "door": 50
@@ -19,8 +31,20 @@
    "h": 166,
    "door": 74
   },
+  "phong-trong-nhoRong-1": {
+   "file": "phong-trong-nhoRong-1.png",
+   "w": 144,
+   "h": 166,
+   "door": 74
+  },
   "phong-vua-1": {
    "file": "phong-vua-1.png",
+   "w": 192,
+   "h": 166,
+   "door": 96
+  },
+  "phong-trong-vua-1": {
+   "file": "phong-trong-vua-1.png",
    "w": 192,
    "h": 166,
    "door": 96
@@ -31,8 +55,20 @@
    "h": 166,
    "door": 120
   },
+  "phong-trong-toVua-1": {
+   "file": "phong-trong-toVua-1.png",
+   "w": 240,
+   "h": 166,
+   "door": 120
+  },
   "phong-lon-1": {
    "file": "phong-lon-1.png",
+   "w": 288,
+   "h": 166,
+   "door": 148
+  },
+  "phong-trong-lon-1": {
+   "file": "phong-trong-lon-1.png",
    "w": 288,
    "h": 166,
    "door": 148

@@ -1,15 +1,15 @@
 import { z } from 'zod';
+import adsJson from '../../data/ads.json';
 import economyJson from '../../data/economy.json';
 import floorsJson from '../../data/floors.json';
+import jobsJson from '../../data/jobs.json';
+import looksJson from '../../data/looks.json';
+import namesJson from '../../data/names.json';
 import timeJson from '../../data/time.json';
+import traitsJson from '../../data/traits.json';
 import tpHcmJson from '../../data/regions/tp-hcm.json';
 
 const positiveInt = z.number().int().positive();
-
-const economySchema = z.strictObject({
-  startCash: z.number().int().nonnegative(),
-  roundTo: positiveInt,
-});
 
 const timeSchema = z.strictObject({
   secondsPerWeek: z.number().positive(),
@@ -22,6 +22,128 @@ export const roomSizeSchema = z.enum(['nho', 'nhoRong', 'vua', 'toVua', 'lon']);
 export const floorTypeSchema = z.enum(['6', '4', '3A', '3B', '2']);
 export type RoomSize = z.infer<typeof roomSizeSchema>;
 export type FloorType = z.infer<typeof floorTypeSchema>;
+
+const money = z.number().int().nonnegative();
+const share = z.number().min(0).max(1);
+const range = z.tuple([z.number(), z.number()]).refine(([low, high]) => low <= high, 'Khoảng bị ngược');
+const byMonth = z.array(z.number().positive()).length(12);
+
+const economySchema = z.strictObject({
+  startCash: money,
+  /** Mọi hoá đơn làm tròn đến số tiền này. */
+  roundTo: positiveInt,
+  pricing: z.strictObject({
+    /** Giá thuê tăng thêm bao nhiêu phần mỗi cấp. */
+    levelGain: z.record(roomSizeSchema, share),
+    privateLaundry: share,
+    sharedLaundryPerLevel: share,
+    /** Không có thang máy thì từ tầng `from` mỗi tầng giảm `penalty`. */
+    highFloor: z.strictObject({ from: positiveInt, penalty: share }),
+    maxRent: money,
+    maxElectricity: money,
+    maxWater: money,
+    maxService: money,
+  }),
+  /** `cost` là giá chủ trọ trả, `usual` là giá phổ biến thu khách. */
+  utilities: z.strictObject({
+    electricity: z.strictObject({ cost: money, usual: money, kwhPerPerson: positiveInt, perLevel: share }),
+    water: z.strictObject({ cost: money, usual: money, litersPerPerson: positiveInt }),
+    service: z.strictObject({ cost: money, usual: money }),
+  }),
+  maintenance: z.strictObject({ perUnit: money, rentShare: share }),
+  /** Xác suất nhận thuê = 1 / (1 + e^(steepness × (r − middle))). Các khoản còn lại cộng vào r. */
+  acceptance: z.strictObject({
+    steepness: z.number().positive(),
+    middle: z.number().positive(),
+    incomeShare: share,
+    perDepositMonth: share,
+    wrongTerm: share,
+    perSpareLevel: share,
+  }),
+  contract: z.strictObject({
+    termMonths: z.array(positiveInt).min(1),
+    depositMonths: z.array(money).min(1),
+    noticeWeeks: positiveInt,
+    /** Nợ từ mấy tháng tiền nhà thì được chấm dứt mà không phải đền. */
+    evictDebtMonths: positiveInt,
+    payChance: share,
+  }),
+  applicants: z.strictObject({ maxWaiting: positiveInt, waitWeeks: range, offers: positiveInt, interestWhenFull: share, sureVisitFrom: z.number().min(0) }),
+  satisfaction: z.strictObject({
+    base: z.number(),
+    weeklyShift: share,
+    pricePerPercent: z.number().positive(),
+    priceRange: range,
+    perSpareLevel: z.number(),
+    levelRange: range,
+    sharedLaundryMax: z.number(),
+    perExtraPerson: z.number(),
+    crowdMax: z.number(),
+    complainBelow: z.number(),
+    complainEveryWeeks: positiveInt,
+    leaveBelow: z.number(),
+    leaveAfterWeeks: positiveInt,
+    leaveChance: share,
+    renewFrom: z.number(),
+    renewSpan: z.number().positive(),
+    renewRange: range,
+  }),
+  reputation: z.strictObject({ start: z.number().min(0).max(100), weeklyShift: share }),
+  bankruptcy: z.strictObject({ negativeMonths: positiveInt, debtMonths: positiveInt, debtFloor: money }),
+  familyLoan: z.strictObject({ amount: positiveInt, months: positiveInt }),
+});
+
+const weights = z.record(z.string(), z.number().nonnegative());
+
+/** Kênh tìm khách. `weeks` bằng 0 là luôn chạy, không phải mua. */
+const adSchema = z.strictObject({
+  id: z.string(),
+  name: z.string(),
+  note: z.string(),
+  cost: money,
+  weeks: money,
+  /** Số người tới hỏi trung bình mỗi tuần khi nhu cầu bình thường. */
+  perWeek: z.number().positive(),
+  segments: weights,
+});
+export type AdChannel = z.infer<typeof adSchema>;
+
+export const householdSchema = z.enum(['single', 'roommates', 'couple', 'singleParent', 'family']);
+export type HouseholdKind = z.infer<typeof householdSchema>;
+
+const segmentSchema = z.strictObject({
+  id: z.string(),
+  name: z.string(),
+  age: range,
+  jobs: z.array(z.strictObject({ id: z.string(), name: z.string(), income: range })).min(1),
+  households: z.partialRecord(householdSchema, share),
+  /** Tỉ lệ khách đòi phòng từ cấp 1, 2, 3... */
+  minLevels: z.array(share).min(1),
+  termMonths: weights,
+});
+export type Segment = z.infer<typeof segmentSchema>;
+
+const traitSchema = z.strictObject({
+  id: z.string(),
+  name: z.string(),
+  note: z.string(),
+  payChance: share.optional(),
+  /** Nhân vào lượng điện dùng. */
+  energy: z.number().positive().optional(),
+  /** Cộng vào tỉ lệ giá khi cân nhắc thuê. */
+  priceSense: z.number().optional(),
+  mood: z.number().optional(),
+  /** Nhân vào phí bảo trì phòng. */
+  wear: z.number().positive().optional(),
+});
+export type Trait = z.infer<typeof traitSchema>;
+
+export const genderSchema = z.enum(['nam', 'nu']);
+export type Gender = z.infer<typeof genderSchema>;
+const givenNames = z.strictObject({ middle: z.array(z.string()).min(1), given: z.array(z.string()).min(1) });
+const namesSchema = z.strictObject({ family: z.array(z.string()).min(1), nam: givenNames, nu: givenNames });
+/** Bộ hình nhân vật dùng được cho giới tính và độ tuổi nào. */
+const lookSchema = z.strictObject({ id: z.string(), gender: genderSchema, ages: range });
 
 const levelNames = z.array(z.string().min(1));
 
@@ -74,8 +196,24 @@ const regionSchema = z.strictObject({
   id: z.string(),
   name: z.string(),
   climate: z.enum(['bac', 'trung', 'nam']),
+  /** Hệ số dùng điện theo tháng, mùa nóng cao hơn. */
+  electricityByMonth: byMonth,
   areas: z
-    .array(z.strictObject({ id: z.string(), name: z.string(), maxLivingFloors: positiveInt }))
+    .array(
+      z.strictObject({
+        id: z.string(),
+        name: z.string(),
+        maxLivingFloors: positiveInt,
+        /** Giá thuê phổ biến của Phòng Nhỏ cấp 1. */
+        baseRent: positiveInt,
+        /** Tiền thuê đất chủ trọ trả mỗi tháng, dù có khách hay không. */
+        landRent: money,
+        demand: z.number().positive(),
+        demandByMonth: byMonth,
+        /** `capacity`: càng gần số hộ này thì nhóm đó càng khó kiếm thêm. */
+        segments: z.record(z.string(), z.strictObject({ weight: z.number().nonnegative(), capacity: positiveInt })),
+      }),
+    )
     .min(1),
 });
 export type Region = z.infer<typeof regionSchema>;
@@ -84,6 +222,11 @@ export type Area = Region['areas'][number];
 export const economy = economySchema.parse(economyJson);
 export const time = timeSchema.parse(timeJson);
 export const floors = floorsSchema.parse(floorsJson);
+export const ads = z.array(adSchema).min(1).parse(adsJson);
+export const segments = z.array(segmentSchema).min(1).parse(jobsJson);
+export const traits = z.array(traitSchema).min(1).parse(traitsJson);
+export const names = namesSchema.parse(namesJson);
+export const looks = z.array(lookSchema).min(1).parse(looksJson);
 export const regions: Region[] = [regionSchema.parse(tpHcmJson)];
 
 /** Số người lớn tối đa của phòng ở một cấp. */
@@ -102,3 +245,21 @@ export function findArea(regionId: string, areaId: string): { region: Region; ar
   if (!region || !area) throw new Error(`Không có khu vực ${regionId}/${areaId}`);
   return { region, area };
 }
+
+function byId<T extends { id: string }>(list: readonly T[], what: string): (id: string) => T {
+  const map = new Map(list.map((item) => [item.id, item]));
+  if (map.size !== list.length) throw new Error(`${what} bị trùng mã`);
+  return (id) => {
+    const found = map.get(id);
+    if (!found) throw new Error(`Không có ${what} ${id}`);
+    return found;
+  };
+}
+
+export const findAd = byId(ads, 'kênh tìm khách');
+export const findSegment = byId(segments, 'nhóm khách');
+export const findTrait = byId(traits, 'tính cách');
+export const findJob = byId(segments.flatMap((segment) => segment.jobs), 'nghề');
+
+// Mã nhóm khách nằm ở nhiều file nên phải khớp nhau.
+for (const ids of [...ads.map((ad) => ad.segments), ...regions.flatMap((r) => r.areas.map((a) => a.segments))]) Object.keys(ids).forEach(findSegment);

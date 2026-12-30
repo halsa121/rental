@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { time } from '../data';
 import type { Session } from '../session';
-import { roomNumber, type Property, type Room } from '../sim/state';
+import { roomNumber, type GameState, type Property, type Room } from '../sim/state';
 import { createPeopleAnims, createPixelText, levelTexture, personKey, pixelTextWidth, preloadAll, stripOf, type Manifest } from './assets';
 import { daylightAt, mix } from './daylight';
 import {
@@ -25,6 +25,8 @@ export class WorldScene extends Phaser.Scene {
   /** Số phòng, chỉ hiện khi đủ gần để đọc. */
   private labels: Phaser.GameObjects.Image[] = [];
   private buildingKey = '';
+  /** Ván đang hiện. Mở ván khác thì người trong xóm đứng sẵn vào chỗ, không đi bộ từ ngoài vào. */
+  private shownState: GameState | null = null;
   private signName = '';
   private sign!: Phaser.GameObjects.Image;
   private signArea = { x: 0, y: 0, w: 0, h: 0 };
@@ -208,7 +210,7 @@ export class WorldScene extends Phaser.Scene {
   private createPeople(): void {
     createPeopleAnims(this, this.manifest);
     this.createSellers();
-    this.town = new Town(this, this.manifest, () => this.property, (level, slot) => this.doorX(level, slot), [STALLS.bread + 40, STALLS.juice + 36, STALLS.tea + 56]);
+    this.town = new Town(this, this.manifest, () => this.session.state, (level, slot) => this.doorX(level, slot), [STALLS.bread + 40, STALLS.juice + 36, STALLS.tea + 56]);
   }
 
   /** Giữa cửa của một phòng đã xây. */
@@ -224,13 +226,15 @@ export class WorldScene extends Phaser.Scene {
   /** Vẽ lại toà nhà khi cấu trúc đổi, và biển tên khi tên đổi. */
   private syncProperty(): void {
     const property = this.property;
-    const key = JSON.stringify([property.id, property.hasElevator, property.floors]);
+    const rooms = property.floors.map((floor) => [floor.level, floor.type, floor.laundryLevel, floor.slots.map((room) => room && [room.size, room.level, room.contract !== null])]);
+    const key = JSON.stringify([property.id, property.hasElevator, rooms]);
     if (key !== this.buildingKey) {
       this.buildingKey = key;
       this.drawBuilding(property);
-      this.town.rebuild();
       this.select(this.selected);
     }
+    this.town.sync(this.session.state !== this.shownState);
+    this.shownState = this.session.state;
     if (property.name !== this.signName) {
       this.signName = property.name;
       const area = this.signArea;
@@ -279,7 +283,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private roomTexture(room: Room | null, w: number): string {
-    return room ? levelTexture(this.manifest, `phong-${room.size}`, room.level) : `o-trong-${w}`;
+    return room ? levelTexture(this.manifest, `${room.contract ? 'phong' : 'phong-trong'}-${room.size}`, room.level) : `o-trong-${w}`;
   }
 
   // ---- Ánh sáng -------------------------------------------------------------

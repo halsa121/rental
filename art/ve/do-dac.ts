@@ -1,3 +1,4 @@
+import { caption } from './glyphs';
 import { Px, hash2, mixHex, roundCorners, smoothNoise, type Hex, type Pt, type Ramp } from './px';
 import type { Figure } from './nguoi';
 import { R } from './ramps';
@@ -426,12 +427,13 @@ export function basin(px: Px, x: number, base: number, c: Ramp, suds: boolean): 
   if (suds) for (const [i, j, r] of [[-3, -0.4, 1.5], [-0.6, -1, 1.8], [2.2, -0.4, 1.4], [0.8, 0.2, 1.2]] as const) px.ellipse(x + i, base - 5 + j, r, r * 0.8, r > 1.5 ? PAPER : 0xe6f2f5);
 }
 /** Lô gia phơi đồ: ô thoáng nhìn ra trời, sào inox treo áo quần. */
-export function dryingBay(px: Px, x: number, y: number, w: number, h: number): void {
+export function dryingBay(px: Px, x: number, y: number, w: number, h: number, clothes = true): void {
   px.part(line(PLASTIC), (p) => p.slab(x, y, w, h, 1.2, (i, j) => (Math.min(i - x, x + w - i, j - y, y + h - j) < 1.6 ? (i < x + 1.6 || j < y + 1.6 ? PLASTIC[3] : PLASTIC[0]) : outside(x, y, w, h)(i, j)), undefined, 1, true));
   // Lan can thấp phía ngoài.
   for (let i = x + 3; i < x + w - 2; i += 3.4) px.rect(i, y + h - 9, 0.8, 7.4, IRON[2]);
   px.rect(x + 1.6, y + h - 9.6, w - 3.2, 1.2, IRON[1]);
   px.part(line(PLASTIC), (p) => p.slab(x - 1, y + 4, w + 2, 1.4, 0.7, (_, j) => (j < y + 4.6 ? PAPER : PLASTIC[2]), undefined, 1, true));
+  if (!clothes) return;
   tee(px, x + 8.6, y + 6, R.red, 0.8);
   const cloth = R.gold, cx = x + 17;
   px.part(line(cloth), (p) => p.polyFine(roundCorners([[cx, y + 5], [cx + 7, y + 5], [cx + 7.4, y + 17], [cx + 0.2, y + 17.6]], 0.8), (i, j) => (j > y + 13.6 && j < y + 15 ? PAPER : i < cx + 1.4 ? lift(cloth[0], 0.3) : i > cx + 5.6 ? cloth[2] : cloth[1])));
@@ -442,4 +444,19 @@ export function doormat(px: Px, x: number, y: number, w: number, c: Ramp): void 
 }
 export function slippers(px: Px, x: number, y: number, c: Hex): void {
   for (const dx of [0, 3.6]) { px.part(mixHex(c, UMBER, 0.55), (p) => p.slab(x + dx, y, 2.4, 5, 1.2, lift(c, 0.45))); px.curve([[x + dx + 0.2, y + 2.4], [x + dx + 1.2, y + 1.2], [x + dx + 2.2, y + 2.4]], c, 0.7); }
+}
+/** Biển "Cho thuê" hai chân dựng dưới sàn. */
+export function rentSign(px: Px, x: number, base: number): void {
+  const w = 30, h = 25, wood = R.woodPale;
+  shadow(px, x + w / 2, base - 0.5, w / 2 + 2, 2.6, 0.42);
+  px.part(line(wood), (p) => { for (const lx of [x + 2, x + w - 4.4]) p.slab(lx, base - 9, 2.4, 9, 0.6, (i) => (i < lx + 0.9 ? wood[0] : wood[2])); });
+  px.part(line(R.red), (p) => p.slab(x, base - h, w, h - 5, 1.6, (i, j) => (Math.min(i - x, x + w - i, j - base + h, base - 5 - j) < 1.4 ? (j < base - h + 1 ? lift(R.red[0], 0.3) : R.red[1]) : PAPER), undefined, 1, true));
+  caption(px, 'Cho\nthuê', x + 2, base - h + 1.6, w - 4, h - 8, R.red[2], 1);
+}
+/** Chổi đót tựa tường. */
+export function broom(px: Px, x: number, base: number): void {
+  const straw: Five = [0xf0d692, 0xdfbb6c, 0xc49a4c, 0x99733a, 0x6f5230];
+  shadow(px, x + 1, base, 5, 1.6, 0.34);
+  px.part(line(R.flame), (p) => p.polyFine([[x + 3.6, base - 32], [x + 5.2, base - 31.6], [x + 2, base - 10], [x, base - 10]], (i) => (i < x + 2.4 ? R.flame[0] : R.flame[1])));
+  px.part(line(straw), (p) => p.polyFine([[x - 0.6, base - 12], [x + 2.8, base - 12], [x + 5, base], [x - 4.6, base]], (i, j) => (j < base - 9.4 ? R.red[1] : straw[Math.floor(i * 1.4) % 2 ? 0 : j > base - 2 ? 2 : 1] as Hex)));
 }
