@@ -27,15 +27,15 @@ try {
   mkdirSync(OUT, { recursive: true });
   const room = smallRoomLevel1(), people = Object.values(SAMPLES), BG = 0x96a89cff;
 
-  const board = sheet(1720, 1200, BG);
-  board.put(room, 30, 30, 4);
-  board.put(room, 830, 30, 4);
+  const board = sheet(1720, 1860, BG);
+  board.put(room, 40, 30, 4);
+  board.put(room, 40, 760, 4);
   // Phòng có người: 1 đơn vị cảnh = 1 điểm của nhân vật = 8 điểm trên bảng này.
-  board.put(paintPerson(people[0], 'idle', 0), 830 + 8 * 6, 30 + 8 * 18, 8);
-  board.put(paintPerson(people[1], 'walk', 2), 830 + 8 * 46, 30 + 8 * 18, 8);
+  board.put(paintPerson(people[0], 'idle', 0), 40 + 8 * 48, 760 + 8 * 18, 8);
+  board.put(paintPerson(people[1], 'walk', 2), 40 + 8 * 92, 760 + 8 * 18, 8);
   people.forEach((p, i) => {
-    board.put(paintPerson(p, 'idle', 0), 20 + i * 430, 770, 6);
-    board.put(paintPerson(p, 'walk', 2), 210 + i * 430, 770, 6);
+    board.put(paintPerson(p, 'idle', 0), 20 + i * 430, 1440, 6);
+    board.put(paintPerson(p, 'walk', 2), 210 + i * 430, 1440, 6);
   });
   board.save('bang-mau.png');
 

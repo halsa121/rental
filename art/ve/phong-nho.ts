@@ -5,7 +5,7 @@ import { R } from './ramps';
  * Phòng nhỏ cấp 1, vẽ trên lưới mịn: mỗi đơn vị cảnh là 2×2 điểm ảnh.
  * Mọi góc đều bo, viền mang màu đậm của chính món đồ, bóng đổ và nắng là mảng mềm; không có nét đen thẳng.
  */
-export const ROOM_W = 96, ROOM_H = 88;
+export const ROOM_W = 160, ROOM_H = 88;
 /** Chân tường sau, và bề rộng của vách bên khi nhìn chếch. */
 const FOOT = 64, SIDE = 7, DEEP = ROOM_H - FOOT;
 
@@ -33,7 +33,7 @@ function shell(px: Px): void {
     if (h < 3.2) c = h > 2.5 ? lift(MINT[3] as Hex, 0.3) : (MINT[3] as Hex);
     else if (h < edge) c = h > edge - 0.7 ? (MINT[0] as Hex) : wash([MINT[1], MINT[2]] as Hex[], 0.1 + ((edge - h) / edge) * 0.7 + (smoothNoise(s / 11, h / 6, 4) - 0.5) * 0.5);
     else {
-      const glow = Math.hypot((s - 42) / 40, (h - 52) / 26);
+      const glow = Math.hypot((s - 99) / 58, (h - 52) / 26);
       c = wash([LIME[0], LIME[1], LIME[2]] as Hex[], 0.1 + Math.max(0, glow - 0.45) * 0.62 + (smoothNoise(s / 14, h / 9, 9) - 0.5) * 0.25);
     }
     return mixHex(c, SHADE, dark);
@@ -56,7 +56,7 @@ function shell(px: Px): void {
     const v = y - FOOT, spill = SIDE * (1 - v / DEEP), span = ROOM_W - spill * 2;
     let r = 0;
     while (r < rows.length - 2 && v >= (rows[r + 1] as number)) r++;
-    const top = rows[r] as number, high = (rows[r + 1] as number) - top, wide = span / 8, along = ((x - spill) / span) * 8 + (r % 2) * 0.5, col = Math.floor(along);
+    const top = rows[r] as number, high = (rows[r + 1] as number) - top, wide = span / 13, along = ((x - spill) / span) * 13 + (r % 2) * 0.5, col = Math.floor(along);
     const a = (along - col) * wide, b = v - top, e = Math.min(a, wide - a) - 0.3, f = Math.min(b, high - b) - 0.3, rad = Math.min(1.6, high * 0.3);
     const edge = e < rad && f < rad ? rad - Math.hypot(rad - e, rad - f) : Math.min(e, f);
     if (edge < 0) return joint;
@@ -70,10 +70,10 @@ function shell(px: Px): void {
 function wear(px: Px): void {
   // Vệt ố loang từ trần xuống, mép không đều.
   for (let y = 0; y < 14; y += 0.5) for (let x = SIDE; x < ROOM_W - SIDE; x += 0.5) {
-    const deep = 12 * Math.max(0, smoothNoise(x / 7, 2, 31) - 0.42) * (x < 26 || x > 72 ? 2 : 0.4) + smoothNoise(x / 2.5, 5, 8) * 1.2;
+    const deep = 12 * Math.max(0, smoothNoise(x / 7, 2, 31) - 0.42) * (0.4 + 1.6 * Math.min(1, Math.max(0, Math.abs(x - 103) - 22) / 14)) + smoothNoise(x / 2.5, 5, 8) * 1.2;
     if (y < deep) px.tintPoly([[x, y], [x + 0.5, y], [x + 0.5, y + 0.5], [x, y + 0.5]], 0xa88a58, y > deep - 0.8 ? 0.2 : 0.11);
   }
-  const cx = 40.5, cy = 47.5, rx = 4.6, ry = 3.4;
+  const cx = 91, cy = 44, rx = 4.6, ry = 3.4;
   for (let y = cy - ry - 1; y <= cy + ry + 1; y += 0.5) for (let x = cx - rx - 1; x <= cx + rx + 1; x += 0.5) {
     const a = Math.atan2(y - cy, x - cx), d = Math.hypot((x - cx) / rx, (y - cy) / ry) + Math.sin(a * 3 + 1) * 0.09;
     if (d > 1) continue;
@@ -81,7 +81,7 @@ function wear(px: Px): void {
     px.speck(x, y, d > 0.8 ? 0xf6ead0 : u < 0.5 || v < 0.5 ? 0xe0cdb4 : mixHex(R.brick[0], R.brick[1], hash2(Math.floor((x + (row % 2) * 2.5) / 5), row, 4)));
   }
   const crack = mixHex(LIME[3], LIME[4], 0.5);
-  px.curve([[54, 3], [53, 6], [55, 9], [53.5, 13]], crack, 0.5); px.curve([[55, 9], [57, 10.5]], crack, 0.5);
+  px.curve([[112, 3], [111, 6], [113, 9], [111.5, 13]], crack, 0.5); px.curve([[113, 9], [115, 10.5]], crack, 0.5);
 }
 
 function tubeLight(px: Px, x: number, y: number, w: number): void {
@@ -153,9 +153,12 @@ function bed(px: Px, x: number, base: number, w: number): void {
   // Đệm mỏng trải chiếu, mép chiếu viền đỏ.
   const mat: Ramp = [0xf4dfa0, 0xe7c97e, 0xcfa95c, 0xa88343];
   px.part(line(mat), (p) => p.slab(x + 2, top - 1, w - 5, 4.6, 1.8, (i, j) => (j < top + 0.2 ? lift(mat[0] as Hex, 0.3) : Math.abs(i - x - 5) < 0.6 || Math.abs(i - x - 7) < 0.35 || Math.abs(i - x - w + 8) < 0.6 ? 0xd9705a : j > top + 2.4 ? (mat[2] as Hex) : (mat[1] as Hex)), undefined, 1, true));
-  // Gối.
-  px.part(0x9a93ad, (p) => p.polyFine(roundCorners([[back - 15, top - 1.4], [back - 14.6, top - 6], [back - 8, top - 6.8], [back - 2.6, top - 6], [back - 2.4, top - 1.4], [back - 8, top - 0.9]], 2.6), (i, j) => (j < top - 5 || i < back - 13.4 ? 0xffffff : j > top - 2.5 ? 0xd3cfe0 : 0xf0eef4)));
-  px.curve([[back - 12, top - 3.2], [back - 10, top - 3.6]], 0xc3bed4, 0.5);
+  // Hai gối, chiếc sau lấp ló.
+  const pillow = (e: number, up: number, tint: Hex) => {
+    px.part(0x9a93ad, (p) => p.polyFine(roundCorners([[e - 12.6, top - 1.4 - up], [e - 12.2, top - 6 - up], [e - 6, top - 6.8 - up], [e - 0.2, top - 6 - up], [e, top - 1.4 - up], [e - 6, top - 0.9 - up]], 2.6), (i, j) => { const c = j < top - 5 - up || i < e - 11 ? 0xffffff : j > top - 2.5 - up ? 0xd3cfe0 : 0xf0eef4; return mixHex(c, tint, 0.22); }));
+    px.curve([[e - 9, top - 3.2 - up], [e - 7, top - 3.6 - up]], 0xc3bed4, 0.5);
+  };
+  pillow(back - 6, 2.6, 0x8fc0e0); pillow(back - 2.4, 0, 0xffffff);
   // Chăn gấp ba lớp.
   const pink = R.pinkCloth;
   px.part(line(pink), (p) => { for (const [dy, inset] of [[0, 0], [-2.9, 0.4], [-5.8, 1]] as const) p.slab(x + 4 + inset, top - 4 + dy, 15 - inset * 2, 3.4, 1.6, (i, j) => (j < top - 3.2 + dy ? lift(pink[0], 0.35) : j > top - 1.6 + dy ? pink[2] : i < x + 6.4 ? pink[0] : mixHex(pink[0], pink[1], 0.6)), undefined, 1, true); });
@@ -204,18 +207,76 @@ function sill(px: Px, x: number, base: number): void {
   px.part(line(leaf), (p) => { for (const [dx, dy, t] of [[-3.4, -7, 0], [0.2, -9, 1], [3.4, -6.6, 2]] as const) p.curve([[x, base - 3.4], [x + dx * 0.4, base + dy * 0.7], [x + dx, base + dy]], leaf[t], 2); });
   px.part(line(R.clay), (p) => p.polyFine(roundCorners([[x - 2.8, base - 4], [x + 2.8, base - 4], [x + 2, base], [x - 2, base]], 0.8), (i, j) => (j < base - 3 ? lift(R.clay[0], 0.25) : i < x ? R.clay[0] : R.clay[1])));
 }
+/** Vách nhà vệ sinh: chỗ giáp tường sau và mép ngoài sát người xem. */
+const WC_BACK = 45, WC_FRONT = 41.5;
+const GLAZE: Five = [0xf6fbfa, 0xe3f0ef, 0xcbe0e1, 0xa5c3c8, 0x7698a1];
+
+/** Nhà vệ sinh riêng: ốp gạch men, bồn cầu, vòi sen, xô nước. */
+function toilet(px: Px): void {
+  const joint = mixHex(GLAZE[2], GLAZE[3], 0.5), TILED = 43;
+  const tile = (s: number, h: number, dark: number): Hex | null => {
+    if (h > TILED) return null;
+    if (h > TILED - 1.6) return mixHex(R.blue[0], SHADE, dark);
+    const size = 5.4, row = Math.floor(h / size), at = s + 100, col = Math.floor(at / size), a = at - col * size, b = h - row * size;
+    const e = Math.min(a, size - a) - 0.25, f = Math.min(b, size - b) - 0.25, edge = e < 1 && f < 1 ? 1 - Math.hypot(1 - e, 1 - f) : Math.min(e, f);
+    const c = edge < 0 ? joint : b > size - 1.2 ? 0xffffff : row === 4 && col % 2 === 0 ? mixHex(R.blue[0], 0xffffff, 0.45) : hash2(col, row, 3) > 0.7 ? GLAZE[1] : GLAZE[0];
+    return mixHex(c, SHADE, dark);
+  };
+  px.polyFine([[SIDE, 0], [WC_BACK, 0], [WC_BACK, FOOT], [SIDE, FOOT]], (x, y) => tile(x, FOOT - y, 0.03));
+  px.polyFine([[SIDE, 0], [0, 0], [0, ROOM_H], [SIDE, FOOT]], (x, y) => { const u = (SIDE - x) / SIDE; return tile(-u * 18, (FOOT + DEEP * u - y) / (1 + 0.38 * u), 0.16); });
+  px.polyFine([[SIDE, FOOT], [WC_BACK, FOOT], [WC_FRONT, ROOM_H], [0, ROOM_H]], (x, y) => {
+    const v = y - FOOT, rows = [0, 3, 6.5, 11, 17, 25];
+    let r = 0;
+    while (r < 4 && v >= (rows[r + 1] as number)) r++;
+    const left = SIDE * (1 - v / DEEP), along = ((x - left) / (WC_BACK - 3.5 * (v / DEEP) - left)) * 6, col = Math.floor(along), b = v - (rows[r] as number);
+    if (along - col < 0.08 || b < 0.5) return mixHex(R.blue[2], GLAZE[3], 0.5);
+    return mixHex((col + r) % 2 ? 0xb9d6e2 : 0x94bcd0, SHADE, Math.max(0, 0.16 - v / 90));
+  });
+  // Ô thông gió sát trần.
+  px.part(line(IRON), (p) => p.slab(21, 6, 14, 8, 1.4, (i, j) => (Math.min(i - 21, 35 - i, j - 6, 14 - j) < 1.2 ? IRON[0] : ((j - 6) % 2.4 + 2.4) % 2.4 < 1 ? 0xf2f7f8 : 0x9fd6ee), undefined, 1, true));
+  // Vòi sen và dây.
+  px.curve([[13, 47], [11, 40], [13.4, 32], [13, 26]], 0x8ea0ac, 0.9);
+  px.part(0x5d6f7c, (p) => { p.slab(11, 45.4, 5, 2.4, 1.1, 0xdfe8ec); p.polyFine(roundCorners([[12, 23.4], [18, 25], [17, 28], [11.6, 25.8]], 1), () => 0xe9f0f3); });
+  // Gương nhỏ.
+  px.part(line(IRON), (p) => p.slab(26, 23, 10, 13, 2.4, (i, j) => (((i - 26) + (j - 23)) % 13 < 3 ? 0xffffff : 0xc6e6ef), undefined, 1, true));
+  // Bồn cầu bệt.
+  const cx = 29.5, base = 74;
+  shadow(px, cx + 0.5, base - 0.5, 8.6, 2.6, 0.34);
+  px.part(0x8a9fae, (p) => { p.slab(cx - 7, base - 23, 14, 10.5, 2, (i, j) => (j < base - 21 ? 0xffffff : i > cx + 4 ? 0xd6e2e8 : 0xf3f7f8), undefined, 1, true); });
+  px.slab(cx - 1.4, base - 22, 2.8, 1.3, 0.6, 0x9fb4c0);
+  px.part(0x8a9fae, (p) => p.polyFine(roundCorners([[cx - 6.5, base - 9], [cx + 6.5, base - 9], [cx + 4.4, base - 3.4], [cx + 4.8, base], [cx - 4.8, base], [cx - 4.4, base - 3.4]], 2), (i) => (i > cx + 2.6 ? 0xcddae2 : i < cx - 3 ? 0xffffff : 0xf0f5f7)));
+  px.part(0x8a9fae, (p) => p.ellipse(cx, base - 10, 7.4, 3, 0xffffff)); px.ellipse(cx, base - 9.8, 5, 1.7, 0x9cc6d8); px.ellipse(cx + 0.4, base - 9.4, 3.6, 0.9, 0xc4e4ee);
+  // Xô và gáo.
+  shadow(px, 13.5, 79.4, 6.4, 2, 0.34);
+  px.part(line(R.leafCool), (p) => p.polyFine(roundCorners([[8.6, 70], [18.4, 70], [17, 79.4], [10, 79.4]], 1.4), (i, j) => (j < 71.6 ? lift(R.leafCool[0], 0.3) : i < 11.4 ? R.leafCool[0] : i > 15.6 ? R.leafCool[2] : R.leafCool[1])));
+  px.ellipse(13.5, 71, 3.8, 0.9, 0xbfe6f4);
+  px.part(line(R.pinkCloth), (p) => { p.slab(10.4, 67.4, 5, 3.4, 1.2, R.pinkCloth[0]); p.curve([[10.8, 68], [7.4, 65.8]], R.pinkCloth[1], 1.2); });
+
+  // Vách ngăn nhìn chếch, mặt quay ra phòng, có lối cửa.
+  px.polyFine([[WC_BACK, 0], [WC_BACK, FOOT], [WC_FRONT, ROOM_H], [WC_FRONT, 0]], (x, y) => { const u = (WC_BACK - x) / (WC_BACK - WC_FRONT), h = (FOOT + DEEP * u - y) / (1 + 0.38 * u); return mixHex(h > PAINT_TOP ? LIME[2] : h > 3 ? MINT[2] : MINT[3], SHADE, 0.12 + (h > 0.5 && h < 47 && u > 0.2 && u < 0.85 ? 0.4 : 0)); });
+  px.slab(WC_FRONT - 2.5, -4, 3, ROOM_H + 8, 1, (i) => (i < WC_FRONT - 1.6 ? 0xfaf1dc : 0xd9c6a4), 0xa08c74, 0.5, true);
+  // Cánh cửa nhựa mở ra, áp vào tường.
+  px.tintPoly([[47, 18], [63, 18], [63, 66], [47, 66]], SHADE, 0.16);
+  px.part(line(IRON), (p) => p.polyFine(roundCorners([[46.4, 16.6], [61, 18], [61, 67], [46.4, 65.4]], 1.4), (i, j) => {
+    const a = i - 46.4, panel = (j > 21 && j < 39) || (j > 43 && j < 62);
+    return a < 1.4 ? lift(IRON[0], 0.35) : a > 3.4 && a < 12 && panel ? (a < 4.2 || j < 21.8 || (j > 43 && j < 43.8) ? IRON[1] : mixHex(IRON[0], 0xffffff, 0.12)) : mixHex(IRON[0], IRON[1], 0.45);
+  }));
+  px.part(line(R.gold), (p) => p.ellipse(58.6, 42, 0.9, 0.9, R.gold[0]));
+}
+
 export function smallRoomLevel1(): Px {
   const px = finePx(ROOM_W, ROOM_H);
   shell(px); wear(px);
-  tubeLight(px, 27, 4, 30);
-  washing(px);
-  calendar(px, 45, 18);
-  windowBars(px, 59, 14, 26, 23);
-  sill(px, 79, 37.4);
-  bed(px, 41, 74, 49);
-  cooking(px, 7, 76);
+  toilet(px);
+  tubeLight(px, 83, 4, 32);
+  px.at(57, 0, () => washing(px));
+  calendar(px, 103, 18);
+  windowBars(px, 119, 14, 28, 23);
+  sill(px, 141, 37.4);
+  bed(px, 95, 74, 57);
+  cooking(px, 63, 76);
   // Nắng chiếu xiên từ cửa sổ, rơi lên chăn và nền.
-  for (const [a, s] of [[0.1, 0], [0.09, 3]] as const) px.tintPoly([[61 + s, 38], [80 - s, 38], [60 - s, ROOM_H], [30 + s, ROOM_H]], 0xfff3c4, a);
-  stool(px, 37, 82, R.red);
+  for (const [a, s] of [[0.1, 0], [0.09, 3]] as const) px.tintPoly([[121 + s, 38], [143 - s, 38], [122 - s, ROOM_H], [90 + s, ROOM_H]], 0xfff3c4, a);
+  stool(px, 91, 82, R.red);
   return px;
 }

@@ -63,4 +63,4 @@ Chủ dự án chê mẫu phòng đầu tiên quá cứng và gửi hình mẫu 
 
 - `px.ts`, `materials.ts`, `ramps.ts`, `seal.ts`, `hair.ts`, `hairAdult.ts`, `looks.ts`, `looksAdult.ts` chép từ repo `school`; `nguoi.ts` rút gọn từ đó, thêm quần áo khách trọ.
 - Nhân vật: khung 44 × 70, chân ở (21, 67), nhìn chếch sang phải cả khi đứng lẫn khi đi, quay trái thì lật hình.
-- Phòng: 96 × 88 đơn vị, mỗi đơn vị 2 × 2 điểm ảnh. Góc bo, viền theo màu món đồ, bóng và nắng là mảng mềm.
+- Phòng nhỏ đề xuất rộng 160 × 88 đơn vị (game đang là 96), trong đó 45 bên trái là nhà vệ sinh riêng. Mỗi đơn vị 2 × 2 điểm ảnh. Góc bo, viền theo màu món đồ, bóng và nắng là mảng mềm.
