@@ -109,6 +109,22 @@ export function slotAt(property: Property, x: number, y: number): SlotRef | null
   return null;
 }
 
+/** Gian để xe ở tầng trệt chia làm 7 nhịp cột. */
+export const COLUMN_W = 14, SPANS = 7, SPAN = (ROOMS_W - COLUMN_W) / SPANS;
+const spans = (from: number, count: number): Rect => ({ x: BUILDING_X.giua + BAY_W + Math.round(from * SPAN) + COLUMN_W / 2, y: -ROOM_H, w: Math.round(count * SPAN), h: ROOM_H });
+/** Chân sân chơi, ngay sau lối đi trong sân. */
+const PLAY_FOOT = 7;
+/** Chỗ của từng tiện ích: tầng trệt toà A, và khoảng sân bên phải toà này. Quán ăn gần cổng nhất. */
+export const AMENITY_SPOTS: Readonly<Record<string, Rect>> = {
+  'quan-an': spans(0, 2),
+  'tap-hoa': spans(2, 2),
+  'giat-ui': spans(4, 1),
+  'bai-xe': spans(5, 2),
+  'san-choi': { x: BUILDING_X.giua + BUILDING_W + 10, y: PLAY_FOOT - 104, w: 86, h: 104 },
+};
+/** Bấm vào chỗ của tiện ích, dù đã xây hay chưa. Sân chơi chưa xây thì là sân trống. */
+export const amenityAt = ({ amenities }: Property, x: number, y: number): boolean => Object.entries(AMENITY_SPOTS).some(([id, r]) => (amenities[id] || r.y === -ROOM_H) && inside(r, x, y));
+
 /** Trần của tầng ở trên cùng khi toà có `count` tầng ở, cũng là đáy mái. */
 export const topOf = (count: number): number => laneY(count + 1) - ROOM_H;
 

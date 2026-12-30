@@ -1,5 +1,6 @@
 // Mô phỏng nhanh không giao diện: npm run sim -- --years 3 --runs 50 --seed 1 [--toa | --xay | --khu-vuc]
 // Các kiểu người chơi chia cho nhiều luồng nên chạy nhanh hơn, kết quả không đổi.
+import { readdirSync, readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { parseArgs } from 'node:util';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
@@ -9,7 +10,9 @@ const { values } = parseArgs({ args: isMainThread ? process.argv.slice(2) : work
 const years = Number(values.years), runs = Number(values.runs), seed = Number(values.seed);
 if (![years, runs, seed].every((n) => Number.isInteger(n) && n > 0)) throw new Error('--years, --runs, --seed phải là số nguyên dương');
 
-const kinds = values.xay ? 11 : values['khu-vuc'] ? 9 : 6;
+const folder = new URL('../data/regions/', import.meta.url);
+const areas = readdirSync(folder).filter((f) => f.endsWith('.json')).reduce((sum, file) => sum + JSON.parse(readFileSync(new URL(file, folder), 'utf8')).areas.length, 0);
+const kinds = values.xay ? 11 : values['khu-vuc'] ? areas : 6;
 
 if (isMainThread) {
   console.log(`${years} năm, ${runs} ván mỗi kiểu, seed từ ${seed}, ${values.toa ? 'toà 6 tầng đủ phòng' : 'khởi đầu 2 phòng'}. Tiền tính bằng triệu đồng.`);

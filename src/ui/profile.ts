@@ -12,8 +12,11 @@ import { button, choices, gauge, jobOf, moodWord, portrait, rows } from './parts
 /** Tuổi hiện nay, hoặc tuổi lúc mất. */
 const ageNow = (state: GameState, person: Person): number => ageOf(person.birthWeek, person.status === 'daMat' ? person.leftWeek! : state.week);
 
-const roomOf = (state: GameState, id: number): string | null =>
-  state.properties.flatMap((property) => roomsOf(property)).find(({ room }) => room.contract?.tenantIds.includes(id))?.number ?? null;
+/** Số phòng, kèm tên khu trọ khi có nhiều khu. */
+const roomOf = (state: GameState, id: number): string => {
+  const spot = state.properties.flatMap((property) => roomsOf(property)).find(({ room }) => room.contract?.tenantIds.includes(id));
+  return spot ? `${spot.number}${state.properties.length > 1 ? `, ${spot.property.name}` : ''}` : '';
+};
 
 /** Đang ở đâu, nói ngắn. */
 function whereabouts(state: GameState, person: Person): string {
@@ -97,9 +100,11 @@ export function openPeople(session: Session): void {
 function peopleList(session: Session, panel: Panel, status: Status): Node[] {
   const { state } = session, all = Object.values(state.people), show = (next: Status) => panel.show('Cư dân', () => peopleList(session, panel, next));
   const here = residents(state);
-  const rooms = new Map(state.properties.flatMap((property) => roomsOf(property)).flatMap(({ room, number }) => (room.contract?.tenantIds ?? []).map((id) => [id, number] as const)));
+  // Khu đang xem đứng đầu, rồi tới các khu khác, trong mỗi khu thì theo số phòng
+  const order = [session.property, ...state.properties.filter((property) => property !== session.property)];
+  const rooms = new Map(order.flatMap((property) => roomsOf(property).toSorted((a, b) => a.number.localeCompare(b.number))).flatMap(({ room }) => room.contract?.tenantIds ?? []).map((id, i) => [id, i] as const));
   // Đang ở thì xếp theo phòng, đã rời đi thì ai đi sau đứng trước
-  const listed = all.filter((p) => p.status === status).sort((a, b) => (status === 'dangO' ? rooms.get(a.id)!.localeCompare(rooms.get(b.id)!) || a.birthWeek - b.birthWeek : b.leftWeek! - a.leftWeek!));
+  const listed = all.filter((p) => p.status === status).sort((a, b) => (status === 'dangO' ? rooms.get(a.id)! - rooms.get(b.id)! : b.leftWeek! - a.leftWeek!));
   return [
     choices('Xem', GROUPS.map(([key, label]) => [key, `${label} (${all.filter((p) => p.status === key).length})`] as const), status, show),
     ...(status === 'dangO' && here.length ? [el('p', { className: 'muted' }, `Nhìn chung: ${moodWord(averageMood(here)).toLowerCase()}, trung bình ${Math.round(averageMood(here))}/100.`)] : []),

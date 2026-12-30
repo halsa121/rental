@@ -6,7 +6,7 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 
 - `npm run dev`: chạy game. Ở chế độ này có `window.khuTro` (session, scene, game) để gỡ lỗi.
 - `npm test`: toàn bộ test. `npm run check`: kiểm tra kiểu. `npm run build`: kiểm tra kiểu và đóng gói.
-- `npm run sim -- --years 3 --runs 50`: người chơi máy chơi thử để cân bằng, kiểm tra dữ liệu mỗi tuần. Thêm `--toa` để thử toà 6 tầng, `--xay` để so các cách xây (dùng với `--years 20 --runs 6`). Đổi số trong `data/economy.json` thì chạy lại lệnh này.
+- `npm run sim -- --years 3 --runs 50`: người chơi máy chơi thử để cân bằng, kiểm tra dữ liệu mỗi tuần. Thêm `--toa` để thử toà 6 tầng, `--xay` để so các cách xây (dùng với `--years 20 --runs 6`), `--khu-vuc` để so các khu vực. Đổi số trong `data/economy.json` thì chạy lại lệnh này.
 - `npm run art`: xuất lại `public/assets/` từ nguồn vẽ trong `art/ve/`. Không sửa tay file đã xuất.
 - `npm run mau`: xuất bảng mẫu để duyệt ra `art/mau/`.
 
@@ -23,6 +23,8 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - Giao diện không sửa `state`, chỉ gọi `session.run(command)`. Lệnh lỗi trả về lý do tiếng Việt và giữ nguyên `state`.
 - Mọi con số cân bằng nằm trong `data/*.json`, có schema zod ở `src/data/index.ts`. Kích thước hình nằm ở `src/game/layout.ts`.
 - Tiền là số nguyên đồng. Mọi khoản thu chi đi qua `book()` ở `sim/ledger.ts`, không cộng trừ thẳng vào `state.cash`, nếu không sổ sẽ lệch.
+- `book` và `addNews` nhận khu trọ (hoặc `null` nếu là chuyện chung). Khu đang xem là `session.property`, đổi bằng `session.view`; giao diện không dùng `properties[0]`.
+- Thêm khu vực: thêm một file `data/regions/<tỉnh>.json`, `id` trùng với `data/provinces.json`. Không sửa code.
 - Đổi cấu trúc `GameState` thì sửa schema ở `sim/save.ts`, tăng `SAVE_VERSION` và thêm một mục `migrations`.
 - `state.people` giữ cả người đã đi và đã mất, tra bằng `findPerson`; người đang ở lấy từ `residents`. Quan hệ luôn ghi hai chiều, đổi tình trạng qua các hàm ở `sim/people.ts`.
 - Tin có `stop` làm game tự dừng: `money` và `event` luôn dừng, `visitors` thì người chơi tắt được.
@@ -61,4 +63,6 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - Tiền cọc giữ riêng, không tiêu được. Giá mới chỉ áp dụng khi ký mới hoặc gia hạn.
 - Ba tỉnh/thành đầu: Hà Nội, Đà Nẵng, TP.HCM. Giai đoạn 1-5 cố định ở Làng đại học Thủ Đức.
 - Ưu tiên máy tính. Điện thoại không được vỡ giao diện nhưng chưa tối ưu.
+- Mỗi khu vực mở được một khu trọ, khu sau đắt hơn 60%. Tiền và sổ dùng chung; khách, danh tiếng, thời tiết, tiện ích, quản lý thì riêng.
+- 5 tiện ích, 3 cấp: bốn thứ ở tầng trệt toà A, sân chơi ở sân bên phải. Quản lý ký theo giá niêm yết, việc đã giao thì game không dừng lại hỏi.
 - PNG tự xuất từ `art/ve/`. Không dùng pixelart.studio nữa.

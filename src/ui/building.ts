@@ -1,14 +1,16 @@
-import { economy, findArea, floors, floorTypeList, hasSharedLaundry, maxAdults, type FloorType } from '../data';
+import { amenities, economy, findAmenity, findArea, floors, floorTypeList, hasSharedLaundry, maxAdults, type FloorType } from '../data';
 import type { Session } from '../session';
-import { canAddFloor, elevatorCost, elevatorUpkeep, floorCost, laundryCost, lotCost, roomCost, upgradeCost } from '../sim/building';
+import { amenityCost, canAddFloor, elevatorCost, elevatorUpkeep, floorCost, laundryCost, lotCost, roomCost, upgradeCost } from '../sim/building';
 import type { Command } from '../sim/commands';
+import { amenityMonth } from '../sim/manager';
 import { climbFloors, fairRent, usualPrices } from '../sim/pricing';
 import { laundryQueue } from '../sim/satisfaction';
 import { BUILDING_NAMES, type Building, type Floor, type Place, type Property, type RoomSpot, type Side } from '../sim/state';
 import { openPanel, type Panel } from './dialogs';
 import { el } from './dom';
-import { formatMoney } from './format';
+import { formatMoney, formatPercent } from './format';
 import { button, rows } from './parts';
+import { NEAR_NAMES } from './regions';
 
 /** Chạy một lệnh xây và báo kết quả. */
 export type Build = (command: Command) => boolean;
@@ -131,18 +133,40 @@ function lotBox(property: Property, side: Side, landRent: number, cash: number, 
   ];
 }
 
-/** `side` là toà mở ra đầu tiên. */
-export function openBuild(session: Session, build: Build, side: Side): void {
+const WHO = { all: 'mọi phòng', children: 'nhà có trẻ em', sharedLaundry: 'phòng giặt chung' } as const;
+
+/** Một tiện ích: đang có gì, cấp kế được gì, tốn bao nhiêu. */
+function amenityBox({ state, property }: Session, id: string, cash: number, run: () => void): HTMLElement {
+  const amenity = findAmenity(id), level = property.amenities[id] ?? 0, cost = amenityCost(property, id, level), next = amenity.levels[level], now = amenity.levels[level - 1];
+  const month = (at: number) => { const { income, upkeep } = amenityMonth(property, id, at, state.week); return `thu ${formatMoney(income)}, chi ${formatMoney(upkeep)}, ${income >= upkeep ? 'lãi' : 'lỗ'} ${formatMoney(Math.abs(income - upkeep))}`; };
+  const good = (at: (typeof amenity.levels)[number]) => `+${at.mood} cho ${WHO[amenity.audience]}, giá thuê hợp lý +${formatPercent(at.rentBonus, 1)}`;
+  const { nearby } = findArea(property.regionId, property.areaId).area;
+  const around = (sign: number) => nearby.filter((place) => Math.sign((amenity.near[place] ?? 1) - 1) === sign).map((place) => NEAR_NAMES[place]).join(', ');
+  return el('section', { className: 'ad' },
+    el('h3', {}, amenity.name, el('span', { className: 'factor' }, level ? `cấp ${level}/${amenity.levels.length}` : 'chưa có')),
+    el('p', {}, amenity.note),
+    rows([
+      ...(now ? [['Đang có', now.name], ['Mỗi tháng', month(level)], ['Khách vui hơn', good(now)]] as const : []),
+      ...(next ? [[level ? `Cấp ${level + 1}` : 'Xây', next.name], ['Dự kiến mỗi tháng', month(level + 1)], [level ? 'Khách vui hơn, cấp kế' : 'Khách vui hơn', good(next)]] as const : []),
+      ...(around(1) ? [['Đông hơn nhờ gần', around(1)]] as const : []),
+      ...(around(-1) ? [['Vắng hơn vì gần', around(-1)]] as const : []),
+    ]),
+    cost === null ? el('p', { className: 'status' }, 'Đã ở cấp cao nhất.') : payButton(level ? 'Nâng cấp' : `Xây ${lower(next!.name)}`, cost, cash, run, 'primary'),
+  );
+}
+
+/** `tab` là phần mở ra đầu tiên: một toà nhà, hoặc các tiện ích. */
+export function openBuild(session: Session, build: Build, tab: Side | 'tien-ich'): void {
   openPanel(session, 'Xây dựng', (panel: Panel) => {
-    const { state } = session, property = state.properties[0]!, propertyId = property.id, { cash } = state;
+    const { state, property } = session, propertyId = property.id, { cash } = state, side = tab === 'tien-ich' ? 'giua' : tab;
     const { area } = findArea(property.regionId, property.areaId), done = (command: Command, close: boolean) => { if (build(command)) { if (close) panel.close(); else panel.refresh(); } };
     const building = property.buildings.find((b) => b.side === side);
-    const tabs = el('div', { className: 'tabs', role: 'group', aria: { label: 'Chọn toà nhà' } }, ...ORDER.map((id) => {
+    const pick = (id: Side | 'tien-ich', label: string) => { const b = button(label, () => { tab = id; panel.refresh(); }); b.setAttribute('aria-pressed', String(id === tab)); return b; };
+    const tabs = el('div', { className: 'tabs', role: 'group', aria: { label: 'Chọn chỗ xây' } }, ...ORDER.map((id) => {
       const owned = property.buildings.some((b) => b.side === id);
-      const tab = button(owned ? BUILDING_NAMES[id].name : `Đất ${BUILDING_NAMES[id].where}`, () => { side = id; panel.refresh(); });
-      tab.setAttribute('aria-pressed', String(id === side));
-      return tab;
-    }));
+      return pick(id, owned ? BUILDING_NAMES[id].name : `Đất ${BUILDING_NAMES[id].where}`);
+    }), pick('tien-ich', 'Tiện ích'));
+    if (tab === 'tien-ich') return [tabs, rows([['Tiền đang có', formatMoney(cash)]]), ...amenities.map(({ id }) => amenityBox(session, id, cash, () => done({ type: 'buildAmenity', propertyId, amenityId: id }, false)))];
     if (!building) return [tabs, rows([['Tiền đang có', formatMoney(cash)]]), ...lotBox(property, side, area.landRent, cash, () => done({ type: 'buyLot', propertyId, side }, false))];
     const level = building.floors.length + 2;
     return [

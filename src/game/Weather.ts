@@ -6,7 +6,7 @@ import { isTet, seasonOf, weatherOf } from '../sim/weather';
 import type { Manifest } from './assets';
 import type { Daylight } from './daylight';
 import { daylightAt, mix } from './daylight';
-import { BAY_W, BUILDING_W, BUILDING_X, DEPTH, GATE_WAY, GATE_X, IN_HOUSE, ROAD_BOTTOM, ROOM_H, ROOMS_W, YARD_BACK, YARD_FRONT, slotRect, yardEnds } from './layout';
+import { BAY_W, BUILDING_W, BUILDING_X, COLUMN_W, DEPTH, GATE_WAY, GATE_X, IN_HOUSE, ROAD_BOTTOM, ROOM_H, ROOMS_W, SPAN, SPANS, YARD_BACK, YARD_FRONT, slotRect, yardEnds } from './layout';
 import { Walker } from './Walker';
 
 /** Điều người ngoài trời cần biết để che ô hay lội nước. */
@@ -52,7 +52,7 @@ export class Weather {
   private partsKey = '';
   private calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  constructor(private scene: Phaser.Scene, private manifest: Manifest, private state: () => GameState) {
+  constructor(private scene: Phaser.Scene, private manifest: Manifest, private state: () => GameState, private viewed: () => Property) {
     this.createTextures();
     // Lớp sau rơi ngoài trời phía sau nhà, lớp trước rơi trên sân và đường. Trong nhà không có mưa.
     this.rain = RAINS.flatMap((_, i) => [
@@ -62,7 +62,7 @@ export class Weather {
   }
 
   private get property(): Property {
-    return this.state().properties[0]!;
+    return this.viewed();
   }
 
   /** Mây trôi nhanh gấp mấy lần và ngả màu gì. */
@@ -185,10 +185,11 @@ export class Weather {
     this.stand('chau-quat', GATE_X + 180, YARD_FRONT - 8, 3);
     for (const { side } of property.buildings) {
       const x = BUILDING_X[side] + BAY_W;
-      this.stand('chau-quat', x + 40, 10, 3);
-      this.stand(flower, x + ROOMS_W - 90, 10, 3);
-      // Treo giữa hai cột, tránh bóng đèn
-      for (let i = 0; i < 7; i++) this.parts.push(this.scene.add.image(x + 58 + i * 122, -ROOM_H + 2, 'long-den').setOrigin(0.5, 0).setScale(1 / this.manifest.density).setDepth(DEPTH.ground + IN_HOUSE.rail));
+      // Đặt và treo ngay trước cột nhà, để không che biển và khách của hàng quán
+      const column = (i: number) => x + COLUMN_W / 2 + i * SPAN;
+      this.stand('chau-quat', column(2), 10, 3);
+      this.stand(flower, column(5), 10, 3);
+      for (let i = 0; i <= SPANS; i++) this.parts.push(this.scene.add.image(column(i), -ROOM_H + 2, 'long-den').setOrigin(0.5, 0).setScale(1 / this.manifest.density).setDepth(DEPTH.ground + IN_HOUSE.rail + 0.001));
     }
   }
 

@@ -7347,6 +7347,217 @@
     92
    ]
   },
+  "tien-ich-tap-hoa-1": {
+   "file": "tien-ich-tap-hoa-1.png",
+   "w": 243,
+   "h": 166,
+   "shop": {
+    "seller": [
+     199,
+     126
+    ]
+   }
+  },
+  "tien-ich-tap-hoa-2": {
+   "file": "tien-ich-tap-hoa-2.png",
+   "w": 243,
+   "h": 166,
+   "shop": {
+    "seller": [
+     206,
+     126
+    ]
+   }
+  },
+  "tien-ich-tap-hoa-3": {
+   "file": "tien-ich-tap-hoa-3.png",
+   "w": 243,
+   "h": 166,
+   "shop": {
+    "seller": [
+     143,
+     126
+    ]
+   }
+  },
+  "tien-ich-giat-ui-1": {
+   "file": "tien-ich-giat-ui-1.png",
+   "w": 121,
+   "h": 166,
+   "shop": {
+    "seller": [
+     72,
+     130
+    ]
+   }
+  },
+  "tien-ich-giat-ui-2": {
+   "file": "tien-ich-giat-ui-2.png",
+   "w": 121,
+   "h": 166,
+   "shop": {
+    "seller": [
+     72,
+     130
+    ]
+   }
+  },
+  "tien-ich-giat-ui-3": {
+   "file": "tien-ich-giat-ui-3.png",
+   "w": 121,
+   "h": 166,
+   "shop": {
+    "seller": [
+     74,
+     130
+    ]
+   }
+  },
+  "tien-ich-quan-an-1": {
+   "file": "tien-ich-quan-an-1.png",
+   "w": 243,
+   "h": 166,
+   "shop": {
+    "seller": [
+     146,
+     94
+    ],
+    "seats": [
+     [
+      54,
+      132,
+      1
+     ],
+     [
+      160,
+      134,
+      1
+     ],
+     [
+      204,
+      134,
+      -1
+     ]
+    ]
+   }
+  },
+  "tien-ich-quan-an-2": {
+   "file": "tien-ich-quan-an-2.png",
+   "w": 243,
+   "h": 166,
+   "shop": {
+    "seller": [
+     146,
+     94
+    ],
+    "seats": [
+     [
+      46,
+      130,
+      1
+     ],
+     [
+      164,
+      120,
+      1
+     ],
+     [
+      216,
+      120,
+      -1
+     ],
+     [
+      152,
+      158,
+      1
+     ]
+    ]
+   }
+  },
+  "tien-ich-quan-an-3": {
+   "file": "tien-ich-quan-an-3.png",
+   "w": 243,
+   "h": 166,
+   "shop": {
+    "seller": [
+     146,
+     94
+    ],
+    "seats": [
+     [
+      51,
+      132,
+      1
+     ],
+     [
+      165,
+      122,
+      1
+     ],
+     [
+      215,
+      122,
+      -1
+     ],
+     [
+      153,
+      160,
+      1
+     ]
+    ]
+   }
+  },
+  "tien-ich-bai-xe-1": {
+   "file": "tien-ich-bai-xe-1.png",
+   "w": 243,
+   "h": 166,
+   "shop": {
+    "seller": [
+     190,
+     136
+    ]
+   }
+  },
+  "tien-ich-bai-xe-2": {
+   "file": "tien-ich-bai-xe-2.png",
+   "w": 243,
+   "h": 166,
+   "shop": {
+    "seller": [
+     176,
+     136
+    ]
+   }
+  },
+  "tien-ich-bai-xe-3": {
+   "file": "tien-ich-bai-xe-3.png",
+   "w": 243,
+   "h": 166,
+   "shop": {
+    "seller": [
+     176,
+     136
+    ]
+   }
+  },
+  "tien-ich-san-choi-1": {
+   "file": "tien-ich-san-choi-1.png",
+   "w": 86,
+   "h": 104,
+   "shop": {}
+  },
+  "tien-ich-san-choi-2": {
+   "file": "tien-ich-san-choi-2.png",
+   "w": 86,
+   "h": 104,
+   "shop": {}
+  },
+  "tien-ich-san-choi-3": {
+   "file": "tien-ich-san-choi-3.png",
+   "w": 86,
+   "h": 104,
+   "shop": {}
+  },
   "o-do": {
    "file": "o-do.png",
    "w": 34,

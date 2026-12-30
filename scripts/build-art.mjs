@@ -21,7 +21,7 @@ if (isMainThread) {
 }
 
 function exportAll() { return withArt(async (load) => {
-  const [canh, khung, { paintRoom, doorOf, spotsOf }, { DOOR_W }, giat, nguoi, { EVERYONE, ON_THE_MOVE }, rong, troi, { R }] = await Promise.all(['canh', 'khung-nha', 'phong-cap', 'phong', 'khu-giat', 'nguoi', 'mau-nguoi', 'hang-rong', 'thoi-tiet', 'ramps'].map(load));
+  const [canh, khung, { paintRoom, doorOf, spotsOf }, { DOOR_W }, giat, nguoi, { EVERYONE, ON_THE_MOVE }, rong, troi, tienIch, { R }] = await Promise.all(['canh', 'khung-nha', 'phong-cap', 'phong', 'khu-giat', 'nguoi', 'mau-nguoi', 'hang-rong', 'thoi-tiet', 'tien-ich', 'ramps'].map(load));
 
   const names = Object.keys(EVERYONE);
 
@@ -80,6 +80,9 @@ function exportAll() { return withArt(async (load) => {
   save('xe-banh-mi', canh.breadCart());
   save('xe-nuoc-mia', canh.juiceCart());
   save('quan-tra-da', rong.teaStall(), { seats: rong.TEA_SEATS });
+
+  // Tiện ích: tien-ich-<mã>-<cấp>
+  for (const [id, paint] of Object.entries(tienIch.AMENITIES)) for (const level of [1, 2, 3]) save(`tien-ich-${id}-${level}`, paint(level), { shop: tienIch.shopSpots(id, level) });
 
   // Thời tiết, Tết, sự kiện
   for (const [dye, ramp] of [['do', R.red], ['xanh', R.blue], ['vang', R.gold]]) save(`o-${dye}`, troi.umbrella(ramp));

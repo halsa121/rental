@@ -46,7 +46,7 @@ function question(session: Session, panel: Panel, pending: Pending, showRoom: (r
   const age = person ? ageOf(person.birthWeek, state.week) : 0;
   const story = el('p', {}, fillText(state, pending, event.text));
   return [
-    el('p', { className: 'muted' }, GROUPS[event.group]),
+    el('p', { className: 'muted' }, state.properties.length > 1 ? `${GROUPS[event.group]}, ở ${state.properties.find(({ id }) => id === pending.propertyId)!.name}` : GROUPS[event.group]),
     person
       ? el('div', { className: 'person' }, portrait(person, age), el('div', {},
           el('button', { type: 'button', className: 'name-link', title: `Xem hồ sơ ${person.name}`, onclick: () => showProfile(session, panel, person.id, back) }, person.name),

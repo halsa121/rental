@@ -13,6 +13,8 @@ export interface SpriteInfo {
   spots?: Spot[];
   /** Chỗ ghế khách của quán nước. */
   seats?: number[];
+  /** Chỗ người bán đứng, và ghế khách kèm hướng nhìn, trong hình một tiện ích. */
+  shop?: { seller?: [number, number]; seats?: [number, number, 1 | -1][] };
 }
 
 /** Giải thích từng mục ở `Spot` trong art/ve/phong.ts. */

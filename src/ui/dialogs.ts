@@ -11,13 +11,25 @@ function open(title: string, ...content: Node[]): HTMLDialogElement {
   return dialog;
 }
 
+export interface PanelOptions {
+  /** `large` cho bảng nhiều cột, `full` cho màn chọn khu vực. */
+  size?: 'wide' | 'large' | 'full';
+  /** Bắt buộc trả lời: Esc không đóng được, bên trong phải có nút gọi `panel.close`. */
+  forced?: boolean;
+}
+
 /** Bảng lớn có nội dung vẽ lại được. Thời gian đứng yên trong lúc mở, đóng lại thì chạy tiếp như cũ. */
-export function openPanel(session: Session, title: string, render: (panel: Panel) => Node[]): void {
+export function openPanel(session: Session, title: string, render: (panel: Panel) => Node[], { size = 'wide', forced = false }: PanelOptions = {}): void {
   const speed = session.resumeSpeed;
   session.setSpeed(0);
   const body = el('div', { className: 'body' });
   const dialog = open(title, body);
-  dialog.classList.add('wide');
+  dialog.classList.add('wide', size);
+  if (forced) {
+    dialog.addEventListener('cancel', (event) => event.preventDefault());
+    // Chrome cho bấm Esc lần hai để bỏ qua việc chặn ở trên, nên chặn luôn phím
+    dialog.addEventListener('keydown', (event) => { if (event.key === 'Escape') event.preventDefault(); });
+  }
   const panel: Panel = {
     refresh: () => {
       const top = dialog.scrollTop;

@@ -35,11 +35,11 @@ const plain: Bot = { name: 'thử', rent: 1, utilities: 1, ad: 'trang-dang-tin' 
 const settle = (state: GameState, weeks: number) => { for (let i = 0; i < weeks; i++) { act(state, plain); tick(state); } };
 
 describe('khu vực', () => {
-  it('có đủ 34 tỉnh thành, mở 3 nơi, mỗi nơi 3 khu vực với đủ nhóm khách', () => {
+  it('có đủ 34 tỉnh thành, đã mở ba nơi đầu, khu vực nào cũng đủ nhóm khách', () => {
     expect(provinces).toHaveLength(34);
     expect(provinces.filter(({ city }) => city)).toHaveLength(7);
-    expect(regions.map(({ name }) => name).sort()).toEqual(['Hà Nội', 'TP. Hồ Chí Minh', 'Đà Nẵng']);
-    for (const { areas } of regions) expect(areas).toHaveLength(3);
+    expect(regions.map(({ name }) => name)).toEqual(expect.arrayContaining(['Hà Nội', 'TP. Hồ Chí Minh', 'Đà Nẵng']));
+    for (const { areas } of regions) expect(areas.length).toBeGreaterThan(0);
     for (const { area } of AREAS) expect(Object.values(area.segments).reduce((sum, { weight }) => sum + weight, 0)).toBeCloseTo(1);
   });
 

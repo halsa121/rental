@@ -19,6 +19,8 @@ const MAX_TOASTS = 4;
 export interface HudActions {
   openMenu(): void;
   zoomBy(step: number): void;
+  /** Sang khu trọ trước hoặc sau. */
+  stepProperty(step: number): void;
   setSpeed(speed: Speed): void;
   closeCard(): void;
   openEvent(): void;
@@ -29,6 +31,7 @@ export interface HudActions {
   openPeople(): void;
   openProfile(id: number): void;
   openLedger(): void;
+  openEstates(): void;
   openNews(): void;
   openPrices(roomId: number): void;
   setRenewal(roomId: number, renew: boolean): void;
@@ -37,6 +40,9 @@ export interface HudActions {
 
 export class Hud {
   private name = el('div', { className: 'name' });
+  /** Nút sang khu trọ bên cạnh, chỉ hiện khi có từ hai khu. */
+  private switches = ([[-1, '‹', 'Khu trọ trước'], [1, '›', 'Khu trọ sau']] as const).map(([step, text, label]) => el('button', { type: 'button', className: 'switch', title: label, aria: { label }, onclick: () => this.actions.stepProperty(step) }, text));
+  private estates = button('Khu trọ', () => this.actions.openEstates());
   private area = el('div', { className: 'area' });
   private date = el('div', { className: 'date' });
   private weather = el('div', { className: 'weather' });
@@ -64,7 +70,7 @@ export class Hud {
 
     root.append(
       el('header', { className: 'bar panel' },
-        el('div', { className: 'place' }, this.name, this.area),
+        el('div', { className: 'place' }, this.switches[0]!, el('div', { className: 'names' }, this.name, this.area), this.switches[1]!),
         el('div', { className: 'time' }, el('div', { className: 'when' }, this.date, this.weather), speeds),
         el('div', { className: 'money' }, this.cash, el('button', { type: 'button', onclick: () => actions.openMenu() }, 'Mở menu')),
       ),
@@ -74,6 +80,7 @@ export class Hud {
         button('Cư dân', () => actions.openPeople()),
         button('Xây dựng', () => actions.openBuild()),
         button('Quảng cáo', () => actions.openAds()),
+        this.estates,
         button('Sổ thu chi', () => actions.openLedger()),
         button('Tin tức', () => actions.openNews()),
       ),
@@ -86,13 +93,15 @@ export class Hud {
   }
 
   render(): void {
-    const { state, speed } = this.session;
-    const property = state.properties[0]!;
+    const { state, speed, property } = this.session;
     const { region, area } = findArea(property.regionId, property.areaId);
     this.name.textContent = property.name;
     this.area.textContent = `${area.name}, ${region.name}`;
     this.date.textContent = formatDate(state.week);
     this.weather.textContent = [isTet(state.week) ? 'Tết' : seasonOf(property, state.week).name, weatherOf(property).name.toLowerCase()].join(', ');
+    for (const step of this.switches) step.hidden = state.properties.length < 2;
+    const others = state.properties.filter((other) => other !== property && !other.manager?.sign).reduce((sum, { applicants }) => sum + applicants.length, 0);
+    this.estates.textContent = others ? `Khu trọ (${others} khách chờ)` : 'Khu trọ';
     this.event.hidden = state.pending.length === 0;
     this.cash.textContent = formatMoney(state.cash);
     this.cash.classList.toggle('negative', state.cash < 0);

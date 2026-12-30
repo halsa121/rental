@@ -8,7 +8,7 @@ import { WorldScene } from './game/WorldScene';
 import { withDebugTower } from './debug';
 import { Session, type Speed } from './session';
 import { dateOf, monthIndex } from './sim/clock';
-import type { Command } from './sim/commands';
+import { MAX_NAME_LENGTH, nameProblem, type Command } from './sim/commands';
 import { fromJson, toJson } from './sim/save';
 import { findRoom, newGame, type GameState } from './sim/state';
 import { loadGame, loadPauseForVisitors, storeGame } from './storage';
@@ -20,15 +20,18 @@ import { formatDate, formatMoney } from './ui/format';
 import { openBuild } from './ui/building';
 import { openLevelSliders } from './ui/levelSliders';
 import { openEvent } from './ui/events';
+import { openEstates } from './ui/estates';
 import { Hud } from './ui/Hud';
+import { openRegions } from './ui/regions';
 import { openPeople, openProfile } from './ui/profile';
-import { openAds, openApplicants, openLedger, openNews, openPrices } from './ui/panels';
+import { openAds, openApplicants, openLedger, openNews, openPrices, placeName } from './ui/panels';
 
-/** Khu vực cố định cho giai đoạn 1-5. Màn chọn tỉnh tới ở giai đoạn 6. */
+/** Khu vực dễ chơi nhất, hiện làm nền khi người chơi chưa chọn. */
 const START_AREA = { regionId: 'tp-hcm', areaId: 'lang-dai-hoc-thu-duc' };
+const WELCOME = 'Hai phòng đang trống. Hãy đăng quảng cáo, rồi bấm x1 cho thời gian chạy.';
 const SAVE_FAILED = 'Trình duyệt không cho lưu. Hãy mở menu và chọn "Xuất file lưu" để giữ ván này.';
 
-const freshGame = (): GameState => newGame({ ...START_AREA, seed: crypto.getRandomValues(new Uint32Array(1))[0]! });
+const freshGame = (place: { regionId: string; areaId: string; name?: string } = START_AREA): GameState => newGame({ ...place, seed: crypto.getRandomValues(new Uint32Array(1))[0]! });
 
 async function start(): Promise<void> {
   const [manifest] = await Promise.all([
@@ -42,11 +45,14 @@ async function start(): Promise<void> {
 
   const loaded = loadGame();
   const session = new Session(loaded?.ok ? loaded.state : freshGame());
+  /** Chưa chọn khu vực cho ván đầu tiên thì chưa lưu gì. */
+  let chosen = loaded?.ok ?? false;
   session.pauseForVisitors = loadPauseForVisitors();
 
   const hud = new Hud(document.getElementById('ui')!, session, {
     openMenu: showMenu,
     zoomBy: (step) => scene.stepZoom(step),
+    stepProperty,
     setSpeed: changeSpeed,
     closeCard: () => scene.select(null),
     openEvent: askEvent,
@@ -54,6 +60,7 @@ async function start(): Promise<void> {
     openAds: () => openAds(session),
     openBuild: () => openBuild(session, build, scene.selectedSide ?? 'giua'),
     build,
+    openEstates: showEstates,
     openPeople: () => openPeople(session),
     openProfile: (id) => openProfile(session, id),
     openLedger: () => openLedger(session),
@@ -72,7 +79,8 @@ async function start(): Promise<void> {
     else {
       hud.toast(session.state.news.at(-1)!.text, 'good');
       if (command.type === 'buyLot') scene.showFloor(command.side, 1);
-      else if (command.type === 'buildFloor') scene.showFloor(command.side, session.state.properties[0]!.buildings.find((b) => b.side === command.side)!.floors.length + 1);
+      else if (command.type === 'buildAmenity') scene.showAmenity(command.amenityId);
+      else if (command.type === 'buildFloor') scene.showFloor(command.side, session.property.buildings.find((b) => b.side === command.side)!.floors.length + 1);
       save();
     }
     return result.ok;
@@ -82,6 +90,7 @@ async function start(): Promise<void> {
     onZoom: (zoom) => hud.setZoom(zoom),
     onPerson: (id) => openProfile(session, id),
     onLot: (side) => openBuild(session, build, side),
+    onAmenity: () => openBuild(session, build, 'tien-ich'),
   });
   const game = new Phaser.Game({
     type: Phaser.AUTO,
@@ -98,6 +107,7 @@ async function start(): Promise<void> {
   // ---- Lưu ------------------------------------------------------------------
   let saveWarned = false;
   const save = (): boolean => {
+    if (!chosen) return true;
     const ok = storeGame(session.state);
     if (!ok && !saveWarned) hud.toast(SAVE_FAILED);
     saveWarned = !ok;
@@ -115,15 +125,65 @@ async function start(): Promise<void> {
 
   function replaceGame(state: GameState, message: string): void {
     scene.select(null);
+    chosen = true;
     session.replaceState(state);
     save();
     hud.toast(message);
     askEvent();
   }
 
+  // ---- Nhiều khu trọ ---------------------------------------------------------
+  function visit(propertyId: number): void {
+    scene.select(null);
+    session.view(propertyId);
+  }
+
+  function stepProperty(step: number): void {
+    const { properties } = session.state, at = properties.indexOf(session.property);
+    visit(properties[(at + step + properties.length) % properties.length]!.id);
+  }
+
+  function showEstates(): void {
+    openEstates(session, { visit: ({ id }) => visit(id), expand: askExpand, save });
+  }
+
+  function askExpand(): void {
+    openRegions(session, {
+      title: 'Mở khu trọ ở nơi khác',
+      lead: 'Giá gồm đất, giấy tờ và một tầng có sẵn hai phòng. Mỗi khu vực mở được một khu trọ, khu sau đắt hơn khu trước. Tiền dùng chung, còn khách, danh tiếng và tiện ích thì riêng.',
+      expand: true,
+      name: (area) => `Khu trọ ${area.name}`.slice(0, MAX_NAME_LENGTH),
+      start: (regionId, areaId, name) => {
+        const result = session.run({ type: 'openProperty', regionId, areaId, name });
+        if (!result.ok) return result.reason;
+        visit(session.state.properties.at(-1)!.id);
+        save();
+        toast(`Đã mở ${name.trim()}. Bận quá thì thuê người quản lý trong bảng Khu trọ.`);
+        return null;
+      },
+    });
+  }
+
+  /** Chọn nơi bắt đầu ván mới. `forced` là lần đầu mở game, chưa có ván nào để quay về. */
+  function askNewGame(forced = false): void {
+    openRegions(session, {
+      title: forced ? 'Bạn muốn mở khu trọ ở đâu?' : 'Ván mới ở đâu?',
+      lead: `Bắt đầu với ${formatMoney(economy.startCash)} và một toà nhà có hai phòng trống. Sau này đủ tiền thì mở thêm khu trọ ở nơi khác.`,
+      expand: false,
+      forced,
+      name: () => 'Khu trọ của tôi',
+      start: (regionId, areaId, name) => {
+        const problem = nameProblem(name.trim());
+        if (problem) return problem;
+        replaceGame(freshGame({ regionId, areaId, name: name.trim() }), WELCOME);
+        return null;
+      },
+    });
+  }
+
   // ---- Tin tức và tiền bạc ---------------------------------------------------
   session.onNews((news) => {
-    for (const item of news.filter(({ stop }) => stop !== 'event').slice(-3)) hud.toast(item.text, item.tone);
+    for (const item of news.filter(({ stop }) => stop !== 'event').slice(-3)) { const place = item.propertyId === session.property.id ? null : placeName(session.state, item); hud.toast(place ? `${place}: ${item.text}` : item.text, item.tone); }
     if (news.some((item) => item.stop === 'money')) showMoneyTrouble();
     askEvent();
   });
@@ -137,6 +197,7 @@ async function start(): Promise<void> {
   function showRoom(roomId: number): void {
     const spot = findRoom(session.state, roomId);
     if (!spot) return;
+    session.view(spot.property.id);
     scene.showRoom({ propertyId: spot.property.id, side: spot.building.side, floorLevel: spot.floor.level, slotIndex: spot.index });
   }
 
@@ -154,7 +215,7 @@ async function start(): Promise<void> {
     if (document.querySelector('dialog[open]')) return;
     if (finance.status === 'bankrupt') {
       choose('Khu trọ đã phá sản', `Bạn trụ được tới ${formatDate(session.state.week).toLowerCase()} và đang nợ ${formatMoney(-cash)}. Thường là do phòng trống quá lâu: thử đặt giá gần mặt bằng hơn và quảng cáo sớm hơn.`, [
-        { label: 'Bắt đầu ván mới', run: () => replaceGame(freshGame(), 'Đã mở khu trọ mới.') },
+        { label: 'Bắt đầu ván mới', run: () => askNewGame() },
         { label: 'Chơi tiếp, không tính thua', run: () => { session.run({ type: 'continueFree' }); save(); } },
         { label: 'Nhập file lưu', run: importFile },
         { label: 'Xem sổ thu chi', run: () => openLedger(session) },
@@ -193,8 +254,8 @@ async function start(): Promise<void> {
       { label: 'Nhập file lưu', run: importFile },
       {
         label: 'Bắt đầu ván mới',
-        run: () => confirm('Bắt đầu ván mới?', `Ván đang chơi (${formatDate(session.state.week)}) sẽ bị xoá. Muốn giữ lại thì xuất file lưu trước.`,
-          'Xoá và chơi mới', () => replaceGame(freshGame(), 'Đã mở khu trọ mới.')),
+        run: () => confirm('Bắt đầu ván mới?', `Ván đang chơi (${formatDate(session.state.week)}) sẽ bị xoá khi bạn chọn xong khu vực. Muốn giữ lại thì xuất file lưu trước.`,
+          'Chọn khu vực mới', () => askNewGame()),
       },
       ...(import.meta.env.DEV
         ? [{
@@ -207,7 +268,7 @@ async function start(): Promise<void> {
   }
 
   function rename(): void {
-    const property = session.state.properties[0]!;
+    const { property } = session;
     askText('Đổi tên khu trọ', 'Tên trên cổng', property.name, 'Đổi tên', (name) => {
       const result = session.run({ type: 'renameProperty', propertyId: property.id, name });
       if (!result.ok) return result.reason;
@@ -250,9 +311,9 @@ async function start(): Promise<void> {
     else if (event.key === 'Escape') scene.select(null);
   });
 
-  if (loaded && !loaded.ok) hud.toast(`Không mở được ván cũ, đã bắt đầu ván mới. ${loaded.reason}`);
+  if (loaded && !loaded.ok) hud.toast(`Không mở được ván cũ, hãy bắt đầu ván mới. ${loaded.reason}`);
   else if (loaded) hud.toast('Đã mở lại ván chơi. Bấm phím cách để chạy tiếp.');
-  else hud.toast('Hai phòng đang trống. Hãy đăng quảng cáo, rồi bấm x1 cho thời gian chạy.');
+  if (!chosen) askNewGame(true);
   if (session.state.finance.status === 'bankrupt') showMoneyTrouble();
   askEvent();
 

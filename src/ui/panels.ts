@@ -1,4 +1,4 @@
-import { ads, economy, findAd, findSegment, floors } from '../data';
+import { ads, economy, findAd, findManager, findSegment, floors } from '../data';
 import type { Session } from '../session';
 import { storePauseForVisitors } from '../storage';
 import { monthDemand, openRooms, priceInterest, describeHousehold } from '../sim/applicants';
@@ -6,8 +6,8 @@ import { monthIndex } from '../sim/clock';
 import { findApplicant, type Command } from '../sim/commands';
 import { budgetOf, offerBlocker, offerChance, offerCost, roomBlocker, sizeFrom } from '../sim/contracts';
 import { closingCash, mergeMonths, totalExpense, totalIncome } from '../sim/ledger';
-import { acceptance, fairRent, listedRatio, priceProblem, roundMoney } from '../sim/pricing';
-import { EXPENSE_LINES, findRoom, INCOME_LINES, roomsOf, type Applicant, type ExpenseLine, type IncomeLine, type LedgerMonth, type Prices } from '../sim/state';
+import { acceptance, fairRent, feltRatio, listedRatio, priceProblem, roundMoney } from '../sim/pricing';
+import { EXPENSE_LINES, findRoom, INCOME_LINES, roomsOf, type Applicant, type ExpenseLine, type GameState, type IncomeLine, type LedgerMonth, type News, type Prices } from '../sim/state';
 import { openPanel, type Panel } from './dialogs';
 import { el } from './dom';
 import { habitList } from './events';
@@ -16,7 +16,7 @@ import { showProfile } from './profile';
 import { button, choices, gauge, personLine, priceFields, rows } from './parts';
 
 type Toast = (message: string) => void;
-const property = (session: Session) => session.state.properties[0]!;
+const property = (session: Session) => session.property;
 
 /** Chạy lệnh; lỗi thì hiện vào ô `error`. */
 function attempt(session: Session, command: Command, error: HTMLElement): boolean {
@@ -47,14 +47,17 @@ function applicantList(session: Session, panel: Panel, toast: Toast, openAds: ()
   const listed = applicants
     .map((applicant) => { const blockers = vacant.map(({ room }) => roomBlocker(room, applicant)); return { applicant, blockers, suited: blockers.includes(null) }; })
     .sort((a, b) => Number(b.suited) - Number(a.suited));
+  const { manager } = property(session), helper = manager?.sign ? [el('p', { className: 'status' }, `${findManager(manager.kindId).name} đang tự mời khách vào phòng hợp nhất. Bạn vẫn có thể tự mời.`)] : [];
   if (applicants.length === 0) {
     return [
+      ...helper,
       el('p', {}, vacant.length ? `Chưa có ai tới hỏi. Bạn còn ${vacant.length} phòng trống, hãy đăng quảng cáo để có thêm khách.` : 'Chưa có ai tới hỏi, và các phòng đều đang có người ở.'),
       ...(vacant.length ? [el('div', { className: 'row' }, button('Đăng quảng cáo', () => { panel.close(); openAds(); }, 'primary'))] : []),
       footer,
     ];
   }
   return [
+    ...helper,
     el('p', { className: 'muted' }, vacant.length ? `Còn trống: ${vacant.map(({ number }) => number).join(', ')}.` : 'Không còn phòng trống để mời khách.'),
     ...listed.map(({ applicant, blockers, suited }) => {
       const { people } = applicant, error = errorLine();
@@ -171,7 +174,7 @@ export function openPrices(session: Session, roomId: number, toast: Toast): void
       error.textContent = '';
       for (const b of buttons) b.disabled = problem !== null;
       if (problem) return summary.replaceChildren(el('p', { className: 'warn' }, problem));
-      const ratio = listedRatio(spot!, room, prices), chance = acceptance(ratio);
+      const ratio = listedRatio(spot!, room, prices), chance = acceptance(feltRatio(spot!.property, ratio));
       summary.replaceChildren(rows([
         ['Mặt bằng khu vực', `${formatMoney(fair)}/tháng`],
         ['Mức giá này', `${priceVerdict(ratio)}, bằng ${formatPercent(ratio)} mặt bằng`],
@@ -247,8 +250,9 @@ export function openLedger(session: Session): void {
     const running = months.at(-1)!.month === monthIndex(state.week);
     const step = (label: string, by: number, disabled: boolean) => el('button', { type: 'button', disabled, onclick: () => { back += by; panel.refresh(); } }, label);
     const line = (name: string, amount: number, className = '') => el('tr', { className }, el('th', { scope: 'row' }, name), el('td', {}, formatMoney(amount)));
-    const deposits = roomsOf(property(session)).reduce((sum, { room }) => sum + (room.contract?.deposit ?? 0), 0);
-    const owed = roomsOf(property(session)).reduce((sum, { room }) => sum + (room.contract?.debt ?? 0), 0);
+    const everyRoom = state.properties.flatMap((place) => roomsOf(place));
+    const deposits = everyRoom.reduce((sum, { room }) => sum + (room.contract?.deposit ?? 0), 0);
+    const owed = everyRoom.reduce((sum, { room }) => sum + (room.contract?.debt ?? 0), 0);
     return [
       choices('Xem theo', [[false, 'Tháng'], [true, 'Năm']] as const, yearly, (value) => { yearly = value; back = 0; panel.refresh(); }),
       el('div', { className: 'pager' }, step('Trước', 1, back >= periods.length - 1), el('strong', {}, running ? `${title} (đang chạy)` : title), step('Sau', -1, back === 0)),
@@ -263,11 +267,27 @@ export function openLedger(session: Session): void {
           line(running ? 'Tiền hiện có' : 'Tiền cuối kỳ', closingCash({ ...page, opening: page.opening }), 'edge'),
         ),
       ),
+      ...shareTable(state, page),
       ...(running ? [el('p', { className: 'muted' }, 'Tiền thuê, điện nước và các chi phí chốt vào cuối tuần 4 mỗi tháng.')] : []),
       el('p', { className: 'muted' }, `Tiền cọc đang giữ hộ khách: ${formatMoney(deposits)}. Khách đang nợ: ${formatMoney(owed)}. Hai khoản này không nằm trong tiền mặt.`),
       el('div', { className: 'row' }, button('Đóng', panel.close)),
     ];
   });
+}
+
+/** Thu chi của từng khu trọ trong kỳ, khi có từ hai khu. */
+function shareTable(state: GameState, page: LedgerMonth): Node[] {
+  if (state.properties.length < 2) return [];
+  return [
+    el('h3', {}, 'Theo khu trọ'),
+    el('table', { className: 'ledger' },
+      el('thead', {}, el('tr', {}, ...['Khu trọ', 'Thu', 'Chi', 'Lãi'].map((name, i) => el(i ? 'td' : 'th', {}, name)))),
+      el('tbody', {}, ...state.properties.map(({ id, name }) => {
+        const { income, expense } = page.shares[id] ?? { income: 0, expense: 0 };
+        return el('tr', {}, el('th', { scope: 'row' }, name), el('td', {}, formatMoney(income)), el('td', {}, formatMoney(expense)), el('td', { className: income < expense ? 'loss' : 'gain' }, formatChange(income - expense)));
+      })),
+    ),
+  ];
 }
 
 function groupByYear(ledger: readonly LedgerMonth[]): LedgerMonth[][] {
@@ -280,6 +300,11 @@ function groupByYear(ledger: readonly LedgerMonth[]): LedgerMonth[][] {
   return years;
 }
 
+/** Tên khu trọ có tin này; null khi chỉ có một khu hoặc là chuyện chung. */
+export function placeName(state: GameState, { propertyId }: Pick<News, 'propertyId'>): string | null {
+  return state.properties.length > 1 ? state.properties.find(({ id }) => id === propertyId)?.name ?? null : null;
+}
+
 // ---- Tin tức ----------------------------------------------------------------
 
 export function openNews(session: Session): void {
@@ -287,7 +312,7 @@ export function openNews(session: Session): void {
     const { news } = session.state;
     return [
       news.length
-        ? el('ul', { className: 'news' }, ...news.toReversed().map((item) => el('li', { className: item.tone }, el('span', { className: 'muted' }, formatDate(item.week)), item.text)))
+        ? el('ul', { className: 'news' }, ...news.toReversed().map((item) => el('li', { className: item.tone }, el('span', { className: 'muted' }, [formatDate(item.week), placeName(session.state, item)].filter(Boolean).join(', ')), item.text)))
         : el('p', {}, 'Chưa có tin nào. Bấm x1 để thời gian chạy.'),
       ...habitList(session, panel),
       el('div', { className: 'row' }, button('Đóng', panel.close)),

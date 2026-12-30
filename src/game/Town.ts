@@ -3,7 +3,7 @@ import { floors } from '../data';
 import { ageOf } from '../sim/clock';
 import { tenantsOf, type GameState, type Property, type Side } from '../sim/state';
 import { stripOf, type Manifest, type Spot } from './assets';
-import { BUILDING_X, BUILDING_W, DEPTH, GATE_WAY, FLOOR_DEPTH, LANE_FEET, laneY, stairX, YARD_FEET, YARD_FRONT, yardEnds } from './layout';
+import { AMENITY_SPOTS, BUILDING_X, BUILDING_W, DEPTH, GATE_WAY, FLOOR_DEPTH, LANE_FEET, laneY, stairX, YARD_FEET, YARD_FRONT, yardEnds } from './layout';
 import { INDOOR_FEET, planRoute, type Doors, type Place } from './routes';
 import type { Outdoors } from './Weather';
 import { Walker, type Act, type Load } from './Walker';
@@ -81,6 +81,7 @@ export class Town {
     private scene: Phaser.Scene,
     private manifest: Manifest,
     private state: () => GameState,
+    private viewed: () => Property,
     private doorX: Doors,
     /** Mép trái và các chỗ sinh hoạt của một phòng, hoặc của khu giặt chung. */
     private roomSpots: (side: Side, level: number, slot: number | 'bay') => { x: number; spots: readonly Spot[] } | null,
@@ -185,7 +186,7 @@ export class Town {
   }
 
   private get property(): Property {
-    return this.state().properties[0]!;
+    return this.viewed();
   }
 
   /** Những người phải có mặt lúc này, theo khoá riêng của từng người. */
@@ -271,8 +272,19 @@ export class Town {
     // Vừa ở ngoài phố về thì vào phòng
     if (now.at === 'street' || dice < 0.55) return this.homeStep(local, home) ?? { place: home };
     if (dice < 0.75) return this.chat(local) ?? { place: this.onLane(home.side, home.level) };
+    const visit = this.shopStep(age);
+    if (visit && chance(0.6)) return visit;
     if (dice < 0.85 && age > 6) return out;
     return chance(0.3) ? nearGate : { place: this.inYard() };
+  }
+
+  /** Ra sân chơi (trẻ em) hoặc ghé quán ở tầng trệt. Chưa có tiện ích thì trả về null. */
+  private shopStep(age: number): Step | null {
+    const { amenities } = this.property, kid = age < HELPER;
+    const open = Object.keys(AMENITY_SPOTS).filter((id) => amenities[id] && (id === 'san-choi') === kid);
+    if (!open.length) return null;
+    const { x, w } = AMENITY_SPOTS[pick(open)]!;
+    return { place: { at: 'yard', x: Between(x + 12, x + w - 12) }, ms: Between(5000, 11_000) };
   }
 
   // ---- Sinh hoạt trong phòng ------------------------------------------------

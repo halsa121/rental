@@ -20,6 +20,8 @@ Nguồn vẽ nằm trong `art/ve/`, viết bằng code. `npm run art` xuất ra 
 | Mái | 972 × 146 |
 | Thang máy | một đốt 48 × 208, tầng trệt 48 × 166, phòng máy trên nóc 56 × 44 |
 | Dải đất, đường | 256 × 128 |
+| Tiện ích một nhịp cột / hai nhịp | 121 / 243, cao 166 |
+| Sân chơi | 86 × 104 |
 
 ## Các file nguồn
 
@@ -33,6 +35,7 @@ Nguồn vẽ nằm trong `art/ve/`, viết bằng code. `npm run art` xuất ra 
 | `canh.ts`, `cay.ts`, `xe.ts` | sân, đường, cổng, cây, xe |
 | `nguoi.ts`, `phu-kien.ts`, `mau-nguoi.ts` | nhân vật, nón mũ và đồ đeo, danh sách người |
 | `hang-rong.ts` | xe máy và xe đạp có người, gánh tàu hũ, xe trái cây, quán trà đá |
+| `tien-ich.ts` | quán ăn, tạp hoá, giặt ủi, bãi xe, sân chơi, mỗi thứ ba cấp |
 | `thoi-tiet.ts` | ô che mưa, rào chắn, hố đào, chậu mai đào quất, lồng đèn, mèo, dấu chấm than |
 | `px.ts` và các file còn lại | bộ vẽ, chất liệu, tóc, dáng người, chép từ repo `halsa121/school` |
 
@@ -47,6 +50,10 @@ Mỗi hình phòng có thêm bản trống `phong-trong-<hạng>-<cấp>`, vẽ 
 - Nhà vệ sinh nằm ở góc sau phải, vách lửng cao ngang ngực.
 - Rất Nhỏ, Nhỏ và Nhỏ+ chỉ có giỏ đồ bẩn. Từ Phòng Vừa có góc giặt phơi riêng.
 - Phòng ngủ là phòng kín: tường ngăn cao tới trần, tường trước cắt thấp ngang ngực, cửa gỗ đủ khung. Phòng ngủ chính mở cửa, phòng ngủ phụ để thô và đóng cửa.
+
+## Tiện ích
+
+Tên hình là `tien-ich-<mã>-<cấp>`, mã lấy từ `data/amenities.json`. Chỗ đặt ở `AMENITY_SPOTS` trong `src/game/layout.ts`. Quán hai nhịp có cột nhà đứng chắn giữa (x từ 114 đến 129), nên biển hiệu và đồ đạc phải nằm gọn một bên. Chỗ người bán đứng và ghế khách khai báo ở `shopSpots`, xuất ra `shop` trong manifest. Người bán của từng quán chọn ở `SHOPKEEPERS` trong `WorldScene.ts`.
 
 ## Nhân vật
 

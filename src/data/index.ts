@@ -468,7 +468,7 @@ export const regions: Region[] = Object.values(import.meta.glob<unknown>('../../
   const region = regionSchema.parse(json), province = provinces.find(({ id }) => id === region.id);
   if (!province) throw new Error(`Không có tỉnh ${region.id}`);
   return { ...region, name: province.name };
-});
+}).sort((a, b) => provinces.findIndex(({ id }) => id === a.id) - provinces.findIndex(({ id }) => id === b.id));
 
 /** Các kiểu sàn từ rẻ tới đắt. Không dùng thứ tự khoá: khoá dạng số luôn bị đẩy lên trước. */
 export const floorTypeList = (Object.keys(floors.floorTypes) as FloorType[]).sort((a, b) => floors.floorTypes[a].buildFactor - floors.floorTypes[b].buildFactor);

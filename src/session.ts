@@ -1,6 +1,6 @@
 import { time } from './data';
 import { execute, type Command, type CommandResult } from './sim/commands';
-import type { GameState, News } from './sim/state';
+import type { GameState, News, Property } from './sim/state';
 import { tick } from './sim/tick';
 
 export type Speed = number;
@@ -24,9 +24,24 @@ export class Session {
   /** Dừng khi có khách tới hỏi phòng trống. Tin về tiền và sự kiện thì luôn dừng. */
   pauseForVisitors = true;
 
+  /** Khu trọ đang xem. Chỉ là chỗ người chơi nhìn vào, không thuộc ván nên không lưu. */
+  private viewedId: number | null = null;
+
   constructor(state: GameState) {
     this.state = state;
     this.lastSpeed = time.speeds[0] as number;
+  }
+
+  /** Khu trọ đang xem. Mọi bảng và cảnh vật đều nói về khu này. */
+  get property(): Property {
+    return this.state.properties.find(({ id }) => id === this.viewedId) ?? this.state.properties[0]!;
+  }
+
+  /** Chuyển sang xem khu trọ khác. */
+  view(propertyId: number): void {
+    if (propertyId === this.property.id || !this.state.properties.some(({ id }) => id === propertyId)) return;
+    this.viewedId = propertyId;
+    this.emit();
   }
 
   /** Phần đã trôi của tuần hiện tại, từ 0 đến dưới 1. */
@@ -89,6 +104,7 @@ export class Session {
 
   replaceState(state: GameState): void {
     this.state = state;
+    this.viewedId = null;
     this.elapsedMs = 0;
     this.speed = 0;
     this.stoppedByNews = false;

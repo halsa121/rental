@@ -11,7 +11,7 @@ export const formatChange = (amount: number): string => `${amount < 0 ? '-' : am
 
 export const formatMonth = (month: number): string => `Tháng ${(month % 12) + 1}, năm ${Math.floor(month / 12) + 1}`;
 
-export const formatPercent = (share: number): string => `${Math.round(share * 100)}%`;
+export const formatPercent = (share: number, digits = 0): string => `${(share * 100).toLocaleString('vi-VN', { maximumFractionDigits: digits })}%`;
 
 export function formatDate(week: number): string {
   const d = dateOf(week);

@@ -1,6 +1,6 @@
 # PLAN: Game quản lý khu trọ "Khu Trọ"
 
-Trạng thái: **đã duyệt** toàn bộ đề xuất ngày 30/12/2026. Mẫu phòng và nhân vật đã duyệt, cùng lúc thiết kế đổi sang các kiểu sàn và hạng phòng theo tài liệu của chủ dự án. Giai đoạn 1, 2, 3 đã duyệt, gồm cả căn hộ chia phòng, Phòng Rất Nhỏ và nhiều toà. Giai đoạn 4 xong, chờ chơi thử.
+Trạng thái: **đã duyệt** toàn bộ đề xuất ngày 30/12/2026. Mẫu phòng và nhân vật đã duyệt, cùng lúc thiết kế đổi sang các kiểu sàn và hạng phòng theo tài liệu của chủ dự án. Giai đoạn 1 đến 5 đã duyệt. Giai đoạn 6 xong, chờ chơi thử.
 Mọi con số trong tài liệu là số giả lập để chơi, không phải thống kê thật.
 
 - Mục 1: những điều đã chốt, cột "Đề xuất" là phương án được chọn.
@@ -76,7 +76,7 @@ Khu trọ có tối đa 3 toà. Toà A ở giữa có sẵn, mua lô đất bên
 | Font | `VT323` cho số và tiêu đề, `Be Vietnam Pro` cho đoạn chữ dài. Cả hai có bộ chữ tiếng Việt, đóng gói kèm game. |
 | Giao diện | HTML/CSS và TypeScript thuần, không dùng React. |
 | Lưu game | Đề bài chưa xếp vào giai đoạn nào, tôi đưa vào giai đoạn 1. |
-| Quản lý thuê | Thêm mới: khi có khu trọ thứ hai, thuê được người quản lý tự duyệt khách và gia hạn. Không có thì phải bấm tay hơn 50 phòng. |
+| Quản lý thuê | Thêm mới: thuê người quản lý tự duyệt khách, đăng tin, xử lý sự kiện (mục 5.10). Không có thì phải bấm tay hơn 50 phòng. Làm xong thì cho thuê từ khu trọ đầu tiên, vì một khu ba toà đã có hơn 100 phòng. |
 
 ---
 
@@ -106,14 +106,15 @@ khu-tro/
     economy.json        # giá gốc, xây dựng, nâng cấp, bảo trì
     floors.json         # loại sàn, loại phòng, sức chứa
     ads.json  jobs.json  names.json  traits.json
-    life.json  looks.json  seasons.json  amenities.json  goals.json
-    events/*.json
-    regions/*.json      # mỗi tỉnh một file
+    life.json  looks.json  seasons.json  events.json  goals.json
+    amenities.json  managers.json
+    provinces.json      # 34 tỉnh, thành và ô trên bản đồ
+    regions/*.json      # mỗi tỉnh đang mở một file
   src/
     sim/                # logic thuần
       rng.ts  clock.ts  state.ts  commands.ts  tick.ts
       pricing.ts  applicants.ts  contracts.ts  ledger.ts
-      building.ts  satisfaction.ts  people.ts  lifecycle.ts  events.ts
+      building.ts  satisfaction.ts  people.ts  lifecycle.ts  events.ts  manager.ts
       invariants.ts  save.ts
     data/               # đọc và kiểm tra JSON bằng zod
     game/               # Phaser: camera, toà nhà, nhân vật, thời tiết
@@ -146,7 +147,9 @@ interface GameState {
 interface Property {
   id; regionId; areaId; name;
   buildings: Building[];           // tối đa 3, toà giữa đứng đầu
-  amenities: Amenity[]; reputation: number;      // 0..100
+  amenities: Record<AmenityId, number>;          // cấp từng tiện ích đã xây
+  manager: { kindId; sign; adId; events }|null;  // các việc đã giao cho quản lý
+  reputation: number;                            // 0..100
   activeAds: AdCampaign[]; applicants: Applicant[];
   weather: WeatherId; modifiers: Modifier[];      // dư âm sự kiện, có hạn
 }
@@ -177,6 +180,8 @@ interface Person {
 ```
 
 **Dung lượng save.** Trình duyệt thường chỉ cho localStorage khoảng 5 MB, mà 50 năm có thể sinh ra hàng nghìn người. Người đã rời đi quá 10 năm thì xoá, trừ người trong hai đời gần nhất với ai đó đang ở hoặc đang hỏi phòng. Người thân còn hiện trong hồ sơ thì luôn bấm vào xem được. Đo được 25-95 KB sau 50 năm (đã nén), test đặt trần 2 MB.
+
+**Nhiều khu trọ.** Mọi khu chạy cùng lúc trong một `GameState`; chuyển khu chỉ đổi khu đang xem ở giao diện (`session.view`), không chép hay nạp lại dữ liệu nên không có gì để mất. Mỗi tháng trong sổ ghi thêm phần thu chi của từng khu (`shares`).
 
 ---
 
@@ -260,7 +265,9 @@ Kết quả `npm run sim -- --xay --years 20 --runs 6`: người chơi máy đ�
 
 Không kiểu nào tốt nhất ở mọi mặt: sàn 9 phòng lên tầng sớm nhất, sàn 4 phòng xây xong sớm nhất, sàn 2 phòng và 3B lãi cuối cao nhất trong một toà. Xây toàn một cỡ phòng thì khách cỡ đó cạn dần: sàn 9 phòng kín 83%, sàn 6 phòng 89%, các kiểu khác 96-97%. Vì vậy sàn 9 phòng hợp để khởi đầu ít vốn, không hợp để xây cả toà.
 
-Ba toà lãi hơn gấp đôi một toà, và phải tới khoảng năm 17 mới xây hết. Xây hết ba toà rồi thì tiền lại tăng mãi, nên khu trọ thứ hai ở tỉnh khác (giai đoạn 6) và việc tu sửa định kỳ vẫn cần.
+Ba toà lãi hơn gấp đôi một toà, và phải tới khoảng năm 17 mới xây hết.
+
+Từ giai đoạn 6 có thêm hai cách chơi (đo với `--runs 2`): mở đủ tiện ích thì năm 20 lãi khoảng 600 triệu mỗi tháng, mở ba khu trọ thì khoảng 990 triệu với 8,5 toà và vẫn còn chỗ để xây. Vì vậy có khu trọ mới thì năm 20 chưa hết việc.
 
 ### 5.6 Mức hài lòng (0-100)
 
@@ -309,6 +316,39 @@ Kết quả `npm run sim -- --years 3 --runs 50`, từ 2 phòng trống và 50 t
 | Bỏ mặc phòng trống | | 100%, khoảng năm thứ 3 | −2,2 triệu | 0% |
 
 Khi chỉ có 2 phòng, đòi cao hơn mặt bằng một chút vẫn đủ khách. Ở toà 6 tầng (`--toa --years 20`), giá 112% chỉ kín 56% phòng và lãi kém giá đúng hơn một phần ba, vì mỗi nhóm khách có trần nhu cầu.
+
+### 5.9 Khu vực và khu trọ mới
+
+Khu vực khác nhau ở giá nền, nhu cầu, tỉ lệ từng nhóm khách, thu nhập, cạnh tranh, giá đất, giá xây, tiền thuê đất, số tầng và những thứ gần đó. Tất cả nằm trong `data/regions/<tỉnh>.json`.
+
+- **Cạnh tranh** làm khách nhạy với giá hơn: phần chênh lệch so với giá hợp lý được nhân lên trước khi tính xác suất thuê.
+- **Mở khu trọ mới** = tiền đất + 60 triệu giấy tờ và xây tầng đầu, khu sau đắt hơn khu trước 60%. Mỗi khu vực mở được một khu trọ, có sẵn một tầng hai phòng. Tiền dùng chung; khách, danh tiếng, thời tiết, tiện ích thì riêng.
+
+Kết quả `npm run sim -- --khu-vuc --years 3 --runs 30`, đặt đúng giá từ 2 phòng: cả chín khu lãi 0,8-1,3 triệu mỗi tháng và không ván nào phá sản, nên chọn khu nào để bắt đầu cũng được.
+
+### 5.10 Tiện ích và người quản lý
+
+Mỗi khu trọ xây được 5 tiện ích, mỗi thứ 3 cấp, số liệu ở `data/amenities.json`. Bốn thứ nằm ở tầng trệt toà A, sân chơi ở sân bên phải.
+
+`Thu mỗi tháng = số người ở × mức mua + khách ngoài × hệ số nơi ở gần × nhu cầu khu vực`
+
+| Tiện ích | Xây lần đầu | Ai vui hơn | Ghi chú |
+|---|---|---|---|
+| Quán ăn | 45 triệu | mọi phòng | đông hơn nếu gần trường, khu công nghiệp |
+| Tạp hoá | 35 triệu | mọi phòng | vắng hơn nếu gần chợ, siêu thị |
+| Giặt ủi | 30 triệu | phòng giặt chung | từ cấp 2 thì mưa không ướt đồ |
+| Bãi xe | 25 triệu | mọi phòng | từ cấp 2 không mất xe |
+| Sân chơi | 20 triệu | nhà có trẻ em | không thu tiền |
+
+Tiện ích cộng tối đa 15 điểm hài lòng, và nâng nhẹ giá thuê hợp lý.
+
+| Quản lý | Tiền mỗi tháng | Mời khách mỗi tuần | Xử lý sự kiện |
+|---|---|---|---|
+| Người quen | 3,5 triệu | 1 nhóm | không |
+| Lành nghề | 8 triệu | 4 nhóm | có |
+| Công ty | 2,5 triệu và 7% tiền phòng | 6 nhóm | có |
+
+Quản lý ký theo giá niêm yết. Việc nào đã giao thì game không dừng lại hỏi. Người chơi vẫn đặt giá, xây, và xem được mọi thứ.
 
 ---
 
@@ -427,7 +467,11 @@ Căn chia phòng vẽ ở `art/ve/can-ho.ts`: phòng ngủ là phòng kín có t
 
 Phòng chưa có khách dùng bản riêng: bỏ đồ khách mang tới, chỉ còn đồ gắn liền, cây chổi và biển "Cho thuê".
 
-### 9.4 Đổi hình không sửa logic
+### 9.4 Tiện ích
+
+5 loại × 3 cấp = 15 hình, vẽ ở `art/ve/tien-ich.ts`. Quán nằm trong các nhịp cột của gian để xe nên người đi ngang qua trước mặt; xe để ở nhịp đó thì dời đi. Bãi xe là hình trong suốt đặt đè lên. Có người bán, khách ngồi ăn, người trong xóm ghé vào, trẻ con ra sân chơi.
+
+### 9.5 Đổi hình không sửa logic
 
 Code gọi hình theo tên (`phong-nho-1`, `giat-phoi-1`) qua bảng kê `manifest.json`. Cấp nào chưa vẽ thì dùng hình của cấp gần nhất bên dưới.
 
@@ -447,9 +491,7 @@ Cuối mỗi giai đoạn: chạy test, tự chơi thử bằng trình duyệt t
 | 6 | Chọn tỉnh (34 đơn vị, mở 3), nhiều khu trọ, tiện ích, người quản lý | Thêm khu vực mới chỉ bằng JSON; chuyển khu không mất dữ liệu |
 | 7 | Cân bằng, hướng dẫn, âm thanh, trau chuốt | Đạt mọi tiêu chí mục 13 của đề bài |
 
-Từ giai đoạn 1 đến 5 dùng một khu vực cố định, nhưng đã đọc từ JSON theo đúng cấu trúc của giai đoạn 6.
-
-### Khu vực dự kiến
+### Khu vực đang mở
 
 | Tỉnh/thành | Khu vực | Khách chính |
 |---|---|---|
@@ -462,7 +504,7 @@ Từ giai đoạn 1 đến 5 dùng một khu vực cố định, nhưng đã đ�
 ## 11. Kiểm thử
 
 - **Test đơn vị:** giá, sổ thu chi, hợp đồng, vòng đời, sự kiện, lưu/tải, seed cho cùng kết quả.
-- **Mô phỏng nhanh:** `npm run sim -- --years 3 --runs 50 --seed 1`, thêm `--toa` để thử toà 6 tầng. Sáu kiểu người chơi máy trong `scripts/bot.ts`. In bảng tiền, tỉ lệ kín phòng, hài lòng, dân số.
+- **Mô phỏng nhanh:** `npm run sim -- --years 3 --runs 50 --seed 1`, thêm `--toa` để thử toà 6 tầng, `--xay` để so cách xây, `--khu-vuc` để so các khu vực. Sáu kiểu người chơi máy trong `scripts/bot.ts`. In bảng tiền, tỉ lệ kín phòng, hài lòng, dân số.
 - **Điều luôn phải đúng, kiểm tra mỗi tuần khi mô phỏng:**
   - quan hệ hai chiều khớp nhau, không ai là cha mẹ của chính mình;
   - mỗi người ở nhiều nhất một phòng, người đã mất không ở phòng nào;
