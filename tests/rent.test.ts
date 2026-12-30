@@ -13,6 +13,7 @@ import { roomFactors } from '../src/sim/satisfaction';
 import { fromJson, pack, toJson } from '../src/sim/save';
 import { newGame, roomsOf, takeId, tenantsOf, type Applicant, type GameState, type Person } from '../src/sim/state';
 import { tick } from '../src/sim/tick';
+import { live } from './giup';
 
 const start = (seed = 1): GameState => newGame({ seed, regionId: 'tp-hcm', areaId: 'lang-dai-hoc-thu-duc' });
 const run = (state: GameState, command: Command) => {
@@ -121,7 +122,7 @@ describe('quảng cáo và ứng viên', () => {
     const kinds = new Set<string>();
     for (let seed = 1; seed <= 40; seed++) {
       const state = withDebugTower(start(seed)), property = state.properties[0]!;
-      for (let i = 0; i < 12; i++) { execute(state, { type: 'buyAd', propertyId: property.id, channelId: 'trang-dang-tin' }); tick(state); }
+      for (let i = 0; i < 12; i++) { execute(state, { type: 'buyAd', propertyId: property.id, channelId: 'trang-dang-tin' }); live(state); }
       expect(findProblems(state)).toEqual([]);
       for (const { people } of property.applicants) {
         kinds.add(`${people.length}${people.some((p) => p.partner) ? ' đôi' : ''}${people.some((p) => p.parentIds.length) ? ' con' : ''}`);
@@ -249,7 +250,7 @@ describe('hợp đồng', () => {
   it('hết hạn: chủ không cho ở tiếp thì trống phòng, khách vui thì ở lại với giá niêm yết mới', () => {
     const { state, spot } = rented();
     run(state, { type: 'setRenewal', roomId: spot.room.id, renew: false });
-    for (let i = 0; i < 24; i++) tick(state);
+    live(state, 24);
     expect(spot.room.contract).toBeNull();
 
     let stayed = 0;
@@ -257,7 +258,7 @@ describe('hợp đồng', () => {
       const game = rented();
       game.state.rng = createRng(seed);
       run(game.state, { type: 'setPrices', roomId: game.spot.room.id, prices: { ...game.spot.room.listed, rent: 1_850_000 }, all: false });
-      for (let i = 0; i < 24; i++) tick(game.state);
+      live(game.state, 24);
       const now = game.spot.room.contract;
       if (now?.id !== game.contract.id) continue;
       stayed++;
@@ -274,7 +275,7 @@ describe('hợp đồng', () => {
     contract.minLevel = 3;
     contract.endWeek = 400;
     contract.months = 100;
-    for (let i = 0; i < 100 && spot.room.contract; i++) tick(state);
+    for (let i = 0; i < 100 && spot.room.contract; i++) live(state);
     expect(spot.room.contract).toBeNull();
     expect(state.news.map((n) => n.text).join()).toMatch(/phàn nàn[\s\S]*bỏ đi trước hạn, mất tiền cọc/);
     expect(state.ledger.some((m) => m.income.depositKept === 1_800_000)).toBe(true);

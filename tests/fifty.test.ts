@@ -5,7 +5,7 @@ import { findProblems } from '../src/sim/invariants';
 import { residents } from '../src/sim/people';
 import { fromJson, pack, toJson } from '../src/sim/save';
 import { newGame } from '../src/sim/state';
-import { tick } from '../src/sim/tick';
+import { live } from './giup';
 
 // Để riêng một file cho chạy song song với các test khác
 describe('50 năm', () => {
@@ -18,7 +18,8 @@ describe('50 năm', () => {
     expect(pack(state).length * 2).toBeLessThan(2 * 1024 * 1024);
     const loaded = fromJson(toJson(state));
     if (!loaded.ok) throw new Error(loaded.reason);
-    for (let week = 0; week < 12; week++) { tick(state); tick(loaded.state); }
+    live(state, 12);
+    live(loaded.state, 12);
     expect(loaded.state).toEqual(state);
   }, 60_000);
 });

@@ -3,6 +3,7 @@ import { dateOf } from './clock';
 import { book } from './ledger';
 import { depart, settleIn } from './people';
 import { acceptance, climbFloors, costRatio, monthlyCost, monthlyKwh, roundMoney } from './pricing';
+import { weatherOf } from './weather';
 import { chance, random } from './rng';
 import { averageMood, hardToClimb, renewChance, updateMood } from './satisfaction';
 import { addNews, splitHousehold, takeId, tenantsOf, type Applicant, type Bill, type Contract, type GameState, type Person, type Prices, type Room, type RoomSpot } from './state';
@@ -149,12 +150,12 @@ export function roomUpkeep(state: GameState, room: Room): number {
 
 /** Ghi điện nước và cập nhật hài lòng cho tuần vừa qua. */
 export function liveOneWeek(state: GameState, spot: RoomSpot, contract: Contract): void {
-  const people = tenantsOf(state, contract), { region } = findArea(spot.property.regionId, spot.property.areaId);
+  const people = tenantsOf(state, contract), { region } = findArea(spot.property.regionId, spot.property.areaId), weather = weatherOf(spot.property);
   const season = region.electricityByMonth[dateOf(state.week).month - 1]!;
   const vary = () => 0.85 + random(state.rng, STREAM) * 0.3;
   contract.weeks += 1;
-  contract.kwh += Math.round((monthlyKwh(people, spot.room.level) * season * vary()) / time.weeksPerMonth);
-  contract.liters += Math.round((people.length * utilities.water.litersPerPerson * vary()) / time.weeksPerMonth);
+  contract.kwh += Math.round((monthlyKwh(people, spot.room.level) * season * weather.electricity * vary()) / time.weeksPerMonth);
+  contract.liters += Math.round((people.length * utilities.water.litersPerPerson * weather.water * vary()) / time.weeksPerMonth);
   updateMood(state, spot, contract);
 }
 

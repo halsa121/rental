@@ -2,14 +2,14 @@
  * Bộ sinh số ngẫu nhiên có seed (mulberry32). Mỗi mảng của game có một luồng riêng,
  * nên thêm một lần gieo ở sự kiện không làm lệch ứng viên. Trạng thái nằm trong file save.
  */
-export const RNG_STREAMS = ['applicants', 'events', 'lifecycle', 'misc', 'tenants'] as const;
+export const RNG_STREAMS = ['applicants', 'events', 'lifecycle', 'misc', 'tenants', 'weather'] as const;
 export type RngStream = (typeof RNG_STREAMS)[number];
 export type RngState = Record<RngStream, number>;
 
 export function createRng(seed: number): RngState {
   const root = { misc: seed >>> 0 };
   const draw = () => Math.floor(step(root, 'misc') * 0x1_0000_0000);
-  return { applicants: draw(), events: draw(), lifecycle: draw(), misc: draw(), tenants: draw() };
+  return { applicants: draw(), events: draw(), lifecycle: draw(), misc: draw(), tenants: draw(), weather: draw() };
 }
 
 function step<K extends string>(state: Record<K, number>, stream: K): number {

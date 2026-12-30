@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import adsJson from '../../data/ads.json';
 import economyJson from '../../data/economy.json';
+import eventsJson from '../../data/events.json';
 import floorsJson from '../../data/floors.json';
 import jobsJson from '../../data/jobs.json';
 import lifeJson from '../../data/life.json';
 import looksJson from '../../data/looks.json';
 import namesJson from '../../data/names.json';
+import seasonsJson from '../../data/seasons.json';
 import timeJson from '../../data/time.json';
 import traitsJson from '../../data/traits.json';
 import tpHcmJson from '../../data/regions/tp-hcm.json';
@@ -99,6 +101,10 @@ const economySchema = z.strictObject({
     perExtraPerson: z.number(),
     crowdMax: z.number(),
     climbPerFloor: z.number(),
+    /** Đồ phơi ở khu giặt chung chưa có mái bị mưa làm ướt. */
+    wetLaundry: z.number(),
+    /** Tổng các chuyện vui buồn do sự kiện chỉ được nằm trong khoảng này. */
+    eventRange: range,
     /** Có bố mẹ, con cái, người yêu ở phòng khác trong khu trọ. */
     familyNearby: z.number(),
     complainBelow: z.number(),
@@ -113,6 +119,8 @@ const economySchema = z.strictObject({
   reputation: z.strictObject({ start: z.number().min(0).max(100), weeklyShift: share }),
   bankruptcy: z.strictObject({ negativeMonths: positiveInt, debtMonths: positiveInt, debtFloor: money }),
   familyLoan: z.strictObject({ amount: positiveInt, months: positiveInt }),
+  /** Mấy tuần đầu chưa có sự kiện để người chơi làm quen. */
+  events: z.strictObject({ quietWeeks: money }),
 });
 
 const weights = z.record(z.string(), z.number().nonnegative());
@@ -193,6 +201,113 @@ const lifeSchema = z.strictObject({
   forgetAfterWeeks: positiveInt,
 });
 
+// ---- Mùa, thời tiết và sự kiện ----------------------------------------------
+
+export const climateSchema = z.enum(['bac', 'trung', 'nam']);
+export const weatherSchema = z.enum(['dep', 'am-u', 'nong', 'mua', 'mua-to', 'bao', 'ret', 'nom']);
+export type WeatherId = z.infer<typeof weatherSchema>;
+const month = z.number().int().min(1).max(12);
+const seasonSchema = z.strictObject({ id: z.string(), name: z.string(), news: z.string(), months: z.array(month).min(1), weathers: z.partialRecord(weatherSchema, share.positive()) });
+export type Season = z.infer<typeof seasonSchema>;
+const seasonsSchema = z.strictObject({
+  weathers: z.record(weatherSchema, z.strictObject({
+    name: z.string(),
+    /** Nhân vào điện, nước dùng trong tuần. */
+    electricity: z.number().positive(),
+    water: z.number().positive(),
+    /** Đồ phơi chưa có mái che bị ướt. */
+    wet: z.boolean(),
+    /** Chỉ để vẽ: mức mưa 0 đến 3, độ xám của trời 0 đến 1. */
+    rain: z.number().int().min(0).max(3),
+    cloud: share,
+  })),
+  /** Xác suất tuần sau giữ nguyên thời tiết. */
+  keep: share,
+  climates: z.record(climateSchema, z.array(seasonSchema).min(1)),
+  /** Tuần trong năm bắt đầu và hết Tết. */
+  tet: z.strictObject({ weeks: range }),
+}).superRefine(({ climates }, ctx) => {
+  for (const [id, list] of Object.entries(climates)) if (list.flatMap(({ months }) => months).sort((a, b) => a - b).join() !== '1,2,3,4,5,6,7,8,9,10,11,12') ctx.addIssue({ code: 'custom', message: `Mùa của miền ${id} không phủ đúng 12 tháng` });
+});
+export type Weather = z.infer<typeof seasonsSchema>['weathers'][WeatherId];
+
+/** `neighbours`: các phòng khác cùng tầng. `high`: những tầng phải leo cao nếu không có thang máy. */
+const scopeSchema = z.enum(['room', 'neighbours', 'floor', 'building', 'high', 'all']);
+export const sceneSchema = z.enum(['cup-dien', 'ngap', 'lam-duong', 'meo']);
+export type SceneId = z.infer<typeof sceneSchema>;
+const weeks = positiveInt;
+const simpleEffectSchema = z.discriminatedUnion('type', [
+  /** Âm là tốn, dương là thu. `per`: nhân với số phòng, số người, số tầng, số toà, hoặc tiền nhà một tháng của phòng gặp chuyện. */
+  z.strictObject({ type: z.literal('cash'), value: z.number(), per: z.enum(['once', 'room', 'person', 'floor', 'building', 'rent']).default('once') }),
+  /** Cộng ngay vào mức hài lòng, rồi phai dần. */
+  z.strictObject({ type: z.literal('joy'), scope: scopeSchema, value: z.number() }),
+  /** Kéo dài mấy tuần. */
+  z.strictObject({ type: z.literal('mood'), scope: scopeSchema, value: z.number(), weeks }),
+  z.strictObject({ type: z.literal('reputation'), value: z.number() }),
+  z.strictObject({ type: z.literal('demand'), factor: z.number().positive(), weeks }),
+  /** Chỉ để ngắm: cảnh trong game đổi mấy tuần. */
+  z.strictObject({ type: z.literal('scene'), id: sceneSchema, weeks }),
+  z.strictObject({ type: z.literal('capElectricity'), value: money }),
+  z.strictObject({ type: z.literal('collectDebt'), share: share.positive() }),
+  z.strictObject({ type: z.literal('leave'), refund: z.boolean() }),
+  z.strictObject({ type: z.literal('rentChange'), share: z.number().min(-1) }),
+  z.strictObject({ type: z.literal('addTenant') }),
+  z.strictObject({ type: z.literal('income'), factor: z.number().positive() }),
+  z.strictObject({ type: z.literal('newJob') }),
+]);
+export type SimpleEffect = z.infer<typeof simpleEffectSchema>;
+const outcomeSchema = z.strictObject({ text: z.string().min(1), effects: z.array(simpleEffectSchema) });
+const effectSchema = z.union([simpleEffectSchema, z.strictObject({ type: z.literal('gamble'), chance: share, win: outcomeSchema, lose: outcomeSchema })]);
+export type Effect = z.infer<typeof effectSchema>;
+/** `result` là lời kể sau khi chọn; cách may rủi thì lời kể nằm trong từng kết cục. */
+const choiceSchema = z.strictObject({ label: z.string().min(1), result: z.string().optional(), effects: z.array(effectSchema) });
+export type EventChoice = z.infer<typeof choiceSchema>;
+
+const eventSchema = z.strictObject({
+  id: z.string(),
+  group: z.enum(['hu-hong', 'thoi-tiet', 'khach-thue', 'an-ninh', 'chinh-quyen', 'xom-tro']),
+  title: z.string(),
+  /** Dùng được {phong}, {ten} khi có `room`, và {toa} khi có `building`. */
+  text: z.string(),
+  weeklyChance: share,
+  cooldownWeeks: positiveInt,
+  minWeek: money.default(0),
+  minPeople: positiveInt.default(1),
+  months: z.array(month).optional(),
+  weeksOfYear: range.optional(),
+  weathers: z.array(weatherSchema).optional(),
+  /** Có phòng đang thu tiền điện cao hơn mức này. */
+  electricityAbove: money.optional(),
+  /** Xảy ra ở một phòng có người, thoả mọi điều kiện ở đây. */
+  room: z.strictObject({
+    debt: z.boolean().optional(), minAdults: positiveInt.optional(), minNeighbours: positiveInt.optional(), maxAge: positiveInt.optional(), weeksLeft: positiveInt.optional(),
+    topFloor: z.boolean().optional(), sharedLaundry: z.boolean().optional(), freeAdult: z.boolean().optional(), single: z.boolean().optional(),
+    /** Bỏ trống là người đứng tên hợp đồng. */
+    person: z.enum(['worker', 'freshman', 'newlywed']).optional(),
+  }).optional(),
+  /** Xảy ra ở một toà nhà. */
+  building: z.strictObject({ elevator: z.boolean().optional() }).optional(),
+  /** Ghi vào tiểu sử người gặp chuyện. */
+  memory: z.string().optional(),
+  choices: z.array(choiceSchema).min(2).max(3),
+}).superRefine((event, ctx) => {
+  const fail = (message: string) => ctx.addIssue({ code: 'custom', message: `Sự kiện ${event.id}: ${message}` });
+  const texts = [event.text, ...event.choices.flatMap(({ result, effects }) => [result ?? '', ...effects.flatMap((e) => (e.type === 'gamble' ? [e.win.text, e.lose.text] : []))])].join(' ');
+  if (!event.room && /\{(phong|ten)\}/.test(texts)) fail('nhắc tới phòng hoặc người mà không có `room`');
+  if (!event.building && !event.room && texts.includes('{toa}')) fail('nhắc tới toà nhà mà không có `building`');
+  if (/\{(?!phong\}|ten\}|toa\})/.test(texts)) fail('có chỗ điền chữ lạ');
+  // Hết tiền vẫn phải có cách xử lý
+  if (!event.choices.some(({ effects }) => !effects.some((e) => e.type === 'cash' && e.value < 0))) fail('cách nào cũng tốn tiền');
+  for (const { label, result, effects } of event.choices) {
+    const gambles = effects.filter((e) => e.type === 'gamble').length;
+    if (gambles > 1 || (gambles === 1) === (result !== undefined)) fail(`"${label}" cần đúng một lời kể`);
+    const all = effects.flatMap((e) => (e.type === 'gamble' ? [...e.win.effects, ...e.lose.effects] : [e]));
+    if (!event.room && all.some((e) => ('scope' in e && ['room', 'neighbours', 'floor'].includes(e.scope)) || (e.type === 'cash' && e.per === 'rent') || ['collectDebt', 'leave', 'rentChange', 'addTenant', 'income', 'newJob'].includes(e.type))) fail(`"${label}" cần một phòng`);
+    if (!event.building && !event.room && all.some((e) => 'scope' in e && ['building', 'high'].includes(e.scope))) fail(`"${label}" cần một toà nhà`);
+  }
+});
+export type GameEvent = z.infer<typeof eventSchema>;
+
 const levelNames = z.array(z.string().min(1));
 
 const floorsSchema = z
@@ -248,7 +363,7 @@ const floorsSchema = z
 const regionSchema = z.strictObject({
   id: z.string(),
   name: z.string(),
-  climate: z.enum(['bac', 'trung', 'nam']),
+  climate: climateSchema,
   /** Hệ số dùng điện theo tháng, mùa nóng cao hơn. */
   electricityByMonth: byMonth,
   areas: z
@@ -280,6 +395,8 @@ export const segments = z.array(segmentSchema).min(1).parse(jobsJson);
 export const traits = z.array(traitSchema).min(1).parse(traitsJson);
 export const names = namesSchema.parse(namesJson);
 export const life = lifeSchema.parse(lifeJson);
+export const seasons = seasonsSchema.parse(seasonsJson);
+export const events = z.array(eventSchema).min(1).parse(eventsJson);
 export const looks = z.array(lookSchema).min(1).parse(looksJson);
 export const regions: Region[] = [regionSchema.parse(tpHcmJson)];
 
@@ -318,6 +435,7 @@ export const findSegment = byId(segments, 'nhóm khách');
 export const findTrait = byId(traits, 'tính cách');
 export const findJob = byId<{ id: string; name: string }>([...segments.flatMap((segment) => segment.jobs), life.retire.job], 'nghề');
 export const findLook = byId(looks, 'bộ hình');
+export const findEvent = byId(events, 'sự kiện');
 
 [life.newlywedSegment, ...life.study.graduateSegments, ...life.study.workSegments].forEach(findSegment);
 findJob(life.study.jobId);

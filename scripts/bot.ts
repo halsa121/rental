@@ -1,7 +1,8 @@
-import { economy, floors, floorTypeList, type FloorType } from '../src/data';
+import { economy, findEvent, floors, floorTypeList, type FloorType } from '../src/data';
 import { canAddFloor, elevatorCost, elevatorUpkeep, floorCost, laundryCost, roomCost, upgradeCost } from '../src/sim/building';
 import { execute, type Command } from '../src/sim/commands';
 import { offerBlocker, offerChance } from '../src/sim/contracts';
+import { choiceBlocker } from '../src/sim/events';
 import { totalExpense, totalIncome } from '../src/sim/ledger';
 import { fairRent, usualPrices } from '../src/sim/pricing';
 import { residents } from '../src/sim/people';
@@ -18,6 +19,8 @@ export interface Bot {
   ad: string | null;
   /** Kiểu sàn lần lượt từ tầng 3 lên, hết danh sách thì lặp kiểu cuối; `auto` là tính kiểu hoàn vốn nhanh nhất. Bỏ trống thì không xây gì. */
   build?: FloorType[] | 'auto';
+  /** Gặp sự kiện thì chọn cách rẻ nhất, thường là mặc kệ. Bỏ trống là chọn cách chu đáo nhất còn đủ tiền. */
+  careless?: boolean;
   /** Chỉ xây một toà, không mở thêm hai bên. */
   single?: boolean;
 }
@@ -26,9 +29,9 @@ export const BOTS: Bot[] = [
   { name: 'Thận trọng', rent: 0.95, utilities: 1, ad: 'to-roi' },
   { name: 'Đúng giá', rent: 1, utilities: 1, ad: 'hoi-nhom' },
   { name: 'Hơi cao', rent: 1.12, utilities: 1, ad: 'hoi-nhom' },
-  { name: 'Tham lam', rent: 1.5, utilities: 1.3, ad: 'trang-dang-tin' },
+  { name: 'Tham lam', rent: 1.5, utilities: 1.3, ad: 'trang-dang-tin', careless: true },
   { name: 'Phá giá', rent: 0.4, utilities: 0.6, ad: 'to-roi' },
-  { name: 'Bỏ mặc', rent: 1, utilities: 1, ad: null },
+  { name: 'Bỏ mặc', rent: 1, utilities: 1, ad: null, careless: true },
 ];
 
 /** Người chơi máy biết xây dựng, giá thuê đúng mặt bằng. */
@@ -121,6 +124,10 @@ export function act(state: GameState, bot: Bot): void {
   };
   if (state.finance.status === 'bankrupt') return;
   if (state.cash < 0 && !state.finance.loanUsed) must({ type: 'takeFamilyLoan' });
+  while (state.pending.length) {
+    const pending = state.pending[0]!, { choices } = findEvent(pending.eventId), order = bot.careless ? [...choices.keys()].reverse() : [...choices.keys()];
+    must({ type: 'chooseEvent', choice: order.find((i) => choiceBlocker(state, pending, choices[i]!) === null)!, remember: false });
+  }
   for (const property of state.properties) {
     for (const spot of roomsOf(property)) {
       const { room } = spot, usual = usualPrices(spot, room);

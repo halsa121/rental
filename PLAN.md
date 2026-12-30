@@ -139,7 +139,8 @@ interface GameState {
   properties: Property[];
   people: Record<PersonId, Person>;
   ledger: LedgerMonth[];
-  pendingDecisions: Decision[];    // còn quyết định thì đồng hồ dừng
+  pending: Pending[];              // còn sự kiện chờ quyết định thì đồng hồ dừng
+  habits: Record<string, number>;  // sự kiện nào tự xử lý theo cách nào
   goals: GoalProgress[];
 }
 interface Property {
@@ -147,6 +148,7 @@ interface Property {
   buildings: Building[];           // tối đa 3, toà giữa đứng đầu
   amenities: Amenity[]; reputation: number;      // 0..100
   activeAds: AdCampaign[]; applicants: Applicant[];
+  weather: WeatherId; modifiers: Modifier[];      // dư âm sự kiện, có hạn
 }
 interface Building { side: 'giua'|'trai'|'phai'; floors: Floor[]; hasElevator: boolean; }
 interface Floor { level: number; type: '9'|'6'|'4'|'3A'|'3B'|'2'; slots: (Room|null)[];
@@ -155,7 +157,7 @@ interface Room {
   id; size: 'ratNho'|'nho'|'nhoRong'|'vua'|'toVua'|'lon';
   level: number;                   // 1..10
   listed: Prices;                  // giá niêm yết
-  contract: Contract|null; issues: Issue[];
+  contract: Contract|null;
 }
 interface Prices { rent; electricity; water; servicePerPerson; }
 interface Contract {
@@ -243,20 +245,20 @@ Giá xây tính cho tầng ở thứ hai, đã gồm 2 phòng được giao sẵ
 
 ### 5.5 Nhịp tiến triển dự kiến
 
-Kết quả `npm run sim -- --xay --years 20 --runs 6`: người chơi máy đặt đúng giá, có tiền là xây hoặc nâng cấp, đã có vòng đời, chưa có sự kiện.
+Kết quả `npm run sim -- --xay --years 20 --runs 6`: người chơi máy đặt đúng giá, có tiền là xây hoặc nâng cấp, đã có vòng đời, thời tiết và sự kiện.
 
 | Cách xây | Tầng ở thứ hai | Toà thứ hai | Đủ 8 tầng | Mọi thứ cấp 10 | Lãi tháng năm 20 | Tiền cuối |
 |---|---|---|---|---|---|---|
-| Toàn sàn 9 phòng | năm 2,1 | | chưa, 5,5 tầng | | 104 triệu | 9,0 tỷ |
-| Toàn sàn 6 phòng | năm 2,2 | | năm 8,7 | năm 12,6 | 192 triệu | 16,4 tỷ |
-| Toàn sàn 4 phòng | năm 2,7 | | năm 9,0 | năm 12,2 | 206 triệu | 18,9 tỷ |
-| Toàn sàn 3A | năm 3,0 | | năm 10,7 | năm 13,1 | 213 triệu | 17,7 tỷ |
-| Toàn sàn 3B | năm 3,4 | | năm 11,1 | năm 13,1 | 217 triệu | 17,8 tỷ |
-| Toàn sàn 2 phòng | năm 3,8 | | năm 11,6 | năm 13,3 | 227 triệu | 18,0 tỷ |
-| Pha trộn, một toà | năm 2,2 | | năm 10,3 | năm 12,5 | 215 triệu | 19,3 tỷ |
-| Pha trộn, mở cả ba toà | năm 2,2 | năm 4,8 | năm 17,1 | năm 17,7 | 487 triệu | 20,6 tỷ |
+| Toàn sàn 9 phòng | năm 2,2 |  | chưa, 5,0 tầng |  | 99 triệu | 8,9 tỷ |
+| Toàn sàn 6 phòng | năm 2,3 |  | năm 9,0 | năm 12,9 | 186 triệu | 16,2 tỷ |
+| Toàn sàn 4 phòng | năm 3,0 |  | năm 9,3 | năm 12,5 | 205 triệu | 18,1 tỷ |
+| Toàn sàn 3A | năm 3,3 |  | năm 10,9 | năm 13,3 | 216 triệu | 17,3 tỷ |
+| Toàn sàn 3B | năm 3,4 |  | năm 11,2 | năm 13,3 | 220 triệu | 17,4 tỷ |
+| Toàn sàn 2 phòng | năm 3,7 |  | năm 11,8 | năm 13,5 | 212 triệu | 16,9 tỷ |
+| Pha trộn, một toà | năm 2,3 |  | năm 10,4 | năm 12,7 | 211 triệu | 18,6 tỷ |
+| Pha trộn, mở cả ba toà | năm 2,3 | năm 5,1 | năm 16,5 | năm 17,6 | 503 triệu | 17,9 tỷ |
 
-Không kiểu nào tốt nhất ở mọi mặt: sàn 9 phòng lên tầng sớm nhất, sàn 4 phòng xây xong sớm nhất, sàn 2 phòng lãi cuối cao nhất trong một toà. Xây toàn một cỡ phòng thì khách cỡ đó cạn dần: sàn 9 phòng kín 83%, sàn 6 phòng 89%, các kiểu khác 96-97%. Vì vậy sàn 9 phòng hợp để khởi đầu ít vốn, không hợp để xây cả toà.
+Không kiểu nào tốt nhất ở mọi mặt: sàn 9 phòng lên tầng sớm nhất, sàn 4 phòng xây xong sớm nhất, sàn 2 phòng và 3B lãi cuối cao nhất trong một toà. Xây toàn một cỡ phòng thì khách cỡ đó cạn dần: sàn 9 phòng kín 83%, sàn 6 phòng 89%, các kiểu khác 96-97%. Vì vậy sàn 9 phòng hợp để khởi đầu ít vốn, không hợp để xây cả toà.
 
 Ba toà lãi hơn gấp đôi một toà, và phải tới khoảng năm 17 mới xây hết. Xây hết ba toà rồi thì tiền lại tăng mãi, nên khu trọ thứ hai ở tỉnh khác (giai đoạn 6) và việc tu sửa định kỳ vẫn cần.
 
@@ -270,11 +272,10 @@ Mức hướng tới = 60, cộng trừ các khoản sau, rồi mỗi tuần d�
 | Cấp phòng so với kỳ vọng | −15 đến +15 |
 | Tiện ích, cấp khu giặt phơi chung | 0 đến +15 |
 | Đồ phơi bị ướt mưa (khu giặt dưới cấp 4) | 0 đến −5 |
-| Hư hỏng chưa sửa | 0 đến −20 |
 | Đông người | 0 đến −10 |
 | Tầng cao không thang máy (người già, con nhỏ) | −3 mỗi tầng từ tầng 4 |
 | Có bố mẹ, con cái hoặc người yêu ở phòng khác trong xóm | +4 |
-| Quan hệ hàng xóm, sự kiện (giai đoạn 5) | −10 đến +10 |
+| Dư âm sự kiện, gồm cả hư hỏng chưa sửa | −20 đến +10 |
 
 - Dưới 45: phàn nàn. Dưới 35 suốt 4 tuần: mỗi tuần 10% khả năng bỏ đi.
 - Hết hạn: xác suất gia hạn là `(hài lòng − 30) ÷ 50`, giới hạn từ 5% đến 95%.
@@ -285,7 +286,7 @@ Mức hướng tới = 60, cộng trừ các khoản sau, rồi mỗi tuần d�
 2. Nếu là tuần thứ 4: thu tiền, trả chi phí, trả góp, xét phá sản, sang trang sổ mới, xoá hồ sơ người lạ đã đi quá 10 năm.
 3. Tuần mới: vòng đời của từng người, hết hạn và gia hạn hợp đồng, khách cũ bỏ đi, khách mới tới hỏi.
 
-Sự kiện, chuyển mùa sẽ thêm vào bước 1 và 3.
+Thời tiết đổi ở đầu bước 3, sự kiện xét ở cuối bước 3. Còn sự kiện chờ quyết định thì không chạy tuần mới.
 
 ### 5.8 Tiền thuê đất, vay và phá sản
 
@@ -300,11 +301,11 @@ Kết quả `npm run sim -- --years 3 --runs 50`, từ 2 phòng trống và 50 t
 
 | Người chơi máy | Giá thuê | Phá sản | Lãi mỗi tháng | Kín phòng |
 |---|---|---|---|---|
-| Thận trọng | 95% | 0% | 1,3 triệu | 96% |
-| Đúng giá | 100% | 0% | 1,4 triệu | 96% |
-| Hơi cao | 112% | 0% | 1,5 triệu | 91% |
-| Tham lam | 150% | 100%, khoảng năm thứ 2 | −3,4 triệu | 2% |
-| Phá giá | 40% | 0% | −0,8 triệu | 97% |
+| Thận trọng | 95% | 0% | 1,1 triệu | 96% |
+| Đúng giá | 100% | 0% | 1,2 triệu | 96% |
+| Hơi cao | 112% | 0% | 1,3 triệu | 91% |
+| Tham lam | 150% | 100%, khoảng năm thứ 2 | −3,5 triệu | 2% |
+| Phá giá | 40% | 0% | −0,9 triệu | 97% |
 | Bỏ mặc phòng trống | | 100%, khoảng năm thứ 3 | −2,2 triệu | 0% |
 
 Khi chỉ có 2 phòng, đòi cao hơn mặt bằng một chút vẫn đủ khách. Ở toà 6 tầng (`--toa --years 20`), giá 112% chỉ kín 56% phòng và lãi kém giá đúng hơn một phần ba, vì mỗi nhóm khách có trần nhu cầu.
@@ -355,25 +356,30 @@ Lần đầu tiền âm, game báo rõ còn mấy tháng và cho một lần duy
 
 ## 8. Sự kiện
 
-Mỗi sự kiện là một mục JSON, thêm mới không phải sửa code:
+Mỗi sự kiện là một mục trong `data/events.json`, thêm mới không phải sửa code:
 
 ```json
 {
-  "id": "hong-ong-nuoc",
-  "title": "Hỏng ống nước",
-  "conditions": { "occupiedRooms": { "min": 1 } },
-  "weeklyChance": 0.012, "cooldownWeeks": 12,
+  "id": "hong-ong-nuoc", "group": "hu-hong", "title": "Hỏng ống nước",
+  "text": "Ống nước phòng {phong} vỡ, nước chảy ra tận hành lang.",
+  "weeklyChance": 0.015, "cooldownWeeks": 10, "room": {},
   "choices": [
-    { "label": "Gọi thợ ngay", "effects": [{ "type": "cash", "value": -1500000 }] },
-    { "label": "Tự sửa", "effects": [{ "type": "gamble", "chance": 0.5,
-        "win": [{ "type": "cash", "value": -300000 }],
-        "lose": [{ "type": "cash", "value": -2500000 }, { "type": "satisfaction", "value": -8 }] }] },
-    { "label": "Để cuối tháng", "effects": [{ "type": "satisfaction", "value": -15 }] }
+    { "label": "Gọi thợ ngay", "result": "Thợ thay ống mới trong một buổi.",
+      "effects": [{ "type": "cash", "value": -0.18, "per": "rent" }] },
+    { "label": "Tự sửa", "effects": [{ "type": "gamble", "chance": 0.55,
+        "win": { "text": "...", "effects": [] }, "lose": { "text": "...", "effects": [] } }] }
   ]
 }
 ```
 
-Danh sách dự kiến, 34 sự kiện:
+- **Điều kiện:** tháng, tuần trong năm, thời tiết, số khách, phòng (đang nợ, tầng trên cùng, dùng khu giặt chung, còn chỗ cho người lớn...), toà nhà có thang máy, giá điện.
+- **Hậu quả:** tiền (một lần, hoặc nhân theo số phòng, số người, số tầng, số toà, tiền nhà của phòng đó), vui buồn ngay, vui buồn kéo dài mấy tuần, uy tín, lượng khách hỏi, nợ, trả phòng, thêm người ở, việc làm, may rủi.
+- Số tiền tính theo quy mô khu trọ, nên khu lớn thì sự cố cũng tốn hơn.
+- Mỗi tuần nhiều nhất một sự kiện ở một khu trọ, 8 tuần đầu chưa có. Cách nào không đủ tiền thì không chọn được, và luôn có ít nhất một cách không phải bỏ tiền ngay.
+- Còn sự kiện chưa quyết định thì thời gian đứng yên. Người chơi có thể dặn "lần sau tự làm như vậy", muốn đổi thì vào bảng Tin tức. Không đủ tiền làm theo lời dặn thì game hỏi lại.
+- Chữ trên hộp thoại ghi rõ được mất của từng cách, cách may rủi ghi cả tỉ lệ.
+
+Danh sách 34 sự kiện:
 
 - **Hư hỏng (7):** cúp điện, hỏng ống nước, chập điện, tắc cống, dột mái tôn, hỏng máy bơm, thang máy kẹt.
 - **Thời tiết (5):** ngập mùa mưa, bão, nắng nóng, rét đậm, nồm ẩm.
@@ -382,7 +388,11 @@ Danh sách dự kiến, 34 sự kiện:
 - **Chính quyền (4):** kiểm tra phòng cháy chữa cháy, kiểm tra tạm trú, kiểm tra giá điện, làm đường trước cổng.
 - **Xóm trọ (6):** liên hoan cuối năm, về quê ăn Tết, mèo hoang vào xóm, xe hàng rong, đám cưới trong xóm, bóng đá đêm chung kết.
 
-Trung bình khoảng 1-2 sự kiện cần quyết định mỗi tháng. Tin nhỏ chỉ hiện ở góc màn hình, không dừng game.
+Đo bằng người chơi máy: 1,0 đến 1,7 sự kiện mỗi tháng, khu càng đông càng nhiều. Rét đậm và nồm ẩm chỉ có ở miền Bắc. Tin nhỏ chỉ hiện ở góc phải màn hình, không dừng game.
+
+### Mùa và thời tiết
+
+Khai báo ở `data/seasons.json`. Miền Bắc có bốn mùa, miền Trung có mùa khô và mùa mưa bão, miền Nam có mùa khô (tháng 12 đến 4) và mùa mưa (tháng 5 đến 11). Mỗi tuần có một kiểu trời: đẹp, âm u, nắng nóng, mưa, mưa to, bão, rét đậm, nồm ẩm. Trời nóng và rét tốn điện hơn 12%, cộng thêm hệ số theo tháng của từng tỉnh. Mưa và nồm làm ướt đồ ở khu giặt chung dưới cấp 4. Nhu cầu thuê theo tháng nằm ở file từng tỉnh.
 
 ---
 

@@ -9,6 +9,7 @@ import { createRng, pick, random, randomInt } from '../src/sim/rng';
 import { fromJson, pack, toJson, unpack } from '../src/sim/save';
 import { newGame, roomNumber, roomsOf, type GameState, type Person } from '../src/sim/state';
 import { tick } from '../src/sim/tick';
+import { live } from './giup';
 
 const start = (seed = 1): GameState =>
   newGame({ seed, regionId: 'tp-hcm', areaId: 'lang-dai-hoc-thu-duc' });
@@ -50,20 +51,26 @@ describe('đồng hồ', () => {
   });
 });
 
-/** Ghi ván đang chơi theo cấu trúc cũ. Trước bản 6 chưa có vòng đời, trước bản 5 tầng và thang máy nằm thẳng trong khu trọ. */
+/** Ghi ván đang chơi theo cấu trúc cũ. Trước bản 7 chưa có thời tiết và sự kiện, trước bản 6 chưa có vòng đời, trước bản 5 tầng và thang máy nằm thẳng trong khu trọ. */
 const older = (state: GameState, version: number): object => {
-  const plain = ({ status: _s, leftWeek: _l, partner, history: _h, ...person }: Person) => ({ ...person, partnerId: partner?.id ?? null });
+  const strip = ({ status: _s, leftWeek: _l, partner, history: _h, ...person }: Person) => ({ ...person, partnerId: partner?.id ?? null });
+  const plain = (person: Person): object => (version < 6 ? strip(person) : person);
+  const { pending: _p, habits: _b, rng: { weather: _w, ...rng }, ...rest } = state;
   return {
-    ...state, version, people: residents(state).map(plain),
-    properties: state.properties.map(({ buildings, applicants, ...property }) => ({
+    ...rest, rng, version, people: version < 6 ? residents(state).map(plain) : state.people,
+    properties: state.properties.map(({ buildings, applicants, weather: _x, modifiers: _m, eventWeeks: _e, ...property }) => ({
       ...property, applicants: applicants.map((a) => ({ ...a, people: a.people.map(plain) })),
       ...(version < 5 ? { floors: buildings[0]!.floors, hasElevator: buildings[0]!.hasElevator } : { buildings }),
     })),
   };
 };
-/** Ván không còn dấu vết vòng đời, để so với file lưu cũ. */
+/** Ván không còn dấu vết vòng đời, thời tiết và sự kiện, để so với file lưu cũ. */
 function forget(state: GameState): GameState {
   const copy = structuredClone(state);
+  copy.rng.weather = createRng(copy.seed).weather;
+  copy.pending = [];
+  copy.news = copy.news.filter(({ stop }) => stop !== 'event');
+  Object.assign(copy.properties[0]!, { weather: 'dep', modifiers: [], eventWeeks: {} });
   copy.people = Object.fromEntries(residents(copy).map((p) => [p.id, p]));
   for (const p of [...Object.values(copy.people), ...copy.properties[0]!.applicants.flatMap(({ people }) => people)]) {
     p.history = [];
@@ -129,15 +136,14 @@ describe('lệnh', () => {
 describe('lưu và tải', () => {
   it('đi một vòng không mất gì, và chơi tiếp ra cùng kết quả', () => {
     const state = start(123);
-    for (let i = 0; i < 30; i++) tick(state);
+    live(state, 30);
     for (const loaded of [fromJson(toJson(state)), unpack(pack(state))]) {
       if (!loaded.ok) throw new Error(loaded.reason);
       expect(loaded.state).toEqual(state);
       const original = structuredClone(state);
-      for (let i = 0; i < 10; i++) {
-        tick(original);
-        tick(loaded.state);
-      }
+      live(original, 10);
+      live(loaded.state, 10);
+      expect(original.week).toBe(state.week + 10);
       expect(loaded.state).toEqual(original);
       expect(random(loaded.state.rng, 'misc')).toBe(random(original.rng, 'misc'));
     }
@@ -160,7 +166,7 @@ describe('lưu và tải', () => {
       if (!loaded.ok) throw new Error(loaded.reason);
       expect(loaded.state).toMatchObject({ week: 30, cash: 41_000_000, people: {}, ledger: [{ month: 7, opening: 41_000_000 }] });
       expect(loaded.state.properties[0]!.buildings).toEqual(state.properties[0]!.buildings);
-      for (let i = 0; i < 60; i++) tick(loaded.state);
+      live(loaded.state, 60);
       expect(findProblems(loaded.state)).toEqual([]);
     }
   });
@@ -171,22 +177,22 @@ describe('lưu và tải', () => {
     // Kín cả hai phòng thì không ai tới hỏi, nên lấy lại một phòng
     execute(state, { type: 'endContract', roomId: roomsOf(state.properties[0]!)[1]!.room.id });
     execute(state, { type: 'buyAd', propertyId: state.properties[0]!.id, channelId: 'hoi-nhom' });
-    for (let i = 0; i < 8 && state.properties[0]!.applicants.length === 0; i++) tick(state);
+    for (let i = 0; i < 8 && state.properties[0]!.applicants.length === 0; i++) live(state);
     expect(roomsOf(state.properties[0]!).some(({ room }) => room.contract)).toBe(true);
     expect(state.properties[0]!.applicants.length).toBeGreaterThan(0);
     const loaded = fromJson(JSON.stringify(older(forget(state), 3), (key, value: unknown) => (key === 'minUnits' ? undefined : value)));
     if (!loaded.ok) throw new Error(loaded.reason);
     for (const { room } of roomsOf(loaded.state.properties[0]!)) if (room.contract) expect(room.contract.minUnits).toBe(1);
-    for (let i = 0; i < 60; i++) tick(loaded.state);
+    live(loaded.state, 60);
     expect(findProblems(loaded.state)).toEqual([]);
   });
 
-  it('đọc được file lưu bản 4 và 5, lúc mới có một toà nhà và chưa có vòng đời', () => {
+  it('đọc được file lưu bản 4, 5 và 6, lúc chưa có nhiều toà, vòng đời, sự kiện', () => {
     let state = start(7);
     for (let i = 0; i < 40; i++) { act(state, { name: 'thử', rent: 1, utilities: 1, ad: 'hoi-nhom' }); tick(state); }
     state.properties[0]!.buildings[0]!.hasElevator = true;
     state = forget(state);
-    for (const version of [4, 5]) {
+    for (const version of [4, 5, 6]) {
       const loaded = fromJson(JSON.stringify(older(state, version)));
       expect(loaded.ok && loaded.state).toEqual(state);
     }

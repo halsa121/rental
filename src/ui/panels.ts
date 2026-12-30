@@ -10,6 +10,7 @@ import { acceptance, fairRent, listedRatio, priceProblem, roundMoney } from '../
 import { EXPENSE_LINES, findRoom, INCOME_LINES, roomsOf, type Applicant, type ExpenseLine, type IncomeLine, type LedgerMonth, type Prices } from '../sim/state';
 import { openPanel, type Panel } from './dialogs';
 import { el } from './dom';
+import { habitList } from './events';
 import { formatChange, formatDate, formatMoney, formatMonth, formatPercent } from './format';
 import { showProfile } from './profile';
 import { button, choices, gauge, personLine, priceFields, rows } from './parts';
@@ -229,10 +230,10 @@ export function openAds(session: Session): void {
 // ---- Sổ thu chi -------------------------------------------------------------
 
 const INCOME_NAMES: Record<IncomeLine, string> = {
-  rent: 'Tiền thuê phòng', electricity: 'Tiền điện thu khách', water: 'Tiền nước thu khách', service: 'Phí dịch vụ', debtCollected: 'Thu nợ cũ', depositKept: 'Giữ tiền cọc', loan: 'Vay gia đình',
+  rent: 'Tiền thuê phòng', electricity: 'Tiền điện thu khách', water: 'Tiền nước thu khách', service: 'Phí dịch vụ', debtCollected: 'Thu nợ cũ', depositKept: 'Giữ tiền cọc', eventIncome: 'Thu từ sự kiện', loan: 'Vay gia đình',
 };
 const EXPENSE_NAMES: Record<ExpenseLine, string> = {
-  landRent: 'Thuê đất', electricityCost: 'Trả tiền điện', waterCost: 'Trả tiền nước', serviceCost: 'Rác, internet, vệ sinh', maintenance: 'Bảo trì phòng', elevator: 'Bảo trì thang máy', building: 'Xây dựng, nâng cấp', ads: 'Quảng cáo', compensation: 'Đền bù hợp đồng', loanRepayment: 'Trả nợ gia đình',
+  landRent: 'Thuê đất', electricityCost: 'Trả tiền điện', waterCost: 'Trả tiền nước', serviceCost: 'Rác, internet, vệ sinh', maintenance: 'Bảo trì phòng', elevator: 'Bảo trì thang máy', building: 'Xây dựng, nâng cấp', ads: 'Quảng cáo', events: 'Sự cố, việc chung', compensation: 'Đền bù hợp đồng', loanRepayment: 'Trả nợ gia đình',
 };
 
 export function openLedger(session: Session): void {
@@ -288,6 +289,7 @@ export function openNews(session: Session): void {
       news.length
         ? el('ul', { className: 'news' }, ...news.toReversed().map((item) => el('li', { className: item.tone }, el('span', { className: 'muted' }, formatDate(item.week)), item.text)))
         : el('p', {}, 'Chưa có tin nào. Bấm x1 để thời gian chạy.'),
+      ...habitList(session, panel),
       el('div', { className: 'row' }, button('Đóng', panel.close)),
     ];
   });

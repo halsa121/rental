@@ -25,7 +25,9 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - Tiền là số nguyên đồng. Mọi khoản thu chi đi qua `book()` ở `sim/ledger.ts`, không cộng trừ thẳng vào `state.cash`, nếu không sổ sẽ lệch.
 - Đổi cấu trúc `GameState` thì sửa schema ở `sim/save.ts`, tăng `SAVE_VERSION` và thêm một mục `migrations`.
 - `state.people` giữ cả người đã đi và đã mất, tra bằng `findPerson`; người đang ở lấy từ `residents`. Quan hệ luôn ghi hai chiều, đổi tình trạng qua các hàm ở `sim/people.ts`.
-- Tin có `stop` làm game tự dừng: `money` luôn dừng, `visitors` thì người chơi tắt được.
+- Tin có `stop` làm game tự dừng: `money` và `event` luôn dừng, `visitors` thì người chơi tắt được.
+- Sự kiện chỉ khai báo ở `data/events.json`; có `room` thì mới dùng được {phong}, {ten}. Thêm sự kiện thì `tests/events.test.ts` tự chạy đủ mọi lựa chọn; nếu điều kiện lạ thì thêm cách dựng cảnh vào `stage()`.
+- Còn `state.pending` thì `tick` không làm gì. Vòng lặp `tick` trong test phải dùng `live()` ở `tests/giup.ts`, nếu không ván sẽ đứng yên mà test không báo.
 - Thêm quy tắc dữ liệu mới thì thêm kiểm tra vào `sim/invariants.ts`.
 - Chữ đưa vào DOM qua `ui/dom.ts` (`el`), không ghép chuỗi HTML.
 

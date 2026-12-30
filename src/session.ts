@@ -21,7 +21,7 @@ export class Session {
   private elapsedMs = 0;
   private listeners = new Set<() => void>();
   private newsListeners = new Set<(news: News[]) => void>();
-  /** Dừng khi có khách tới hỏi phòng trống. Tin về tiền thì luôn dừng. */
+  /** Dừng khi có khách tới hỏi phòng trống. Tin về tiền và sự kiện thì luôn dừng. */
   pauseForVisitors = true;
 
   constructor(state: GameState) {
@@ -47,7 +47,7 @@ export class Session {
       changed = true;
       const news = this.state.news.slice(before ? this.state.news.indexOf(before) + 1 : 0);
       fresh.push(...news);
-      if (news.some((item) => item.stop === 'money' || (item.stop === 'visitors' && this.pauseForVisitors))) {
+      if (news.some((item) => item.stop === 'money' || item.stop === 'event' || (item.stop === 'visitors' && this.pauseForVisitors))) {
         this.speed = 0;
         this.stoppedByNews = true;
         break;
@@ -61,6 +61,12 @@ export class Session {
     if (speed !== 0 && !time.speeds.includes(speed)) throw new Error(`Không có tốc độ x${speed}`);
     this.stoppedByNews = false;
     if (this.state.finance.status === 'bankrupt') speed = 0;
+    if (speed !== 0 && this.state.pending.length > 0) {
+      // Chưa quyết định xong thì chưa chạy, nhưng nhớ tốc độ để chạy sau
+      this.lastSpeed = speed;
+      this.stoppedByNews = true;
+      speed = 0;
+    }
     this.speed = speed;
     if (speed !== 0) this.lastSpeed = speed;
     this.emit();

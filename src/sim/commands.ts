@@ -1,7 +1,8 @@
-import { ads, economy, findAd, type FloorType } from '../data';
+import { ads, economy, findAd, findEvent, type FloorType } from '../data';
 import { dismiss } from './applicants';
 import { buildElevator, buildFloor, buildRoom, buyLot, upgradeLaundry, upgradeRoom } from './building';
 import { evict, offerBlocker, offerChance, sign, type Offer } from './contracts';
+import { choiceBlocker, resolve } from './events';
 import { book } from './ledger';
 import { costRatio, fairRent, priceProblem, roundMoney } from './pricing';
 import { chance } from './rng';
@@ -25,6 +26,9 @@ export type Command =
   | { type: 'buildFloor'; propertyId: number; side: Side; floorType: FloorType }
   | { type: 'buildElevator'; propertyId: number; side: Side }
   | { type: 'buyLot'; propertyId: number; side: Side }
+  /** Xử lý sự kiện đang chờ đầu tiên. `remember`: lần sau tự làm như vậy. */
+  | { type: 'chooseEvent'; choice: number; remember: boolean }
+  | { type: 'forgetHabit'; eventId: string }
   | { type: 'takeFamilyLoan' }
   | { type: 'continueFree' };
 
@@ -138,6 +142,20 @@ export function execute(state: GameState, command: Command): CommandResult {
     case 'upgradeRoom': {
       const spot = findRoom(state, command.roomId);
       return spot ? outcome(upgradeRoom(state, spot)) : fail(NO_ROOM);
+    }
+    case 'chooseEvent': {
+      const pending = state.pending[0], event = pending && findEvent(pending.eventId), choice = event?.choices[command.choice];
+      if (!pending || !choice) return fail('Không có sự kiện nào đang chờ.');
+      const problem = choiceBlocker(state, pending, choice);
+      if (problem) return fail(problem);
+      resolve(state, pending, command.choice);
+      if (command.remember) state.habits[event.id] = command.choice;
+      return done;
+    }
+    case 'forgetHabit': {
+      if (state.habits[command.eventId] === undefined) return fail('Sự kiện này chưa có cách xử lý sẵn.');
+      delete state.habits[command.eventId];
+      return done;
     }
     case 'takeFamilyLoan': {
       if (finance.loanUsed) return fail('Gia đình chỉ cho vay được một lần.');

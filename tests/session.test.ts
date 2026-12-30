@@ -78,4 +78,20 @@ describe('phiên chơi', () => {
     s.setSpeed(4);
     expect(s.speed).toBe(4);
   });
+
+  it('có sự kiện thì dừng, chưa quyết định thì không chạy, xong thì nhớ tốc độ vừa chọn', () => {
+    const s = create(), property = s.state.properties[0]!;
+    property.weather = 'dep';
+    s.setSpeed(1);
+    s.state.pending.push({ eventId: 'cup-dien', propertyId: property.id, side: null, roomId: null, personId: null });
+    s.setSpeed(4);
+    expect([s.speed, s.resumeSpeed]).toEqual([0, 4]);
+    play(s, 12_000);
+    expect(s.state.week).toBe(0);
+    expect(s.run({ type: 'chooseEvent', choice: 2, remember: false })).toEqual({ ok: true });
+    s.setSpeed(s.resumeSpeed);
+    expect(s.speed).toBe(4);
+    play(s, 6_000);
+    expect(s.state.week).toBe(4);
+  });
 });

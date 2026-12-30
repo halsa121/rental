@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import { stripOf, type Manifest } from './assets';
+import { stripOf, type Manifest, type Strip } from './assets';
 import { depthAt } from './layout';
 import { LIFT, type Waypoint } from './routes';
+import type { Outdoors } from './Weather';
 
 /** Việc làm khi tới nơi. */
 export interface Act {
@@ -27,12 +28,30 @@ const STAIR_SPEED = 21;
 /** Thang máy qua một tầng mất chừng hai giây. */
 const LIFT_SPEED = 100;
 
+const UMBRELLAS = ['o-do', 'o-xanh', 'o-vang'] as const;
+
+const heads = new Map<string, number>();
+/** Người cao bao nhiêu điểm ảnh, đo từ khung hình đầu. */
+function headOf(scene: Phaser.Scene, key: string, { frameH, anchor: [middle, foot] }: Strip): number {
+  let height = heads.get(key);
+  if (height === undefined) {
+    let top = 0;
+    while (top < frameH && !scene.textures.getPixelAlpha(Math.round(middle), top, key, 0)) top++;
+    heads.set(key, (height = foot - top));
+  }
+  return height;
+}
+
 /** Một người (hoặc gánh hàng) đi theo các điểm mốc. Chỉ để ngắm, không ảnh hưởng mô phỏng. */
 export class Walker {
   private sprite: Phaser.GameObjects.Sprite;
   private shadow: Phaser.GameObjects.Image | null;
   /** Món đồ đang bê, hoặc hơi nóng trên bếp. */
   private prop: Phaser.GameObjects.Image;
+  /** Ô che khi mưa, và vòng nước quanh chân khi ngập. */
+  private cover: Phaser.GameObjects.Image | null = null;
+  private ripple: Phaser.GameObjects.Image | null = null;
+  private head = 0;
   private route: Waypoint[] = [];
   private act: Act | null = null;
   private load: Load | null = null;
@@ -53,6 +72,7 @@ export class Walker {
     x: number,
     y: number,
     private pace = 1,
+    private outdoors: Outdoors | null = null,
   ) {
     // Gánh hàng và xe đã có bóng vẽ sẵn trong hình
     this.shadow = manifest.movers[name] ? null : scene.add.image(x, y, 'bong').setScale(0.42, 0.5);
@@ -96,6 +116,7 @@ export class Walker {
     this.poses = new Map(Object.entries(strip.anims).map(([pose, { frames }]) => [pose, frames]));
     this.pose = '';
     this.sprite.setTexture(key).setOrigin(strip.anchor[0] / strip.frameW, strip.anchor[1] / strip.frameH).setScale(1 / this.manifest.density);
+    this.head = headOf(this.scene, key, strip) / this.manifest.density;
     this.play('idle', true);
   }
 
@@ -164,6 +185,8 @@ export class Walker {
     this.prop.destroy();
     this.sprite.destroy();
     this.shadow?.destroy();
+    this.cover?.destroy();
+    this.ripple?.destroy();
   }
 
   flip(left: boolean): this {
@@ -179,6 +202,21 @@ export class Walker {
   }
 
   update(ms: number): void {
+    this.move(ms);
+    this.dress();
+  }
+
+  /** Ở ngoài trời thì che ô khi mưa, lội nước khi ngập. Trong nhà (y âm) thì thôi. */
+  dress(): void {
+    const outside = this.sprite.visible && this.y > 2 && !this.act?.turn, { x, y } = this, depth = this.sprite.depth;
+    const umbrella = outside && !!this.outdoors?.rain && this.shadow !== null, wading = outside && !!this.outdoors?.flood;
+    if (umbrella && !this.cover) this.cover = this.scene.add.image(x, y, UMBRELLAS[Math.floor(x + y) % UMBRELLAS.length] ?? UMBRELLAS[0]).setOrigin(0.5, 0).setScale(1 / this.manifest.density);
+    if (wading && !this.ripple) this.ripple = this.scene.add.image(x, y, 'gon-nuoc').setOrigin(0.5, 0.75);
+    this.cover?.setVisible(umbrella).setPosition(x + (this.sprite.flipX ? -8 : 8), y - this.head - 8).setDepth(depth + 0.000002);
+    this.ripple?.setVisible(wading).setPosition(x, y).setDepth(depth + 0.000003);
+  }
+
+  private move(ms: number): void {
     const target = this.route[0];
     if (!target) {
       this.waitMs -= ms;

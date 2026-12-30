@@ -7346,6 +7346,61 @@
     22,
     92
    ]
+  },
+  "o-do": {
+   "file": "o-do.png",
+   "w": 34,
+   "h": 40
+  },
+  "o-xanh": {
+   "file": "o-xanh.png",
+   "w": 34,
+   "h": 40
+  },
+  "o-vang": {
+   "file": "o-vang.png",
+   "w": 34,
+   "h": 40
+  },
+  "rao-chan": {
+   "file": "rao-chan.png",
+   "w": 56,
+   "h": 34
+  },
+  "coc-tieu": {
+   "file": "coc-tieu.png",
+   "w": 16,
+   "h": 22
+  },
+  "ho-dao": {
+   "file": "ho-dao.png",
+   "w": 150,
+   "h": 46
+  },
+  "chau-mai": {
+   "file": "chau-mai.png",
+   "w": 44,
+   "h": 62
+  },
+  "chau-dao": {
+   "file": "chau-dao.png",
+   "w": 44,
+   "h": 62
+  },
+  "chau-quat": {
+   "file": "chau-quat.png",
+   "w": 44,
+   "h": 62
+  },
+  "long-den": {
+   "file": "long-den.png",
+   "w": 18,
+   "h": 34
+  },
+  "cham-than": {
+   "file": "cham-than.png",
+   "w": 22,
+   "h": 28
   }
  },
  "character": {
@@ -7599,6 +7654,27 @@
     "idle": {
      "from": 8,
      "frames": 8,
+     "fps": 3
+    }
+   }
+  },
+  "meo": {
+   "file": "nguoi/meo.png",
+   "frameW": 68,
+   "frameH": 52,
+   "anchor": [
+    34,
+    46
+   ],
+   "anims": {
+    "walk": {
+     "from": 0,
+     "frames": 4,
+     "fps": 7
+    },
+    "idle": {
+     "from": 4,
+     "frames": 4,
      "fps": 3
     }
    }

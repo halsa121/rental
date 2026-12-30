@@ -1,8 +1,8 @@
-import { economy, findArea, floors, hasSharedLaundry, type FloorType, type Gender, type RoomSize } from '../data';
+import { economy, findArea, floors, hasSharedLaundry, type FloorType, type Gender, type RoomSize, type SceneId, type WeatherId } from '../data';
 import { usualPrices } from './pricing';
 import { createRng, type RngState } from './rng';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 /** Giá một phòng: thuê mỗi tháng, điện mỗi kWh, nước mỗi m³, dịch vụ mỗi người mỗi tháng. */
 export interface Prices {
@@ -99,6 +99,35 @@ export interface Property {
   reputation: number;
   ads: { channelId: string; endWeek: number; visits: number }[];
   applicants: Applicant[];
+  /** Thời tiết tuần này. */
+  weather: WeatherId;
+  /** Dư âm của các sự kiện. */
+  modifiers: Modifier[];
+  /** Lần gần nhất mỗi sự kiện xảy ra. */
+  eventWeeks: Record<string, number>;
+}
+
+/** Dư âm của một sự kiện, có tác dụng tới trước `endWeek`. */
+export interface Modifier {
+  eventId: string;
+  /** null là cả khu trọ. */
+  roomIds: number[] | null;
+  /** Cộng vào mức hài lòng hướng tới. */
+  mood: number;
+  /** Nhân vào số khách tới hỏi phòng. */
+  demand: number;
+  /** Cảnh đặc biệt để vẽ. */
+  scene: SceneId | null;
+  endWeek: number;
+}
+
+/** Sự kiện đang chờ người chơi quyết định. Còn sự kiện chờ thì thời gian không trôi. */
+export interface Pending {
+  eventId: string;
+  propertyId: number;
+  side: Side | null;
+  roomId: number | null;
+  personId: number | null;
 }
 
 /** `nguoiNgoai`: chưa từng ở trọ, gồm khách đang hỏi phòng và người yêu ở nơi khác. */
@@ -159,8 +188,8 @@ export interface Applicant {
   offersLeft: number;
 }
 
-export const INCOME_LINES = ['rent', 'electricity', 'water', 'service', 'debtCollected', 'depositKept', 'loan'] as const;
-export const EXPENSE_LINES = ['landRent', 'electricityCost', 'waterCost', 'serviceCost', 'maintenance', 'elevator', 'building', 'ads', 'compensation', 'loanRepayment'] as const;
+export const INCOME_LINES = ['rent', 'electricity', 'water', 'service', 'debtCollected', 'depositKept', 'eventIncome', 'loan'] as const;
+export const EXPENSE_LINES = ['landRent', 'electricityCost', 'waterCost', 'serviceCost', 'maintenance', 'elevator', 'building', 'ads', 'events', 'compensation', 'loanRepayment'] as const;
 export type IncomeLine = (typeof INCOME_LINES)[number];
 export type ExpenseLine = (typeof EXPENSE_LINES)[number];
 
@@ -178,7 +207,7 @@ export interface News {
   tone: 'good' | 'bad' | 'plain';
   text: string;
   /** Tin cần dừng game để người chơi xử lý. */
-  stop: 'visitors' | 'money' | null;
+  stop: 'visitors' | 'money' | 'event' | null;
 }
 
 export interface Finance {
@@ -204,6 +233,9 @@ export interface GameState {
   people: Record<number, Person>;
   ledger: LedgerMonth[];
   finance: Finance;
+  pending: Pending[];
+  /** Sự kiện nào thì tự xử lý theo cách thứ mấy, người chơi đã dặn. */
+  habits: Record<string, number>;
   /** Cũ trước, mới sau. */
   news: News[];
 }
@@ -228,6 +260,8 @@ export function newGame(options: NewGameOptions): GameState {
     people: {},
     ledger: [{ month: 0, opening: economy.startCash, income: {}, expense: {} }],
     finance: newFinance(),
+    pending: [],
+    habits: {},
     news: [],
   };
   const property: Property = {
@@ -239,6 +273,9 @@ export function newGame(options: NewGameOptions): GameState {
     reputation: economy.reputation.start,
     ads: [],
     applicants: [],
+    weather: 'dep',
+    modifiers: [],
+    eventWeeks: {},
   };
   const building: Building = { side: 'giua', floors: [], hasElevator: false };
   property.buildings.push(building);

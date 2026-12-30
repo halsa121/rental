@@ -1,6 +1,6 @@
 import LZString from 'lz-string';
 import { z } from 'zod';
-import { economy, floorTypeSchema, genderSchema, roomSizeSchema } from '../data';
+import { economy, floorTypeSchema, genderSchema, roomSizeSchema, sceneSchema, weatherSchema } from '../data';
 import { monthIndex, WEEKS_PER_YEAR } from './clock';
 import { findProblems } from './invariants';
 import { usualPrices } from './pricing';
@@ -71,7 +71,7 @@ const applicantSchema = z.strictObject({
 const stateSchema: z.ZodType<GameState> = z.strictObject({
   version: z.literal(SAVE_VERSION),
   seed: uint32,
-  rng: z.strictObject({ applicants: uint32, events: uint32, lifecycle: uint32, misc: uint32, tenants: uint32 }),
+  rng: z.strictObject({ applicants: uint32, events: uint32, lifecycle: uint32, misc: uint32, tenants: uint32, weather: uint32 }),
   week: int.nonnegative(),
   cash: int,
   nextId: int.positive(),
@@ -96,6 +96,9 @@ const stateSchema: z.ZodType<GameState> = z.strictObject({
       reputation: percent,
       ads: z.array(z.strictObject({ channelId: z.string(), endWeek: int, visits: money })),
       applicants: z.array(applicantSchema),
+      weather: weatherSchema,
+      modifiers: z.array(z.strictObject({ eventId: z.string(), roomIds: z.array(int).nullable(), mood: z.number(), demand: z.number().positive(), scene: sceneSchema.nullable(), endWeek: int })),
+      eventWeeks: z.record(z.string(), int),
     }),
   ),
   people: z.record(z.string().regex(/^\d+$/), personSchema),
@@ -108,7 +111,9 @@ const stateSchema: z.ZodType<GameState> = z.strictObject({
     loanUsed: z.boolean(),
     status: z.enum(['playing', 'bankrupt', 'free']),
   }),
-  news: z.array(z.strictObject({ week: int, tone: z.enum(['good', 'bad', 'plain']), text: z.string(), stop: z.enum(['visitors', 'money']).nullable() })),
+  pending: z.array(z.strictObject({ eventId: z.string(), propertyId: int, side: z.enum(SIDES).nullable(), roomId: int.nullable(), personId: int.nullable() })),
+  habits: z.record(z.string(), money),
+  news: z.array(z.strictObject({ week: int, tone: z.enum(['good', 'bad', 'plain']), text: z.string(), stop: z.enum(['visitors', 'money', 'event']).nullable() })),
 });
 
 /** Trước bản 5, khu trọ chỉ có một toà nên tầng và thang máy nằm thẳng trong khu trọ. */
@@ -167,6 +172,14 @@ const migrations: Record<number, (old: Record<string, unknown>) => Record<string
       })),
     };
   },
+  // Bản 6 chưa có thời tiết và sự kiện.
+  6: (old) => ({
+    ...old,
+    rng: { ...(old['rng'] as object), weather: createRng(old['seed'] as number).weather },
+    properties: (old['properties'] as object[]).map((property) => ({ ...property, weather: 'dep', modifiers: [], eventWeeks: {} })),
+    pending: [],
+    habits: {},
+  }),
   // Bản 4 chỉ có một toà nhà.
   4: (old) => ({
     ...old,

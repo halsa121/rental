@@ -37,7 +37,9 @@ body { color: var(--text); font: 400 14px/1.5 var(--prose); }
 .bar .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar .area { font: 400 12px/1.3 var(--prose); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar .time { display: flex; align-items: center; gap: 12px; }
-.bar .date { min-width: 218px; text-align: right; white-space: nowrap; }
+.bar .date { white-space: nowrap; }
+.bar .when { min-width: 218px; text-align: right; }
+.bar .weather { font: 400 12px/1.3 var(--prose); color: var(--muted); white-space: nowrap; }
 .bar .money { display: flex; align-items: center; justify-content: flex-end; gap: 12px; white-space: nowrap; }
 .bar .cash { font-size: 26px; color: var(--good); }
 .bar .cash.negative { color: var(--bad); }
@@ -97,6 +99,7 @@ dd .gauge { justify-content: flex-end; }
 .gauge .track > .bad { background: var(--bad); }
 
 dialog { width: min(400px, calc(100vw - 32px)); padding: 16px 20px 20px; color: var(--text); }
+dialog:focus-visible { outline: none; }
 dialog::backdrop { background: rgb(27 17 16 / 55%); }
 dialog .row { display: flex; gap: 8px; margin-top: 16px; }
 dialog .row > button { flex: 1; }
@@ -133,6 +136,15 @@ dialog .check { display: flex; align-items: center; gap: 8px; margin: 0; font-we
 .news .bad { border-color: var(--bad); }
 .news .muted { display: block; }
 
+.event-choice { margin-top: 12px; padding: 12px 16px; background: #fff6df; border: 2px solid var(--line); }
+.event-choice > button { width: 100%; min-height: 40px; text-align: left; }
+.event-choice p { margin: 8px 0 0; }
+.outcome { padding: 8px 0 8px 12px; border-left: 4px solid var(--line); }
+.outcome.good { border-color: var(--good); }
+.outcome.bad { border-color: var(--bad); }
+.habits { margin: 8px 0 0; padding: 0; list-style: none; }
+.habits li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; }
+
 .pay { margin-top: 16px; }
 .pay button { width: 100%; }
 .pay p { margin: 4px 0 0; }
@@ -166,7 +178,7 @@ dialog input[type='text'] {
 dialog .error { min-height: 21px; margin-top: 4px; color: var(--bad); }
 dialog .note { font-size: 12px; color: var(--muted); }
 
-.toasts { position: absolute; top: 132px; left: 50%; translate: -50% 0; display: grid; gap: 8px; justify-items: center; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); }
+.toasts { position: absolute; top: 72px; right: 8px; display: grid; gap: 8px; justify-items: end; pointer-events: none; width: max-content; max-width: min(420px, calc(100vw - 16px)); }
 .toasts .panel { padding: 8px 16px; }
 .toasts .good { border-left: 6px solid var(--good); }
 .toasts .bad { border-left: 6px solid var(--bad); }
@@ -174,7 +186,8 @@ dialog .note { font-size: 12px; color: var(--muted); }
 @media (max-width: 860px) {
   .bar { grid-template-columns: minmax(0, 1fr) auto; }
   .bar .time { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; gap: 8px; }
-  .bar .date { min-width: 0; text-align: left; font-size: 20px; }
+  .bar .when { min-width: 0; text-align: left; }
+  .bar .date { font-size: 20px; }
   .tools { top: 112px; right: 8px; }
   .tools button { flex: auto; padding-inline: 6px; font-size: 18px; white-space: nowrap; }
   .card { bottom: 64px; max-height: calc(100vh - 340px); }

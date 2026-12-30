@@ -55,6 +55,8 @@
     "crowdMax": 10,
     "climbPerFloor": 3,
     "familyNearby": 4,
+    "wetLaundry": 5,
+    "eventRange": [-20, 10],
     "complainBelow": 45,
     "complainEveryWeeks": 8,
     "leaveBelow": 35,
@@ -66,5 +68,6 @@
   },
   "reputation": { "start": 50, "weeklyShift": 0.03 },
   "bankruptcy": { "negativeMonths": 3, "debtMonths": 3, "debtFloor": 20000000 },
-  "familyLoan": { "amount": 30000000, "months": 12 }
+  "familyLoan": { "amount": 30000000, "months": 12 },
+  "events": { "quietWeeks": 8 }
 }

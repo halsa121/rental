@@ -3,12 +3,13 @@ import { time } from '../data';
 import type { Session } from '../session';
 import { BUILDING_NAMES, roomNumber, type Building, type GameState, type Property, type Room, type Side } from '../sim/state';
 import { createPeopleAnims, createPixelText, levelTexture, personKey, pixelTextWidth, preloadAll, stripOf, type Manifest, type Spot } from './assets';
-import { daylightAt, mix } from './daylight';
+import { mix } from './daylight';
 import {
   BAY_W, BUILDING_W, BUILDING_X, CURB_Y, DEPTH, ELEVATOR_W, GATE_X, IN_HOUSE, LANE_H, LOT_SIGN_Y, ROOF_H, ROOM_H, ROOMS_W, SLAB_H, STAIR_W, YARD_BACK, YARD_FRONT,
   clampScroll, defaultZoom, laneY, lotAt, lotSigns, nextZoom, refRect, slotAt, slotRect, topOf, worldBounds, yardEnds, type SlotRef,
 } from './layout';
 import { STALL_FEET, Town } from './Town';
+import { Weather } from './Weather';
 
 /** Mép trái các xe hàng trên vỉa hè. */
 const STALLS = { bread: -92, juice: 268, tea: 1052 };
@@ -22,6 +23,8 @@ const BIKES: Record<Side, readonly (readonly [string, number])[]> = {
 const GARAGE_LAMPS = 7, COLUMNS = 7;
 const SKY_BANDS = 14;
 const DRAG_THRESHOLD = 6;
+/** Bảng thông tin phòng nằm bên trái, rộng bấy nhiêu điểm màn hình. */
+const CARD_W = 348;
 /** Đèn đường sáng quá mức này là chạng vạng, khách bắt đầu về giường. Đêm chỉ dài vài giây nên phải đi sớm. */
 const NIGHT = 0.35;
 
@@ -51,6 +54,7 @@ export class WorldScene extends Phaser.Scene {
   private lamps: Phaser.GameObjects.Image[] = [];
   private garageLamps: Phaser.GameObjects.Image[] = [];
   private clouds: Phaser.GameObjects.Image[] = [];
+  private weather!: Weather;
   private town!: Town;
   private frame!: Phaser.GameObjects.Graphics;
   private selected: SlotRef | null = null;
@@ -79,10 +83,11 @@ export class WorldScene extends Phaser.Scene {
   create(): void {
     this.createEffects();
     this.createScenery();
+    this.weather = new Weather(this, this.manifest, () => this.session.state);
     this.createPeople();
-    this.syncDaylight();
     this.frame = this.add.graphics().setDepth(DEPTH.select);
     this.syncProperty();
+    this.syncDaylight(0);
 
     const camera = this.cameras.main;
     camera.setOrigin(0, 0);
@@ -113,15 +118,18 @@ export class WorldScene extends Phaser.Scene {
       if (paused) this.anims.pauseAll();
       else this.anims.resumeAll();
     }
+    const { speed, tint } = this.weather.clouds;
     if (!paused) {
       const ms = Math.min(delta, 100);
       this.town.update(ms);
+      this.weather.update(ms);
       for (const cloud of this.clouds) {
-        cloud.x += (cloud.getData('speed') as number) * (ms / 1000);
+        cloud.x += (cloud.getData('speed') as number) * speed * (ms / 1000);
         if (cloud.x > 4000) cloud.x = -3000;
       }
     }
-    this.syncDaylight();
+    for (const cloud of this.clouds) cloud.setTint(tint);
+    this.syncDaylight(paused ? 0 : Math.min(delta, 100));
   }
 
   // ---- Dựng cảnh ------------------------------------------------------------
@@ -229,7 +237,7 @@ export class WorldScene extends Phaser.Scene {
   private createPeople(): void {
     createPeopleAnims(this, this.manifest);
     this.createSellers();
-    this.town = new Town(this, this.manifest, () => this.session.state, (side, level, slot) => this.doorX(side, level, slot), (side, level, slot) => this.roomSpots(side, level, slot), () => this.dark, [STALLS.bread + 40, STALLS.juice + 36, STALLS.tea + 56]);
+    this.town = new Town(this, this.manifest, () => this.session.state, (side, level, slot) => this.doorX(side, level, slot), (side, level, slot) => this.roomSpots(side, level, slot), () => this.dark, [STALLS.bread + 40, STALLS.juice + 36, STALLS.tea + 56], this.weather.outdoors);
   }
 
   /** Giữa cửa của một phòng đã xây. */
@@ -269,6 +277,7 @@ export class WorldScene extends Phaser.Scene {
       this.drawProperty(property);
       this.select(this.selected);
     }
+    this.weather.sync(this.session.state !== this.shownState);
     this.town.sync(this.session.state !== this.shownState);
     this.shownState = this.session.state;
     if (property.name !== this.signName) {
@@ -359,9 +368,9 @@ export class WorldScene extends Phaser.Scene {
 
   // ---- Ánh sáng -------------------------------------------------------------
 
-  private syncDaylight(): void {
+  private syncDaylight(ms: number): void {
     const week = this.session.state.week % time.weeksPerMonth;
-    const light = daylightAt((week + this.session.weekProgress) / time.weeksPerMonth);
+    const light = this.weather.light((week + this.session.weekProgress) / time.weeksPerMonth, ms);
     this.dark = light.lamp > NIGHT;
     this.night.setFillStyle(light.tint);
     for (const lamp of [...this.lamps, ...this.garageLamps]) lamp.setAlpha(light.lamp);
@@ -470,6 +479,16 @@ export class WorldScene extends Phaser.Scene {
   showFloor(side: Side, level: number): void {
     this.center = { x: BUILDING_X[side] + BUILDING_W / 2, y: laneY(level) - ROOM_H / 2 };
     this.applyCamera();
+  }
+
+  /** Chọn một phòng và đưa nó vào giữa phần màn hình không bị bảng thông tin che. */
+  showRoom(slot: SlotRef & { slotIndex: number }): void {
+    const floor = this.floorAt(slot.side, slot.floorLevel);
+    if (!floor) return;
+    const r = slotRect(slot.side, floor, slot.slotIndex), covered = this.scale.width > 860 ? CARD_W : 0;
+    this.center = { x: r.x + r.w / 2 - covered / 2 / this.zoom, y: r.y + r.h / 2 };
+    this.applyCamera();
+    this.select(slot);
   }
 
   /** Toà có ô đang chọn. */

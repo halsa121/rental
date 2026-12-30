@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
+import { floors } from '../data';
 import { ageOf } from '../sim/clock';
 import { tenantsOf, type GameState, type Property, type Side } from '../sim/state';
 import { stripOf, type Manifest, type Spot } from './assets';
 import { BUILDING_X, BUILDING_W, DEPTH, GATE_WAY, FLOOR_DEPTH, LANE_FEET, laneY, stairX, YARD_FEET, YARD_FRONT, yardEnds } from './layout';
 import { INDOOR_FEET, planRoute, type Doors, type Place } from './routes';
+import type { Outdoors } from './Weather';
 import { Walker, type Act, type Load } from './Walker';
 
 /** Bác trông xóm, lúc nào cũng có mặt. */
@@ -86,6 +88,7 @@ export class Town {
     private night: () => boolean,
     /** Chỗ khách hay ghé trên vỉa hè. */
     private stalls: readonly number[],
+    private outdoors: Outdoors,
   ) {
     const { left, right } = yardEnds(this.property);
     const groups = Phaser.Math.RND.shuffle(this.strangers());
@@ -93,13 +96,13 @@ export class Town {
       const heading = i % 2 ? 1 : -1, row = PAVEMENT[i % 2]! + Between(-1, 1);
       const x = left - 120 + ((i + 0.5) * (right - left + 220)) / PASSERS_AT_ONCE + Between(-50, 50);
       const group = groups[i]!;
-      const passer: Passer = { group, walkers: group.map((name, k) => new Walker(scene, manifest, name, x - k * heading * 15, row - k)), heading, row, stopped: false };
+      const passer: Passer = { group, walkers: group.map((name, k) => new Walker(scene, manifest, name, x - k * heading * 15, row - k, 1, outdoors)), heading, row, stopped: false };
       this.cross(passer);
       return passer;
     });
     this.rovers = [['ganh-tau-hu', 640], ['xe-trai-cay', -40]].map(([name, x], i) => {
       const y = PAVEMENT[1] - 1 - i * 1.5;
-      return { walker: new Walker(scene, manifest, name as string, x as number, y, 0.75), y };
+      return { walker: new Walker(scene, manifest, name as string, x as number, y, 0.75, outdoors), y };
     });
     for (const [i, x] of [330, 880].entries()) this.drive(this.lanes[i]!, x);
   }
@@ -110,6 +113,7 @@ export class Town {
       // Trời tối thì ai đang ở trong phòng cũng bỏ dở việc đi ngủ, trời sáng thì dậy, mỗi người một lúc
       if (!local.asleep && local.home && local.plan.length === 0 && local.place.at === 'room' && local.walker.resting && this.night()) local.walker.waitMs = Math.min(local.walker.waitMs, Between(0, 1500));
       if (local.asleep && !this.night()) { local.asleep = false; local.walker.waitMs = Math.min(local.walker.waitMs, Between(0, 3500)); }
+      if (local.home && this.outdoors.rain && local.place.at === 'yard' && local.walker.resting && !local.talking) local.walker.waitMs = Math.min(local.walker.waitMs, 300);
       if (!local.walker.free) continue;
       if (local.mood === 'gone') {
         local.walker.destroy();
@@ -166,6 +170,12 @@ export class Town {
       local.walker.waitMs = 0;
       if (local.age < TODDLER) { local.walker.destroy(); this.locals.delete(key); }
     }
+    if (settled) this.dressAll();
+  }
+
+  /** Che ô, lội nước cho đúng thời tiết, kể cả khi game đang tạm dừng. */
+  private dressAll(): void {
+    for (const walker of [...[...this.locals.values()].map((local) => local.walker), ...this.passers.flatMap(({ walkers }) => walkers), ...this.rovers.map((rover) => rover.walker)]) walker.dress();
   }
 
   /** Mã khách thuê hoặc khách hỏi phòng ở điểm này, ưu tiên người đứng trước. */
@@ -185,7 +195,7 @@ export class Town {
     const ageNow = ({ birthWeek }: { birthWeek: number }) => ageOf(birthWeek, state.week);
     for (const { side, floors } of buildings) for (const floor of floors) {
       floor.slots.forEach((room, slot) => {
-        if (!room?.contract) return;
+        if (!room?.contract || (this.outdoors.away && (floor.level + slot) % 3)) return;
         tenantsOf(state, room.contract).forEach((person, i) => all.set(`${person.id}`, { look: person.look, age: ageNow(person), home: { at: 'room', side, level: floor.level, slot, dx: [0, -8, 8][i % 3]! } }));
       });
     }
@@ -197,7 +207,7 @@ export class Town {
 
   private arrive(key: string, look: string, age: number, home: Home | null, settled: boolean): void {
     const { left, right } = this.ends(), start: Place = { at: 'street', x: chance(0.5) ? left : right, y: pick(PAVEMENT) };
-    const local: Local = { look, age, home, walker: new Walker(this.scene, this.manifest, look, start.x, start.y), place: start, mood: 'here', plan: [], asleep: false };
+    const local: Local = { look, age, home, walker: new Walker(this.scene, this.manifest, look, start.x, start.y, 1, this.outdoors), place: start, mood: 'here', plan: [], asleep: false };
     this.locals.set(key, local);
     if (home && age < TODDLER) return this.settle(local, this.cradle(local, home));
     if (home && !settled) this.moveIn(local);
@@ -255,6 +265,8 @@ export class Town {
       return this.chat(local) ?? { place: chance(0.4) && floors.length ? this.onLane(side, pick(floors).level) : this.inYard() };
     }
     if (this.night()) return this.homeStep(local, home) ?? { place: home };
+    // Trời mưa, ngập thì ở nhà, có ra ngoài cũng chỉ đứng hành lang
+    if (this.outdoors.rain || this.outdoors.flood) return (chance(0.8) ? this.homeStep(local, home) : null) ?? { place: chance(0.5) ? home : this.onLane(home.side, home.level) };
     const dice = Phaser.Math.RND.frac();
     // Vừa ở ngoài phố về thì vào phòng
     if (now.at === 'street' || dice < 0.55) return this.homeStep(local, home) ?? { place: home };
@@ -294,6 +306,8 @@ export class Town {
     const own = this.spots(home.side, home.level, home.slot), bay: Home = { at: 'room', side: home.side, level: home.level, slot: 'bay', dx: 0 };
     const where = own.some((spot) => spot.do === 'wash') ? home : bay, spots = where === home ? own : this.spots(bay.side, bay.level, 'bay');
     const [wash, hang] = (['wash', 'hang'] as const).map((what) => spots.findIndex((spot) => spot.do === what));
+    // Khu giặt chung chưa lợp mái thì trời mưa không phơi được
+    if (where === bay && this.outdoors.rain && !this.covered(home)) return null;
     if (wash === undefined || hang === undefined || wash < 0 || hang < 0 || this.taken(local, where, wash) || this.taken(local, where, hang)) return null;
     // Đang ở ngoài thì về phòng lấy giỏ trước đã
     const { place: now } = local, inside = now.at === 'room' && now.side === home.side && now.level === home.level && now.slot === home.slot;
@@ -305,6 +319,11 @@ export class Town {
     ];
     local.plan = rest;
     return first!;
+  }
+
+  private covered({ side, level }: Home): boolean {
+    const floor = this.property.buildings.find((b) => b.side === side)?.floors.find((f) => f.level === level);
+    return (floor?.laundryLevel ?? 0) >= floors.sharedLaundry.coveredFrom;
   }
 
   private spots(side: Side, level: number, slot: Home['slot']): readonly Spot[] {
@@ -384,6 +403,8 @@ export class Town {
 
   private next(passer: Passer): void {
     if (passer.stopped) return this.cross(passer);
+    // Bão thì không ai ra đường nữa
+    if (this.outdoors.storm) { passer.walkers[0]!.waitMs = 1500; return; }
     // Đã khuất ở đầu phố: người khác đi vào thay
     const fresh = this.strangers().filter((group) => group.length === passer.group.length && !this.passers.some((other) => other.group === group));
     if (fresh.length) {
@@ -417,6 +438,8 @@ export class Town {
     const gone = lane.sprites.filter((s) => (lane.speed > 0 ? s.x > right : s.x < left));
     for (const sprite of gone) sprite.destroy();
     if (gone.length) lane.sprites = lane.sprites.filter((s) => !gone.includes(s));
+    // Ngập thì xe cộ đi đường khác, đang đào đường thì chỉ còn làn ngoài
+    if (this.outdoors.flood || this.outdoors.storm || (this.outdoors.roadwork && lane.speed < 0)) return;
     lane.waitMs -= ms;
     if (lane.waitMs > 0) return;
     this.drive(lane, lane.speed > 0 ? left : right);

@@ -1,6 +1,7 @@
 import { ads, economy, findAd, findArea, findLook, findSegment, life, segments, type Gender, type HouseholdKind, type Segment } from '../data';
 import { ageOf, dateOf, WEEKS_PER_YEAR } from './clock';
 import { roomBlocker, unsuited } from './contracts';
+import { eventDemand } from './events';
 import { createPerson, sendAway } from './people';
 import { acceptance, listedRatio } from './pricing';
 import { chance, pickWeighted, poisson, randomInt } from './rng';
@@ -58,7 +59,7 @@ export function updateApplicants(state: GameState, property: Property): void {
   for (const applicant of property.applicants.filter(({ leaveWeek }) => leaveWeek <= state.week)) dismiss(state, property, applicant);
 
   const interest = priceInterest(state, property);
-  const pull = monthDemand(property, state.week) * (0.5 + property.reputation / 100) * interest;
+  const pull = monthDemand(property, state.week) * (0.5 + property.reputation / 100) * interest * eventDemand(property);
   const running = [...ads.filter((ad) => ad.weeks === 0).map((ad) => ({ channelId: ad.id, endWeek: Infinity, visits: 0 })), ...property.ads];
   let arrived = 0, suited = false;
   for (const ad of running) {

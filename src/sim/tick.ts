@@ -3,8 +3,10 @@ import { updateApplicants } from './applicants';
 import { elevatorUpkeep } from './building';
 import { isLastWeekOfMonth } from './clock';
 import { billRoom, checkExpiry, checkUnhappy, liveOneWeek, roomUpkeep } from './contracts';
+import { expireModifiers, rollEvents } from './events';
 import { forgetStrangers, liveLives } from './lifecycle';
 import { book, closeMonth } from './ledger';
+import { changeWeather } from './weather';
 import { averageMood } from './satisfaction';
 import { roomsOf, tenantsOf, type GameState, type Property } from './state';
 
@@ -12,10 +14,11 @@ const isBankrupt = (state: GameState): boolean => state.finance.status === 'bank
 
 /**
  * Đi tới một tuần. `state.week` là tuần đang sống: chốt xong tuần đó rồi mới sang tuần mới.
+ * Còn sự kiện chờ quyết định thì đứng yên.
  * Sửa trực tiếp `state`. Không đọc giờ thật, không dùng Math.random.
  */
 export function tick(state: GameState): void {
-  if (isBankrupt(state)) return;
+  if (isBankrupt(state) || state.pending.length > 0) return;
   // 1. Tuần vừa qua: điện nước, hài lòng, khách bỏ đi, danh tiếng
   for (const property of state.properties) {
     for (const spot of roomsOf(property)) {
@@ -40,11 +43,17 @@ export function tick(state: GameState): void {
     forgetStrangers(state);
   }
   state.week += 1;
-  // 3. Tuần mới: chuyện đời của khách thuê, hết hạn hợp đồng, khách tới hỏi phòng
+  // 3. Tuần mới: thời tiết, chuyện đời của khách thuê, hết hạn hợp đồng, khách tới hỏi phòng, sự kiện
+  for (const property of state.properties) {
+    changeWeather(state, property);
+    expireModifiers(state, property);
+  }
   if (!isBankrupt(state)) liveLives(state);
   for (const property of state.properties) {
     for (const spot of roomsOf(property)) if (spot.room.contract) checkExpiry(state, spot, spot.room.contract);
-    if (!isBankrupt(state)) updateApplicants(state, property);
+    if (isBankrupt(state)) continue;
+    updateApplicants(state, property);
+    rollEvents(state, property);
   }
 }
 

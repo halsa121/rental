@@ -21,7 +21,7 @@ if (isMainThread) {
 }
 
 function exportAll() { return withArt(async (load) => {
-  const [canh, khung, { paintRoom, doorOf, spotsOf }, { DOOR_W }, giat, nguoi, { EVERYONE, ON_THE_MOVE }, rong] = await Promise.all(['canh', 'khung-nha', 'phong-cap', 'phong', 'khu-giat', 'nguoi', 'mau-nguoi', 'hang-rong'].map(load));
+  const [canh, khung, { paintRoom, doorOf, spotsOf }, { DOOR_W }, giat, nguoi, { EVERYONE, ON_THE_MOVE }, rong, troi, { R }] = await Promise.all(['canh', 'khung-nha', 'phong-cap', 'phong', 'khu-giat', 'nguoi', 'mau-nguoi', 'hang-rong', 'thoi-tiet', 'ramps'].map(load));
 
   const names = Object.keys(EVERYONE);
 
@@ -81,15 +81,24 @@ function exportAll() { return withArt(async (load) => {
   save('xe-nuoc-mia', canh.juiceCart());
   save('quan-tra-da', rong.teaStall(), { seats: rong.TEA_SEATS });
 
+  // Thời tiết, Tết, sự kiện
+  for (const [dye, ramp] of [['do', R.red], ['xanh', R.blue], ['vang', R.gold]]) save(`o-${dye}`, troi.umbrella(ramp));
+  save('rao-chan', troi.barrier());
+  save('coc-tieu', troi.cone());
+  save('ho-dao', troi.roadwork());
+  for (const kind of ['mai', 'dao', 'quat']) save(`chau-${kind}`, troi.tetPot(kind));
+  save('long-den', troi.lantern());
+  save('cham-than', troi.alertMark());
+
   // Nhân vật: mỗi người một dải khung hình.
   const people = Object.fromEntries(names.map((name) => [name, `nguoi/${name}.png`])), anims = {};
   let from = 0;
   for (const [pose, { count, fps }] of nguoi.STRIP_POSES.map((pose) => [pose, nguoi.POSES[pose]])) { anims[pose] = { from, frames: count, fps }; from += count; }
   const { strip: _, ...frame } = personStrip(nguoi, EVERYONE[names[0]], 1);
 
-  // Người đi xe, gánh hàng: mỗi loại một dải, các tư thế nối tiếp nhau.
+  // Người đi xe, gánh hàng, mèo: mỗi loại một dải, các tư thế nối tiếp nhau.
   const movers = {};
-  for (const [name, poses] of Object.entries(rong.movers(ON_THE_MOVE))) {
+  for (const [name, poses] of Object.entries({ ...rong.movers(ON_THE_MOVE), meo: troi.cat() })) {
     const all = Object.values(poses), { w, h, foot } = all[0], anims = {}, strip = sheet(w * 2 * all.reduce((sum, m) => sum + m.frames, 0), h * 2);
     let at = 0;
     for (const [pose, m] of Object.entries(poses)) {

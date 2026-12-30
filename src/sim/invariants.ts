@@ -1,4 +1,4 @@
-import { findAd, findArea, findJob, findLook, findSegment, findTrait, floors, hasSharedLaundry, maxAdults } from '../data';
+import { events, findAd, findArea, findEvent, findJob, findLook, findSegment, findTrait, floors, hasSharedLaundry, maxAdults } from '../data';
 import { monthIndex, WEEKS_PER_YEAR } from './clock';
 import { closingCash } from './ledger';
 import { priceProblem } from './pricing';
@@ -52,8 +52,18 @@ export function findProblems(state: GameState): string[] {
         });
       });
     }
+    for (const { eventId, roomIds } of property.modifiers) {
+      problems.push(...lookupProblems(() => findEvent(eventId)));
+      if (roomIds?.some((id) => !roomsOf(property).some(({ room }) => room.id === id))) problems.push(`Sự kiện ${eventId} chạm tới phòng không có`);
+    }
     if (!(property.reputation >= 0 && property.reputation <= 100)) problems.push(`Danh tiếng khu ${property.id} là ${property.reputation}`);
   }
+  for (const { eventId, propertyId, roomId, personId } of state.pending) {
+    problems.push(...lookupProblems(() => findEvent(eventId)));
+    const property = state.properties.find(({ id }) => id === propertyId);
+    if (!property || (roomId !== null && !roomsOf(property).some(({ room }) => room.id === roomId)) || (personId !== null && !state.people[personId])) problems.push(`Sự kiện ${eventId} đang chờ ở nơi không có thật`);
+  }
+  for (const [id, choice] of Object.entries(state.habits)) if (!events.find((event) => event.id === id)?.choices[choice]) problems.push(`Cách xử lý sẵn của ${id} không có`);
   if (problems.length === 0) problems.push(...tenancyProblems(state, checkId), ...ledgerProblems(state));
   return problems;
 }

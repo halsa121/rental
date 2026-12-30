@@ -1,6 +1,7 @@
 import { findArea, floors, maxAdults, time } from '../data';
 import { currentBill } from '../sim/contracts';
 import { listedRatio } from '../sim/pricing';
+import { isTet, seasonOf, weatherOf } from '../sim/weather';
 import { averageMood, roomFactors } from '../sim/satisfaction';
 import { bayName, type SlotRef } from '../game/layout';
 import type { Session, Speed } from '../session';
@@ -20,6 +21,7 @@ export interface HudActions {
   zoomBy(step: number): void;
   setSpeed(speed: Speed): void;
   closeCard(): void;
+  openEvent(): void;
   openApplicants(): void;
   openBuild(): void;
   build: Build;
@@ -37,11 +39,13 @@ export class Hud {
   private name = el('div', { className: 'name' });
   private area = el('div', { className: 'area' });
   private date = el('div', { className: 'date' });
+  private weather = el('div', { className: 'weather' });
   private cash = el('div', { className: 'cash' });
   private speedButtons = new Map<number, HTMLButtonElement>();
   private zoomLevel = el('output', { aria: { label: 'Mức phóng to' } });
   private card = el('section', { className: 'card panel', hidden: true, aria: { label: 'Thông tin ô đang chọn' } });
   private visitors = button('Khách hỏi', () => this.actions.openApplicants());
+  private event = button('Cần quyết định', () => this.actions.openEvent(), 'alert');
   private toasts = el('div', { className: 'toasts', role: 'status' });
   private slot: SlotRef | null = null;
 
@@ -61,10 +65,11 @@ export class Hud {
     root.append(
       el('header', { className: 'bar panel' },
         el('div', { className: 'place' }, this.name, this.area),
-        el('div', { className: 'time' }, this.date, speeds),
+        el('div', { className: 'time' }, el('div', { className: 'when' }, this.date, this.weather), speeds),
         el('div', { className: 'money' }, this.cash, el('button', { type: 'button', onclick: () => actions.openMenu() }, 'Mở menu')),
       ),
       el('nav', { className: 'tools panel', aria: { label: 'Quản lý' } },
+        this.event,
         this.visitors,
         button('Cư dân', () => actions.openPeople()),
         button('Xây dựng', () => actions.openBuild()),
@@ -87,6 +92,8 @@ export class Hud {
     this.name.textContent = property.name;
     this.area.textContent = `${area.name}, ${region.name}`;
     this.date.textContent = formatDate(state.week);
+    this.weather.textContent = [isTet(state.week) ? 'Tết' : seasonOf(property, state.week).name, weatherOf(property).name.toLowerCase()].join(', ');
+    this.event.hidden = state.pending.length === 0;
     this.cash.textContent = formatMoney(state.cash);
     this.cash.classList.toggle('negative', state.cash < 0);
     const waiting = property.applicants.length;
@@ -162,7 +169,7 @@ export class Hud {
     const left = contract.endWeek - state.week;
     return [
       ...people.map((person) => personLine(person, state.week, () => actions.openProfile(person.id), gauge(person.satisfaction, moodWord(person.satisfaction), 60, 45))),
-      ...(factors.length ? [el('p', { className: 'muted' }, `Điều ảnh hưởng: ${factors.map((f) => `${f.label.toLowerCase()} ${f.value > 0 ? '+' : '−'}${Math.abs(f.value)}`).join(', ')}.`)] : []),
+      ...(factors.length ? [el('p', { className: 'muted' }, `Điều ảnh hưởng: ${factors.map((f) => `${f.label.toLowerCase()} ${f.value > 0 ? '+' : '−'}${Math.round(Math.abs(f.value) * 10) / 10}`).join(', ')}.`)] : []),
       ...(mood < 45 ? [el('p', { className: 'warn' }, 'Khách không vui, dễ bỏ đi trước hạn.')] : []),
       el('h3', {}, 'Tiền phòng'),
       rows([

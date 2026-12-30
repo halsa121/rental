@@ -33,6 +33,7 @@ Nguồn vẽ nằm trong `art/ve/`, viết bằng code. `npm run art` xuất ra 
 | `canh.ts`, `cay.ts`, `xe.ts` | sân, đường, cổng, cây, xe |
 | `nguoi.ts`, `phu-kien.ts`, `mau-nguoi.ts` | nhân vật, nón mũ và đồ đeo, danh sách người |
 | `hang-rong.ts` | xe máy và xe đạp có người, gánh tàu hũ, xe trái cây, quán trà đá |
+| `thoi-tiet.ts` | ô che mưa, rào chắn, hố đào, chậu mai đào quất, lồng đèn, mèo, dấu chấm than |
 | `px.ts` và các file còn lại | bộ vẽ, chất liệu, tóc, dáng người, chép từ repo `halsa121/school` |
 
 ## Phòng
@@ -71,4 +72,9 @@ Người đi cùng xe hoặc gánh hàng (`ON_THE_MOVE`) vẽ liền một hình
 - `src/game/routes.ts` tính đường: phòng → hành lang → cầu thang từng tầng (hoặc thang máy nếu toà đó đã lắp) → sân chung → cổng → vỉa hè. Vị trí cửa phòng lấy từ `door` trong manifest.
 - Chỗ ngủ, nấu ăn, học, xem tivi, giặt, phơi khai báo ở `spots` cạnh hình phòng (`flatSpots` trong `can-ho.ts`, `tinySpots` trong `phong-cap.ts`, `laundrySpots` trong `khu-giat.ts`), xuất ra manifest. Dời đồ đạc thì dời cả chỗ này.
 - `src/game/Town.ts` quyết định ai đi đâu, xe nào chạy. Chỉ để ngắm, không đọc hay ghi gì vào mô phỏng ngoài việc xem phòng nào đã xây.
+- Trời mưa thì ai ở ngoài che ô, khách ở nhà, khu giặt chưa lợp mái không ai phơi. Ngập thì chân người có vòng nước. Mấy tuần giữa Tết, hai phần ba số phòng về quê.
 - Người ra vào phòng là khách thuê thật trong ván đang chơi.
+
+## Thời tiết và cảnh đặc biệt
+
+`src/game/Weather.ts` vẽ bằng code: ba mức mưa, trời xám dần, chớp khi bão, nước ngập, ánh nến khi cúp điện. Mưa có hai lớp, sau nhà và trước sân, nên trong phòng không bao giờ có mưa. Cảnh của sự kiện (`cup-dien`, `ngap`, `lam-duong`, `meo`) bật bằng hậu quả `scene` trong `data/events.json`. Máy đặt chế độ giảm chuyển động thì không có chớp.

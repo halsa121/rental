@@ -19,6 +19,7 @@ import { el } from './ui/dom';
 import { formatDate, formatMoney } from './ui/format';
 import { openBuild } from './ui/building';
 import { openLevelSliders } from './ui/levelSliders';
+import { openEvent } from './ui/events';
 import { Hud } from './ui/Hud';
 import { openPeople, openProfile } from './ui/profile';
 import { openAds, openApplicants, openLedger, openNews, openPrices } from './ui/panels';
@@ -48,6 +49,7 @@ async function start(): Promise<void> {
     zoomBy: (step) => scene.stepZoom(step),
     setSpeed: changeSpeed,
     closeCard: () => scene.select(null),
+    openEvent: askEvent,
     openApplicants: () => openApplicants(session, toast, () => openAds(session)),
     openAds: () => openAds(session),
     openBuild: () => openBuild(session, build, scene.selectedSide ?? 'giua'),
@@ -116,19 +118,35 @@ async function start(): Promise<void> {
     session.replaceState(state);
     save();
     hud.toast(message);
+    askEvent();
   }
 
   // ---- Tin tức và tiền bạc ---------------------------------------------------
   session.onNews((news) => {
-    for (const item of news.slice(-3)) hud.toast(item.text, item.tone);
+    for (const item of news.filter(({ stop }) => stop !== 'event').slice(-3)) hud.toast(item.text, item.tone);
     if (news.some((item) => item.stop === 'money')) showMoneyTrouble();
+    askEvent();
   });
+
+  /** Còn sự kiện chờ quyết định thì hỏi, trừ khi đang có bảng khác. */
+  function askEvent(): void {
+    if (document.querySelector('dialog[open]')) return;
+    openEvent(session, showRoom, save);
+  }
+
+  function showRoom(roomId: number): void {
+    const spot = findRoom(session.state, roomId);
+    if (!spot) return;
+    scene.showRoom({ propertyId: spot.property.id, side: spot.building.side, floorLevel: spot.floor.level, slotIndex: spot.index });
+  }
 
   /** null là bấm phím tạm dừng. Đã phá sản thì hỏi lại muốn làm gì, vì thời gian không chạy nữa. */
   function changeSpeed(speed: Speed | null): void {
-    if (session.state.finance.status === 'bankrupt') showMoneyTrouble();
-    else if (speed === null) session.togglePause();
+    if (session.state.finance.status === 'bankrupt') return showMoneyTrouble();
+    if (speed === null) session.togglePause();
     else session.setSpeed(speed);
+    // Đặt tốc độ trước rồi mới hỏi, để trả lời xong là chạy đúng tốc độ vừa chọn
+    if (speed !== 0) askEvent();
   }
 
   function showMoneyTrouble(): void {
@@ -236,6 +254,7 @@ async function start(): Promise<void> {
   else if (loaded) hud.toast('Đã mở lại ván chơi. Bấm phím cách để chạy tiếp.');
   else hud.toast('Hai phòng đang trống. Hãy đăng quảng cáo, rồi bấm x1 cho thời gian chạy.');
   if (session.state.finance.status === 'bankrupt') showMoneyTrouble();
+  askEvent();
 
   if (import.meta.env.DEV) Object.assign(window, { khuTro: { session, scene, game } });
 }
