@@ -69,6 +69,10 @@ describe('hình đã xuất', () => {
       const png = readFileSync(`public/assets/${file}`);
       expect([png.readUInt32BE(16), png.readUInt32BE(20)], file).toEqual([frameW * frames, frameH]);
     }
+    for (const { file, anims: moves, ...m } of Object.values(manifest.movers)) {
+      const png = readFileSync(`public/assets/${file}`);
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)], file).toEqual([m.frameW * Math.max(...Object.values(moves).map((a) => a.from + a.frames)), m.frameH]);
+    }
   });
 
   it('khung nhà khớp bố cục', () => {
@@ -77,6 +81,14 @@ describe('hình đã xuất', () => {
     for (const key of ['giat-phoi-1', 'sanh', 'dau-tang-tret']) expect(size(key)).toEqual([BAY_W, ROOM_H]);
     expect(manifest.sprites['cau-thang']?.w).toBe(STAIR_W);
     expect(manifest.sprites['mai']?.h).toBe(ROOF_H);
+  });
+
+  it('phòng nào cũng ghi chỗ cửa để người đi vào đúng lối', () => {
+    for (const [key, info] of Object.entries(manifest.sprites)) {
+      if (!key.startsWith('phong-')) continue;
+      expect(info.door, key).toBeGreaterThan(12);
+      expect(info.door, key).toBeLessThan(info.w - 12);
+    }
   });
 
   it('ô nào của kiểu sàn nào cũng có hình đúng cỡ, dù đã xây hay chưa, ở mọi cấp', () => {

@@ -33,6 +33,7 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - `tileSprite` của Phaser 3 làm nhoè hình có cạnh không phải luỹ thừa của 2. Hình lặp thì đặt nhiều tấm cạnh nhau.
 - Hình có 2 điểm ảnh mỗi đơn vị, nên chỉ zoom 1, 2, 4. Ở zoom 1 phải lọc LINEAR, nếu không nét mảnh bị rụng.
 - Đừng xoá cả thư mục `public/assets/` khi `npm run dev` đang chạy: Vite sẽ trả về trang HTML thay cho hình.
+- `Phaser.Math.RND` chỉ có sau khi game khởi tạo, nên đọc lúc cần, đừng gán ở đầu file.
 - `src/debug.ts` chỉ được gọi sau `import.meta.env.DEV`.
 - Chữ trong canvas phải qua `createPixelText`; điểm của VT323 không vuông nên cần kéo ngang 1,25 lần.
 - Camera đặt gốc ở (0, 0), nên toạ độ màn hình là `(x - scrollX) * zoom`.

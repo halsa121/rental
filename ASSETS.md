@@ -27,7 +27,8 @@ Nguồn vẽ nằm trong `art/ve/`, viết bằng code. `npm run art` xuất ra 
 | `phong.ts`, `do-dac.ts` | phòng và bộ đồ đạc dùng chung |
 | `khung-nha.ts` | hành lang, lan can, cầu thang, khu giặt phơi, sảnh, tầng trệt, mái, ô chưa xây |
 | `canh.ts`, `cay.ts`, `xe.ts` | sân, đường, cổng, cây, xe |
-| `nguoi.ts`, `mau-nguoi.ts` | nhân vật và 4 người mẫu |
+| `nguoi.ts`, `phu-kien.ts`, `mau-nguoi.ts` | nhân vật, nón mũ và đồ đeo, danh sách người |
+| `hang-rong.ts` | xe máy và xe đạp có người, gánh tàu hũ, xe trái cây, quán trà đá |
 | `px.ts` và các file còn lại | bộ vẽ, chất liệu, tóc, dáng người, chép từ repo `halsa121/school` |
 
 ## Phòng
@@ -41,12 +42,25 @@ Tên hình là `phong-<hạng>-<cấp>`, hạng là `nho`, `nhoRong`, `vua`, `to
 
 ## Nhân vật
 
-Vẽ gốc ở khung 44 × 70, thu còn 80% (`fitPerson`, cao khoảng 38) để hai người nằm vừa giường đôi. So hai cỡ ở `art/mau/so-co-nguoi.png`. Mỗi người một dải 20 khung hình, nhìn chếch sang phải, quay trái bằng cách lật hình.
+Vẽ gốc ở khung 44 × 70, thu còn 80% (`fitPerson`, cao khoảng 38) để hai người nằm vừa giường đôi. So hai cỡ ở `art/mau/so-co-nguoi.png`. Mỗi người một dải 40 khung hình, nhìn chếch sang phải, quay trái bằng cách lật hình.
 
 | Hoạt ảnh | Khung hình | Tốc độ |
 |---|---|---|
 | `idle` | 0-7 | 3 hình/giây |
 | `walk` | 8-15 | 10 hình/giây |
 | `sleep` | 16-19 | 1 hình/giây |
+| `up` (lên cầu thang, vào phòng, nhìn từ lưng) | 20-27 | 10 hình/giây |
+| `down` (xuống cầu thang, ra khỏi phòng) | 28-35 | 10 hình/giây |
+| `sit` (ngồi ghế nhựa) | 36-39 | 2 hình/giây |
 
 Khi ngủ, người nằm ngửa, đầu quay vào tường sau (nệm trải sàn thì đầu quay sang trái), chăn vẽ đè từ ngực xuống.
+
+Đã có 20 người trong `EVERYONE`: 4 mẫu đã duyệt, 13 người trong xóm và khách qua đường (2 trẻ em), 3 người bán. Đổi bộ vẽ thì 4 mẫu này phải giữ nguyên từng điểm ảnh.
+
+Người đi cùng xe hoặc gánh hàng (`ON_THE_MOVE`) vẽ liền một hình với xe, mỗi loại một dải riêng, khai báo ở `movers()` trong `hang-rong.ts` và ở mục `movers` của manifest.
+
+## Người đi lại trong cảnh
+
+- `src/game/routes.ts` tính đường: phòng → hành lang → cầu thang từng tầng → sân → cổng → vỉa hè. Vị trí cửa phòng lấy từ `door` trong manifest.
+- `src/game/Town.ts` quyết định ai đi đâu, xe nào chạy. Chỉ để ngắm, không đọc hay ghi gì vào mô phỏng ngoài việc xem phòng nào đã xây.
+- Từ giai đoạn 2, người ra vào phòng sẽ là khách thuê thật thay cho 5 người trong `LOCALS`.

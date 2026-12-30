@@ -5,7 +5,7 @@ import { FIT, shrink } from './nguoi';
 import { CAP } from './phong';
 import { clump, finePx, hash2, mixHex, roundCorners, smoothNoise, type Hex, type Px, type Ramp } from './px';
 import { R } from './ramps';
-import { CART_SIGN, paintBicycle, paintBreadCart, paintMoto } from './xe';
+import { CART_SIGN, paintBicycle, paintBreadCart, paintJuiceCart, paintMoto } from './xe';
 
 /** Cảnh quanh khu trọ, cùng góc nhìn với phòng. Ba dải mặt đất lặp ngang mỗi `STRIP_W`, cao `STRIP_H` (điểm ảnh là luỹ thừa của 2). */
 export const STRIP_W = 256, STRIP_H = 128;
@@ -164,13 +164,15 @@ export function planter(): Px {
   return px;
 }
 
-const DYES: Record<string, Ramp> = { do: R.red, xanh: R.blue, den: [0x6d6a78, 0x54505f, 0x413d4b, 0x33303c, 0x28252f], kem: [0xfaf1dd, 0xeadcc0, 0xd6c5a4, 0xb29f80, 0x877660] };
+export const DYES: Record<string, Ramp> = { do: R.red, xanh: R.blue, den: [0x6d6a78, 0x54505f, 0x413d4b, 0x33303c, 0x28252f], kem: [0xfaf1dd, 0xeadcc0, 0xd6c5a4, 0xb29f80, 0x877660] };
 export const motorbike = (dye: keyof typeof DYES): Px => shrink(paintMoto(DYES[dye] as Ramp, 0));
 export const bicycle = (): Px => shrink(paintBicycle(0x5f93c4, 0));
-export function breadCart(): Px {
-  const px = shrink(paintBreadCart()), { x, y, w, h } = CART_SIGN;
-  caption(px, 'BÁNH MÌ', x * FIT, y * FIT + 0.5, w * FIT, h * FIT, 0xb8382c, 0.5);
+function labelled(cart: Px, text: string, ink: Hex): Px {
+  const px = shrink(cart), { x, y, w, h } = CART_SIGN;
+  caption(px, text, x * FIT, y * FIT + 0.5, w * FIT, h * FIT, ink, 0.5);
   return px;
 }
+export const breadCart = (): Px => labelled(paintBreadCart(), 'BÁNH MÌ', 0xb8382c);
+export const juiceCart = (): Px => labelled(paintJuiceCart(), 'NƯỚC MÍA', 0x3f7f3f);
 export const streetTree = (): Px => paintStreetTree(3);
 export const flameTree = (): Px => paintPhuong(0.5);

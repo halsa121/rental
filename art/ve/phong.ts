@@ -125,9 +125,13 @@ const at = (depth: number, draw: (px: Px, base: number) => void): Item => ({ bas
 /** Vệt nắng từ cửa sổ rơi xuống sàn. */
 const sun = (px: Px, x: number, w: number, depth: number): void => { for (const [s, a] of [[0, 0.12], [2, 0.12]] as const) px.tintPoly([[x + 6 + s, WALL + depth + s], [x + w + 6 - s, WALL + depth + s], [x + w + 18 - s, WALL + depth + 26 - s], [x + 18 + s, WALL + depth + 26 - s]], 0xfff3c4, a); };
 
+/** Mép trái lối ra vào của từng hình phòng; cửa rộng `DOOR_W`. */
+export const DOOR_W = 24;
+export const DOORS = { smallLevel1: 30, smallLevel5: 38, widerLevel1: 62, mediumLevel1: 84, studioLevel1: 108, largeLevel1: 136 } as const;
+
 /** Phòng Nhỏ cấp 1 (6 × 6 ô): trọ thô sơ cho một người, giặt phơi ở khu chung. */
 export function smallLevel1(guests: readonly Guest[] = [], sleepers: readonly Figure[] = []): Px {
-  return compose(96, OLD, 30, { x0: 55, x1: 93, depth: 40, gap: 78, tiled: 30, fresh: false }, (px) => {
+  return compose(96, OLD, DOORS.smallLevel1, { x0: 55, x1: 93, depth: 40, gap: 78, tiled: 30, fresh: false }, (px) => {
     tubeLight(px, 34, 7, 30); windowBars(px, 8, 14, 24, 25); hooks(px, 33, 24); calendar(px, 70, 18);
     sun(px, 4, 24, 34);
   }, [
@@ -142,7 +146,7 @@ export function smallLevel1(guests: readonly Guest[] = [], sleepers: readonly Fi
 
 /** Phòng Nhỏ cấp 5: gác lửng, đủ chỗ cho hai người ở ghép. */
 export function smallLevel5(guests: readonly Guest[] = [], sleepers: readonly Figure[] = []): Px {
-  return compose(96, FRESH, 38, { x0: 55, x1: 93, depth: 40, gap: 78, tiled: 34, fresh: true }, (px) => {
+  return compose(96, FRESH, DOORS.smallLevel5, { x0: 55, x1: 93, depth: 40, gap: 78, tiled: 34, fresh: true }, (px) => {
     tubeLight(px, 60, 8, 26); wallFan(px, 85, 20); wallShelf(px, 57, 27, 18); windowBars(px, 20, 5, 26, 18, R.pinkCloth);
     sun(px, 24, 24, 52);
   }, [
@@ -173,7 +177,7 @@ function laundryCorner(px: Px, bay: number, end: number): void {
 /** Phòng Nhỏ+ cấp 1 (9 × 6 ô): một người, nhà vệ sinh 3 × 3 ô, giặt phơi ở khu chung. */
 export function widerLevel1(guests: readonly Guest[] = [], sleepers: readonly Figure[] = []): Px {
   const w = 144;
-  return compose(w, { ...OLD, upper: PLAIN.upper }, 62, { x0: 96, x1: w - EDGE, depth: 48, gap: 124, tiled: 32, fresh: false }, (px) => {
+  return compose(w, { ...OLD, upper: PLAIN.upper }, DOORS.widerLevel1, { x0: 96, x1: w - EDGE, depth: 48, gap: 124, tiled: 32, fresh: false }, (px) => {
     tubeLight(px, 52, 7, 34); windowBars(px, 10, 13, 30, 25); hooks(px, 46, 22); calendar(px, 80, 20); tubeLight(px, 106, 8, 24);
     sun(px, 8, 30, 34);
   }, [
@@ -191,7 +195,7 @@ export function widerLevel1(guests: readonly Guest[] = [], sleepers: readonly Fi
 /** Phòng Vừa cấp 1 (12 × 6 ô): hai người, nhà vệ sinh 3 × 3 ô liền góc giặt phơi riêng 2 × 3 ô. */
 export function mediumLevel1(guests: readonly Guest[] = [], sleepers: readonly Figure[] = []): Px {
   const w = 192, bay = 107, wash0 = 141;
-  return compose(w, PLAIN, 84, { x0: wash0, x1: w - EDGE, depth: 48, gap: 172, tiled: 34, fresh: false }, (px) => {
+  return compose(w, PLAIN, DOORS.mediumLevel1, { x0: wash0, x1: w - EDGE, depth: 48, gap: 172, tiled: 34, fresh: false }, (px) => {
     tubeLight(px, 58, 7, 34); windowBars(px, 12, 11, 30, 26); wallShelf(px, 84, 30, 18); tubeLight(px, 152, 8, 24);
     sun(px, 40, 30, 50);
     laundryCorner(px, bay, wash0 - EDGE);
@@ -214,7 +218,7 @@ export function mediumLevel1(guests: readonly Guest[] = [], sleepers: readonly F
 /** Phòng To Vừa cấp 1 (15 × 6 ô): hai người, nhà vệ sinh 3,5 × 3 ô, lô gia giặt phơi 2,5 × 3 ô. */
 export function studioLevel1(guests: readonly Guest[] = [], sleepers: readonly Figure[] = []): Px {
   const w = 240, wash0 = 181, bay = 138;
-  return compose(w, { ...PLAIN, floor: 'gach-men' }, 108, { x0: wash0, x1: w - EDGE, depth: 48, gap: 220, tiled: 34, fresh: false }, (px) => {
+  return compose(w, { ...PLAIN, floor: 'gach-men' }, DOORS.studioLevel1, { x0: wash0, x1: w - EDGE, depth: 48, gap: 220, tiled: 34, fresh: false }, (px) => {
     tubeLight(px, 66, 7, 38); windowBars(px, 12, 11, 34, 26); wallShelf(px, 96, 28, 20); tubeLight(px, 196, 8, 28);
     sun(px, 44, 34, 46);
     laundryCorner(px, bay, wash0 - EDGE);
@@ -239,7 +243,7 @@ export function studioLevel1(guests: readonly Guest[] = [], sleepers: readonly F
 /** Phòng Lớn cấp 1 (18 × 6 ô): chỗ ngủ và chỗ sinh hoạt tách nhau, nhà vệ sinh 4 × 3 ô, ban công giặt phơi 3 × 3 ô. */
 export function largeLevel1(guests: readonly Guest[] = [], sleepers: readonly Figure[] = []): Px {
   const w = 288, wash0 = 221, bay = 170;
-  return compose(w, { ...FRESH, lower: null }, 136, { x0: wash0, x1: w - EDGE, depth: 48, gap: 268, tiled: 34, fresh: true }, (px) => {
+  return compose(w, { ...FRESH, lower: null }, DOORS.largeLevel1, { x0: wash0, x1: w - EDGE, depth: 48, gap: 268, tiled: 34, fresh: true }, (px) => {
     tubeLight(px, 60, 7, 38); tubeLight(px, 124, 7, 34); windowBars(px, 12, 9, 38, 27, R.blue); windowBars(px, 102, 13, 30, 24); wallShelf(px, 142, 30, 20); tubeLight(px, 240, 8, 30);
     sun(px, 48, 38, 44); sun(px, 112, 30, 40);
     laundryCorner(px, bay, wash0 - EDGE);

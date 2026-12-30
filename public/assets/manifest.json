@@ -4,32 +4,38 @@
   "phong-nho-1": {
    "file": "phong-nho-1.png",
    "w": 96,
-   "h": 166
+   "h": 166,
+   "door": 42
   },
   "phong-nho-5": {
    "file": "phong-nho-5.png",
    "w": 96,
-   "h": 166
+   "h": 166,
+   "door": 50
   },
   "phong-nhoRong-1": {
    "file": "phong-nhoRong-1.png",
    "w": 144,
-   "h": 166
+   "h": 166,
+   "door": 74
   },
   "phong-vua-1": {
    "file": "phong-vua-1.png",
    "w": 192,
-   "h": 166
+   "h": 166,
+   "door": 96
   },
   "phong-toVua-1": {
    "file": "phong-toVua-1.png",
    "w": 240,
-   "h": 166
+   "h": 166,
+   "door": 120
   },
   "phong-lon-1": {
    "file": "phong-lon-1.png",
    "w": 288,
-   "h": 166
+   "h": 166,
+   "door": 148
   },
   "o-trong-96": {
    "file": "o-trong-96.png",
@@ -209,6 +215,20 @@
    "file": "xe-banh-mi.png",
    "w": 71,
    "h": 77
+  },
+  "xe-nuoc-mia": {
+   "file": "xe-nuoc-mia.png",
+   "w": 71,
+   "h": 77
+  },
+  "quan-tra-da": {
+   "file": "quan-tra-da.png",
+   "w": 112,
+   "h": 84,
+   "seats": [
+    22,
+    92
+   ]
   }
  },
  "character": {
@@ -233,13 +253,168 @@
     "from": 16,
     "frames": 4,
     "fps": 1
+   },
+   "up": {
+    "from": 20,
+    "frames": 8,
+    "fps": 10
+   },
+   "down": {
+    "from": 28,
+    "frames": 8,
+    "fps": 10
+   },
+   "sit": {
+    "from": 36,
+    "frames": 4,
+    "fps": 2
    }
   },
   "people": {
    "coToc": "nguoi/coToc.png",
    "namSinh": "nguoi/namSinh.png",
    "anhTho": "nguoi/anhTho.png",
-   "bacGai": "nguoi/bacGai.png"
+   "bacGai": "nguoi/bacGai.png",
+   "nuSinhAoDai": "nguoi/nuSinhAoDai.png",
+   "chiVanPhong": "nguoi/chiVanPhong.png",
+   "coVayVang": "nguoi/coVayVang.png",
+   "nuSoc": "nguoi/nuSoc.png",
+   "namCaro": "nguoi/namCaro.png",
+   "namHoodie": "nguoi/namHoodie.png",
+   "anhKhoac": "nguoi/anhKhoac.png",
+   "congNhan": "nguoi/congNhan.png",
+   "chuBaLo": "nguoi/chuBaLo.png",
+   "ongCu": "nguoi/ongCu.png",
+   "meTre": "nguoi/meTre.png",
+   "beTrai": "nguoi/beTrai.png",
+   "beGai": "nguoi/beGai.png",
+   "coBanhMi": "nguoi/coBanhMi.png",
+   "chuNuocMia": "nguoi/chuNuocMia.png",
+   "baTraDa": "nguoi/baTraDa.png"
+  }
+ },
+ "movers": {
+  "xe-giao-hang": {
+   "file": "nguoi/xe-giao-hang.png",
+   "frameW": 120,
+   "frameH": 132,
+   "anchor": [
+    56,
+    126.8
+   ],
+   "anims": {
+    "go": {
+     "from": 0,
+     "frames": 4,
+     "fps": 12
+    }
+   }
+  },
+  "xe-cho-con": {
+   "file": "nguoi/xe-cho-con.png",
+   "frameW": 120,
+   "frameH": 132,
+   "anchor": [
+    56,
+    126.8
+   ],
+   "anims": {
+    "go": {
+     "from": 0,
+     "frames": 4,
+     "fps": 12
+    }
+   }
+  },
+  "xe-chi-ao-xanh": {
+   "file": "nguoi/xe-chi-ao-xanh.png",
+   "frameW": 120,
+   "frameH": 132,
+   "anchor": [
+    56,
+    126.8
+   ],
+   "anims": {
+    "go": {
+     "from": 0,
+     "frames": 4,
+     "fps": 12
+    }
+   }
+  },
+  "xe-doi-ban": {
+   "file": "nguoi/xe-doi-ban.png",
+   "frameW": 120,
+   "frameH": 132,
+   "anchor": [
+    56,
+    126.8
+   ],
+   "anims": {
+    "go": {
+     "from": 0,
+     "frames": 4,
+     "fps": 12
+    }
+   }
+  },
+  "xe-dap-nu-sinh": {
+   "file": "nguoi/xe-dap-nu-sinh.png",
+   "frameW": 92,
+   "frameH": 128,
+   "anchor": [
+    45.6,
+    121.60000000000001
+   ],
+   "anims": {
+    "go": {
+     "from": 0,
+     "frames": 8,
+     "fps": 10
+    }
+   }
+  },
+  "ganh-tau-hu": {
+   "file": "nguoi/ganh-tau-hu.png",
+   "frameW": 156,
+   "frameH": 128,
+   "anchor": [
+    78,
+    120
+   ],
+   "anims": {
+    "walk": {
+     "from": 0,
+     "frames": 8,
+     "fps": 10
+    },
+    "idle": {
+     "from": 8,
+     "frames": 8,
+     "fps": 3
+    }
+   }
+  },
+  "xe-trai-cay": {
+   "file": "nguoi/xe-trai-cay.png",
+   "frameW": 124,
+   "frameH": 124,
+   "anchor": [
+    69.6,
+    117.60000000000001
+   ],
+   "anims": {
+    "walk": {
+     "from": 0,
+     "frames": 8,
+     "fps": 10
+    },
+    "idle": {
+     "from": 8,
+     "frames": 8,
+     "fps": 3
+    }
+   }
   }
  }
 }

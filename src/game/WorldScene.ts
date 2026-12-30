@@ -2,17 +2,16 @@ import Phaser from 'phaser';
 import { time } from '../data';
 import type { Session } from '../session';
 import { roomNumber, type Property, type Room } from '../sim/state';
-import { createPeopleAnims, createPixelText, levelTexture, personKey, pixelTextWidth, preloadAll, type Manifest } from './assets';
+import { createPeopleAnims, createPixelText, levelTexture, personKey, pixelTextWidth, preloadAll, stripOf, type Manifest } from './assets';
 import { daylightAt, mix } from './daylight';
 import {
-  BUILDING_W, BUILDING_X, ELEVATOR_W, LANE_FEET, LANE_H, ROOF_H, ROOM_H, ROOMS_X, YARD_BACK, YARD_FRONT, YARD_RIGHT,
+  BUILDING_W, BUILDING_X, CURB_Y, DEPTH, GATE_X, IN_HOUSE, LANE_H, ROOF_H, ROOM_H, ROOMS_X, YARD_BACK, YARD_FRONT, YARD_RIGHT,
   clampScroll, defaultZoom, laneY, nextZoom, refRect, slotAt, slotRect, worldBounds, type SlotRef,
 } from './layout';
-import { Walker } from './Walker';
+import { STALL_FEET, Town } from './Town';
 
-/** Mọi thứ đứng trên mặt đất xếp lớp theo chân: `ground + y`. Toà nhà có chân ở y = 0, các lớp trong nhà cách nhau phần lẻ. */
-const DEPTH = { sky: 0, far: 1, land: 2, ground: 200, night: 1000, light: 1001, select: 1002 };
-const IN_HOUSE = { room: 0, stairs: 0.1, people: 0.2, rail: 0.3, label: 0.4 };
+/** Mép trái các xe hàng trên vỉa hè. */
+const STALLS = { bread: -92, juice: 268, tea: 1052 };
 const SKY_BANDS = 14;
 const DRAG_THRESHOLD = 6;
 
@@ -33,7 +32,7 @@ export class WorldScene extends Phaser.Scene {
   private night!: Phaser.GameObjects.Rectangle;
   private lamps: Phaser.GameObjects.Image[] = [];
   private clouds: Phaser.GameObjects.Image[] = [];
-  private walkers: Walker[] = [];
+  private town!: Town;
   private frame!: Phaser.GameObjects.Graphics;
   private selected: SlotRef | null = null;
   private lastSkyTint = -1;
@@ -69,8 +68,12 @@ export class WorldScene extends Phaser.Scene {
     camera.setBackgroundColor(0x7b6048);
     const zoom = defaultZoom(this.scale.width);
     const viewW = this.scale.width / zoom;
-    // Màn hình rộng thì thấy từ cổng, hẹp thì bắt đầu ở toà nhà. Đỉnh tầng 2 nằm ngay dưới thanh trên cùng.
-    this.center = { x: (viewW > 700 ? 60 : BUILDING_X - 20) + viewW / 2, y: laneY(2) - ROOM_H + (this.scale.height / 2 - 76) / zoom };
+    const viewH = this.scale.height / zoom;
+    // Màn hình rộng thì thấy từ cổng, hẹp thì bắt đầu ở toà nhà. Trần tầng 2 nằm ngay dưới thanh trên cùng;
+    // nếu vỉa hè còn bị cắt thì hạ khung xuống thêm chút, chấp nhận khuất phần tường sát trần.
+    const ceiling = laneY(2) - ROOM_H - 76 / zoom;
+    const top = Phaser.Math.Clamp(CURB_Y + 8 - viewH, ceiling, ceiling + 26);
+    this.center = { x: (viewW > 700 ? 60 : BUILDING_X - 20) + viewW / 2, y: top + viewH / 2 };
     this.setZoom(zoom);
     this.scale.on(Phaser.Scale.Events.RESIZE, () => this.applyCamera());
     this.setupInput();
@@ -91,7 +94,7 @@ export class WorldScene extends Phaser.Scene {
     }
     if (!paused) {
       const ms = Math.min(delta, 100);
-      for (const walker of this.walkers) walker.update(ms);
+      this.town.update(ms);
       for (const cloud of this.clouds) {
         cloud.x += (cloud.getData('speed') as number) * (ms / 1000);
         if (cloud.x > 2600) cloud.x = -1600;
@@ -153,11 +156,11 @@ export class WorldScene extends Phaser.Scene {
     const stand = (key: string, x: number, foot: number, below = 2) =>
       this.place(key, x, foot - this.info(key).h + below, DEPTH.ground + foot);
     const front = YARD_FRONT - 1;
-    const gateX = 84, gate = this.info('cong');
-    this.tile('hang-rao', 0, gateX, front - this.info('hang-rao').h, DEPTH.ground + front);
-    this.tile('hang-rao', gateX + gate.w, BUILDING_X - ELEVATOR_W, front - this.info('hang-rao').h, DEPTH.ground + front);
-    this.tile('hang-rao', BUILDING_X + BUILDING_W + 12, YARD_RIGHT, front - this.info('hang-rao').h, DEPTH.ground + front);
-    stand('cong', gateX, front);
+    const gate = this.info('cong');
+    // Hàng rào chạy hết mặt tiền khu trọ, chỉ chừa cổng
+    this.tile('hang-rao', 0, GATE_X, front - this.info('hang-rao').h, DEPTH.ground + front);
+    this.tile('hang-rao', GATE_X + gate.w, YARD_RIGHT, front - this.info('hang-rao').h, DEPTH.ground + front);
+    stand('cong', GATE_X, front);
     stand('cay', 2, -50, 12);
     stand('cay-phuong', YARD_RIGHT - 150, -44, 8);
     stand('bon-hoa', 196, YARD_BACK + 12);
@@ -166,14 +169,16 @@ export class WorldScene extends Phaser.Scene {
     stand('xe-dap', 268, -46, 4);
     const pole = this.info('cot-dien'), poleFoot = YARD_FRONT + 26;
     for (const [x, key] of [[-700, 'cot-dien'], [-460, 'cot-dien'], [-220, 'cot-dien-cuoi']] as const) stand(key, x, poleFoot, 3);
-    stand('xe-banh-mi', -92, YARD_FRONT + 22, 4);
+    stand('xe-banh-mi', STALLS.bread, STALL_FEET, 4);
+    stand('xe-nuoc-mia', STALLS.juice, STALL_FEET, 4);
+    stand('quan-tra-da', STALLS.tea, STALL_FEET, 3);
     // Xe trong nhà xe tầng trệt
     for (const [key, slot] of [['xe-may-do', 0], ['xe-may-kem', 1], ['xe-may-den', 3], ['xe-may-xanh', 6]] as const) stand(key, ROOMS_X + 119 + slot * 58, -30, 4).setDepth(DEPTH.ground + IN_HOUSE.people);
 
     const sign = this.info('cong').sign;
     if (!sign) throw new Error('Hình cổng thiếu vùng chữ');
     this.sign = this.add.image(0, 0, '__DEFAULT').setOrigin(0, 0).setDepth(DEPTH.ground + front + 0.1);
-    this.signArea = { ...sign, x: sign.x + gateX, y: sign.y + front - gate.h + 2 };
+    this.signArea = { ...sign, x: sign.x + GATE_X, y: sign.y + front - gate.h + 2 };
 
     this.night = this.add.rectangle(left, -4600, right - left, 4900, 0xffffff).setOrigin(0, 0).setDepth(DEPTH.night);
     this.night.setBlendMode(Phaser.BlendModes.MULTIPLY);
@@ -184,15 +189,34 @@ export class WorldScene extends Phaser.Scene {
     for (let i = 0; i < 5; i++) lamp(ROOMS_X + 85 + i * 116, -ROOM_H + 11, 120);
   }
 
+  /** Người đứng bán hoặc ngồi quán, không đi đâu. */
+  private createSellers(): void {
+    const sit = (name: string, pose: string, x: number, y: number, left = false) => {
+      const { key, strip } = stripOf(this.manifest, name);
+      const sprite = this.add.sprite(x, y, key).setOrigin(strip.anchor[0] / strip.frameW, strip.anchor[1] / strip.frameH);
+      sprite.setScale(1 / this.manifest.density).setFlipX(left).setDepth(DEPTH.ground + y).play(`${personKey(name)}:${pose}`);
+    };
+    sit('coBanhMi', 'idle', STALLS.bread + 86, STALL_FEET, true);
+    sit('chuNuocMia', 'idle', STALLS.juice + 82, STALL_FEET, true);
+    // Bà bán nước đứng sau bàn, hai khách ngồi hai ghế quay mặt vào nhau
+    const [left = 0, right = 0] = this.info('quan-tra-da').seats ?? [];
+    sit('baTraDa', 'idle', STALLS.tea + 72, STALL_FEET - 14);
+    sit('chuBaLo', 'sit', STALLS.tea + left, STALL_FEET + 2);
+    sit('anhTho', 'sit', STALLS.tea + right, STALL_FEET + 2, true);
+  }
+
   private createPeople(): void {
     createPeopleAnims(this, this.manifest);
-    const people: [string, [number, number], number, number][] = [
-      ['coToc', [272, 345], 4, DEPTH.ground + 4],
-      ['namSinh', [-150, 60], YARD_FRONT + 14, DEPTH.ground + YARD_FRONT + 14],
-      ['anhTho', [430, 960], YARD_FRONT + 20, DEPTH.ground + YARD_FRONT + 20],
-      ['bacGai', [BUILDING_X + 60, BUILDING_X + BUILDING_W - 40], laneY(2) + LANE_FEET, DEPTH.ground + IN_HOUSE.people],
-    ];
-    for (const [name, range, y, depth] of people) this.walkers.push(new Walker(this, this.manifest, personKey(name), range, y, depth));
+    this.createSellers();
+    this.town = new Town(this, this.manifest, () => this.property, (level, slot) => this.doorX(level, slot), [STALLS.bread + 40, STALLS.juice + 36, STALLS.tea + 56]);
+  }
+
+  /** Giữa cửa của một phòng đã xây. */
+  private doorX(level: number, slot: number): number | null {
+    const floor = this.property.floors.find((f) => f.level === level), room = floor?.slots[slot];
+    if (!floor || !room) return null;
+    const { x, w } = slotRect(floor, slot);
+    return x + (this.info(this.roomTexture(room, w)).door ?? w / 2);
   }
 
   // ---- Toà nhà --------------------------------------------------------------
@@ -204,6 +228,7 @@ export class WorldScene extends Phaser.Scene {
     if (key !== this.buildingKey) {
       this.buildingKey = key;
       this.drawBuilding(property);
+      this.town.rebuild();
       this.select(this.selected);
     }
     if (property.name !== this.signName) {

@@ -73,8 +73,8 @@ function wheel(px: Px, x: number, base: number, r: number): void {
 }
 
 const W = 88, H = 96, X = 12, V = 64, TOP = 60, BASE = 92;
-/** Khung xe đẩy: mái vải sọc, thùng xe, mặt bàn, bánh xe, tủ kính. */
-function cart(p: Px, color: Hex, stripe: Hex): void {
+/** Khung xe đẩy: mái vải sọc, thùng xe, mặt bàn, bánh xe, tủ kính nếu cần. */
+function cart(p: Px, color: Hex, stripe: Hex, glass = true): void {
   const r = dyeRamp(color), cream: Hex = 0xfff3dc;
   shadow(p, 44, BASE, 38, 4, 0.24);
   for (const x of [X + 2, X + V - 4]) p.box(x, 18, 2, TOP - 18, R.metal[1], INK_SOFT);
@@ -82,7 +82,7 @@ function cart(p: Px, color: Hex, stripe: Hex): void {
   wheel(p, X + 12, BASE, 8); wheel(p, X + V - 12, BASE, 8);
   p.part(INK, (q) => { q.rect(X, TOP, V, 24, down(r, TOP, 24)); q.rect(X - 2, TOP - 3, V + 4, 4, down(R.metal, TOP - 3, 4)); });
   p.rect(X + 3, TOP + 4, V - 6, 1, r[0] as Hex); p.line(X + V, TOP + 4, X + V + 9, TOP - 2, 0x8e959e, 2);
-  p.box(X + 2, 34, V - 4, TOP - 37, 0xe6f3f6, 0x7a98a6); p.rect(X + 2, 34, V - 4, 3, 0xaebbc1);
+  if (glass) { p.box(X + 2, 34, V - 4, TOP - 37, 0xe6f3f6, 0x7a98a6); p.rect(X + 2, 34, V - 4, 3, 0xaebbc1); }
 }
 const rim = (p: Px, x: number, y: number, w: number, h: number, c: Hex) => { p.rect(x - 1, y - 1, w + 2, 1, c); p.rect(x - 1, y + h, w + 2, 1, c); p.rect(x - 1, y, 1, h, c); p.rect(x + w, y, 1, h, c); };
 const glare = (p: Px) => { for (const x of [X + 8, X + 40]) { p.tintPoly([[x + 8, 37], [x + 12, 37], [x + 2, 56], [x - 2, 56]], 0xffffff, 0.45); } rim(p, X + 2, 34, V - 4, TOP - 37, 0x7a98a6); };
@@ -98,5 +98,18 @@ export function paintBreadCart(): Px {
   p.box(X + 27, 50, 9, 6, 0x7fb069, INK_SOFT);
   glare(p);
   p.box(X + 7, 65, 50, 16, 0xfff3cf, INK_SOFT);
+  return crisp(p);
+}
+
+/** Xe nước mía: máy ép hai trục, bó mía dựng cạnh, ly nước sẵn trên quầy. Cùng chỗ đặt biển với xe bánh mì. */
+export function paintJuiceCart(): Px {
+  const p = finePx(W, H), metal = down(R.metal, 34, 23);
+  cart(p, 0x6fb36a, 0x6fb36a, false);
+  for (let i = 0; i < 7; i++) { p.line(X + 42 + i * 3, 56, X + 45 + i * 2.6, 27, i % 2 ? 0xa9b85a : 0x8f6a7a, 2); p.line(X + 45 + i * 2.6, 27, X + 42 + i * 4, 23, 0x5f9a4a); }
+  p.box(X + 6, 34, 22, 23, metal, INK);
+  for (const y of [40, 48]) { p.ellipse(X + 17, y, 6, 3.4, 0xd5dde0, 0x5f6e77); p.line(X + 13, y - 1, X + 21, y + 1, 0x87979f); }
+  p.line(X + 23, 44, X + 36, 36, 0xb7c76a, 2); p.ellipse(X + 4, 38, 4, 4, 0x4a4e58, INK);
+  for (const x of [X + 33, X + 41]) { p.poly([[x - 3, 49], [x + 3, 49], [x + 2.4, 57], [x - 2.4, 57]], (_, j) => (j < 51 ? 0xf4f8fa : 0xc9cf6a), INK_SOFT); p.line(x, 49, x + 1.6, 44, 0xe0594a); }
+  p.box(CART_SIGN.x, CART_SIGN.y, CART_SIGN.w, CART_SIGN.h, 0xfff3cf, INK_SOFT);
   return crisp(p);
 }

@@ -357,7 +357,7 @@ Nhìn chếch từ trên xuống. Đơn vị là đơn vị cảnh, 16 đơn v�
 
 ### 9.2 Nhân vật
 
-Dùng bộ vẽ của repo `halsa121/school`, thu còn 80% để hai người nằm vừa giường đôi. Đã có đứng, đi, ngủ và 4 người mẫu. Giai đoạn 4 thêm trẻ em, người già, nhiều kiểu tóc và quần áo, cùng các hoạt ảnh leo cầu thang, nấu ăn, học và làm việc, trò chuyện, chuyển đồ, giặt và phơi đồ.
+Dùng bộ vẽ của repo `halsa121/school`, thu còn 80% để hai người nằm vừa giường đôi. Giai đoạn 1 đã có đứng, đi, ngủ, lên xuống cầu thang, ngồi, cùng 20 người từ trẻ em tới người già và cảnh phố có khách qua đường, xe cộ, hàng rong. Giai đoạn 4 thêm nhiều kiểu tóc và quần áo để ghép ngẫu nhiên, cùng các hoạt ảnh nấu ăn, học và làm việc, trò chuyện, chuyển đồ, giặt và phơi đồ.
 
 ### 9.3 Phòng
 

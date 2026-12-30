@@ -25,9 +25,30 @@ export const ROOF_H = 146;
 export const YARD_BACK = -96;
 export const YARD_FRONT = 32;
 export const ROAD_BOTTOM = 160;
+/** Mép trước vỉa hè, sát lòng đường. */
+export const CURB_Y = 68;
 export const YARD_RIGHT = BUILDING_X + BUILDING_W + 144;
 /** Bàn chân người đi giữa hành lang, tính từ mép trên hành lang. */
 export const LANE_FEET = 19;
+
+/** Cổng ở mép trước sân; lối đi giữa hai cánh cổng. */
+export const GATE_X = 84;
+export const GATE_WAY = GATE_X + 88;
+/** Lối đi trong sân, chạy trước mặt nhà. */
+export const YARD_FEET = 14;
+/** Lòng cầu thang, và chỗ chân bậc đầu, bậc cuối tính từ mép trên hành lang của tầng mà thang dẫn lên. */
+export const STAIR_X = BUILDING_X + 2 + STAIR_W / 2;
+export const STAIR_FOOT = LANE_H - 2 + 160;
+export const STAIR_TOP = LANE_H - 2;
+
+/** Mọi thứ đứng trên mặt đất xếp lớp theo chân: `ground + y`. Toà nhà có chân ở y = 0, các lớp trong nhà cách nhau phần lẻ. */
+export const DEPTH = { sky: 0, far: 1, land: 2, ground: 200, night: 1000, light: 1001, select: 1002 };
+export const IN_HOUSE = { room: 0, stairs: 0.1, people: 0.2, rail: 0.3, label: 0.4 };
+/** Lớp của người có chân ở (x, y). Ai ở sau vạch mặt nhà là đang ở trong nhà. */
+export function depthAt(x: number, y: number): number {
+  const indoors = y <= 0 && x >= BUILDING_X && x <= BUILDING_X + BUILDING_W;
+  return DEPTH.ground + (indoors ? IN_HOUSE.people + y * 1e-5 : y);
+}
 
 /** Mép trên của hành lang ở một tầng, cũng là đáy của phòng. */
 export function laneY(level: number): number {

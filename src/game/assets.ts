@@ -7,20 +7,35 @@ export interface SpriteInfo {
   h: number;
   sign?: { x: number; y: number; w: number; h: number };
   lamp?: [number, number];
+  /** Giữa lối ra vào của hình phòng. */
+  door?: number;
+  /** Chỗ ghế khách của quán nước. */
+  seats?: number[];
+}
+
+type Anims = Record<string, { from: number; frames: number; fps: number }>;
+/** Dải khung hình; kích thước và điểm chân tính bằng điểm ảnh. */
+export interface Strip {
+  frameW: number;
+  frameH: number;
+  anchor: [number, number];
+  anims: Anims;
 }
 
 export interface Manifest {
   /** Số điểm ảnh trên mỗi đơn vị cảnh. */
   density: number;
   sprites: Record<string, SpriteInfo>;
-  /** Khung hình và điểm chân tính bằng điểm ảnh. */
-  character: {
-    frameW: number;
-    frameH: number;
-    anchor: [number, number];
-    anims: Record<string, { from: number; frames: number; fps: number }>;
-    people: Record<string, string>;
-  };
+  character: Strip & { people: Record<string, string> };
+  /** Người đi xe, gánh hàng: người và đồ vẽ liền một hình. */
+  movers: Record<string, Strip & { file: string }>;
+}
+
+/** Tên hình kèm dải khung hình của một người hoặc một xe. */
+export function stripOf(manifest: Manifest, name: string): { key: string; strip: Strip } {
+  const strip = manifest.movers[name] ?? (manifest.character.people[name] ? manifest.character : null);
+  if (!strip) throw new Error(`Manifest thiếu nhân vật ${name}`);
+  return { key: personKey(name), strip };
 }
 
 export const ASSET_DIR = 'assets/';
@@ -30,15 +45,16 @@ export function preloadAll(scene: Phaser.Scene, manifest: Manifest): void {
   for (const [key, info] of Object.entries(manifest.sprites)) scene.load.image(key, info.file);
   const { frameW: frameWidth, frameH: frameHeight, people } = manifest.character;
   for (const [name, file] of Object.entries(people)) scene.load.spritesheet(personKey(name), file, { frameWidth, frameHeight });
+  for (const [name, mover] of Object.entries(manifest.movers)) scene.load.spritesheet(personKey(name), mover.file, { frameWidth: mover.frameW, frameHeight: mover.frameH });
 }
 
 export const personKey = (name: string): string => `nguoi:${name}`;
 
-/** Tạo hoạt ảnh `nguoi:<tên>:<tư thế>` cho mọi người. */
+/** Tạo hoạt ảnh `nguoi:<tên>:<tư thế>` cho mọi người và xe. */
 export function createPeopleAnims(scene: Phaser.Scene, manifest: Manifest): void {
-  for (const name of Object.keys(manifest.character.people)) {
-    const key = personKey(name);
-    for (const [pose, { from, frames, fps }] of Object.entries(manifest.character.anims)) {
+  for (const name of [...Object.keys(manifest.character.people), ...Object.keys(manifest.movers)]) {
+    const { key, strip } = stripOf(manifest, name);
+    for (const [pose, { from, frames, fps }] of Object.entries(strip.anims)) {
       scene.anims.create({
         key: `${key}:${pose}`,
         frames: scene.anims.generateFrameNumbers(key, { start: from, end: from + frames - 1 }),

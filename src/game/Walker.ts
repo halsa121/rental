@@ -1,51 +1,114 @@
 import Phaser from 'phaser';
-import type { Manifest } from './assets';
+import { stripOf, type Manifest } from './assets';
+import { depthAt } from './layout';
+import type { Waypoint } from './routes';
 
 /** Đơn vị cảnh mỗi giây, khớp với sải chân của 8 khung hình đi ở 10 hình/giây. Lệch số này thì chân bị trượt. */
 const WALK_SPEED = 27;
+const STAIR_SPEED = 21;
 
-/** Người đi dạo cho vui mắt trong một đoạn đất, không ảnh hưởng mô phỏng. */
+/** Một người (hoặc gánh hàng) đi theo các điểm mốc. Chỉ để ngắm, không ảnh hưởng mô phỏng. */
 export class Walker {
   private sprite: Phaser.GameObjects.Sprite;
-  private shadow: Phaser.GameObjects.Image;
-  private target: number;
-  private waitMs: number;
+  private shadow: Phaser.GameObjects.Image | null;
+  private route: Waypoint[] = [];
+  private zone = '';
+  private key = '';
+  private pose = '';
+  private poses: ReadonlySet<string> = new Set();
+  /** Còn đứng yên bao lâu nữa. */
+  waitMs = 0;
 
   constructor(
     scene: Phaser.Scene,
-    manifest: Manifest,
-    private key: string,
-    private range: [number, number],
+    private manifest: Manifest,
+    name: string,
+    x: number,
     y: number,
-    depth: number,
+    private pace = 1,
   ) {
-    const { anchor, frameW, frameH } = manifest.character;
-    const x = Phaser.Math.Between(range[0], range[1]);
-    this.shadow = scene.add.image(x, y, 'bong').setScale(1 / manifest.density).setDepth(depth);
-    this.sprite = scene.add.sprite(x, y, key).setOrigin(anchor[0] / frameW, anchor[1] / frameH).setScale(1 / manifest.density).setDepth(depth);
-    this.target = x;
-    this.waitMs = Phaser.Math.Between(500, 4000);
-    this.sprite.play({ key: `${key}:idle`, startFrame: Phaser.Math.Between(0, 5) });
+    // Gánh hàng và xe đã có bóng vẽ sẵn trong hình
+    this.shadow = manifest.movers[name] ? null : scene.add.image(x, y, 'bong').setScale(0.42, 0.5);
+    this.sprite = scene.add.sprite(x, y, stripOf(manifest, name).key);
+    this.become(name);
+    this.moveTo(x, y);
+  }
+
+  get x(): number {
+    return this.sprite.x;
+  }
+
+  get y(): number {
+    return this.sprite.y;
+  }
+
+  /** Đi hết đường và đứng xong. */
+  get free(): boolean {
+    return this.route.length === 0 && this.waitMs <= 0;
+  }
+
+  /** Đổi sang người khác, dùng khi đã ra khỏi màn hình. */
+  become(name: string): void {
+    const { key, strip } = stripOf(this.manifest, name);
+    this.key = key;
+    this.poses = new Set(Object.keys(strip.anims));
+    this.pose = '';
+    this.sprite.setTexture(key).setOrigin(strip.anchor[0] / strip.frameW, strip.anchor[1] / strip.frameH).setScale(1 / this.manifest.density);
+    this.play('idle', true);
+  }
+
+  go(route: Waypoint[]): void {
+    this.route = [...route];
+  }
+
+  /** Đặt thẳng tới một chỗ, bỏ đường đang đi. */
+  warp(x: number, y: number): void {
+    this.route = [];
+    this.zone = '';
+    this.moveTo(x, y);
+    this.play('idle');
+  }
+
+  flip(left: boolean): this {
+    this.sprite.setFlipX(left);
+    return this;
+  }
+
+  play(pose: string, anyFrame = false): void {
+    const next = this.poses.has(pose) ? pose : 'walk';
+    if (next === this.pose) return;
+    this.pose = next;
+    this.sprite.play({ key: `${this.key}:${next}`, startFrame: anyFrame ? Phaser.Math.Between(0, 5) : 0 });
   }
 
   update(ms: number): void {
-    if (this.waitMs > 0) {
+    const target = this.route[0];
+    if (!target) {
       this.waitMs -= ms;
-      if (this.waitMs <= 0) {
-        this.target = Phaser.Math.Between(this.range[0], this.range[1]);
-        this.sprite.setFlipX(this.target < this.sprite.x);
-        this.sprite.play(`${this.key}:walk`);
-      }
       return;
     }
-    const step = (WALK_SPEED * ms) / 1000;
-    const left = this.target - this.sprite.x;
-    if (Math.abs(left) <= step) {
-      this.waitMs = Phaser.Math.Between(2000, 7000);
-      this.sprite.setFlipX(false).play(`${this.key}:idle`);
-    } else {
-      this.sprite.x += Math.sign(left) * step;
+    const dx = target.x - this.x, dy = target.y - this.y, left = Math.hypot(dx, dy);
+    const climbing = target.zone === this.zone && target.zone.startsWith('stair');
+    const step = ((climbing ? STAIR_SPEED : WALK_SPEED) * this.pace * ms) / 1000;
+    if (left <= step) {
+      this.moveTo(target.x, target.y);
+      this.zone = target.zone;
+      this.route.shift();
+      if (this.route.length === 0) this.play('idle');
+      return;
     }
-    this.shadow.x = this.sprite.x;
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      this.flip(dx < 0).play('walk');
+    } else {
+      this.flip(false).play(dy < 0 ? 'up' : 'down');
+    }
+    this.moveTo(this.x + (dx / left) * step, this.y + (dy / left) * step);
+    this.shadow?.setVisible(!climbing);
+  }
+
+  private moveTo(x: number, y: number): void {
+    const depth = depthAt(x, y);
+    this.sprite.setPosition(x, y).setDepth(depth);
+    this.shadow?.setPosition(x, y - 0.5).setDepth(depth - 0.000001).setVisible(true);
   }
 }

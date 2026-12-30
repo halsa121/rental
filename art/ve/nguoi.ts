@@ -1,8 +1,9 @@
-import { hairBehind, hairFront } from './hair';
+import { hairBack, hairBehind, hairFront } from './hair';
 import type { Appearance } from './looks';
 import { EYE, GLINT, HAIR, SKIN, WHITE, flat, tone, tube, type Skin } from './materials';
 import { DETAIL, Px, mixHex, smoothDouble, type Fill, type Hex, type Ramp } from './px';
 import { sealGaps } from './seal';
+import { wearBehind, wearOver, type Worn } from './phu-kien';
 
 /**
  * Người thuê trọ: đầu to, mắt hạt đậu, viền theo màu chất liệu, luôn nhìn chếch sang phải (quay trái thì lật hình).
@@ -11,7 +12,7 @@ import { sealGaps } from './seal';
 export const CHAR_W = 44, CHAR_H = 70, MID_X = 21, FOOT_Y = 67;
 const LEG = 12, TRUNK = 13;
 
-export type TopKind = 'so-mi' | 'thun' | 'ba-lo' | 'do-bo' | 'hoodie';
+export type TopKind = 'so-mi' | 'thun' | 'ba-lo' | 'do-bo' | 'hoodie' | 'tron' | 'soc' | 'caro' | 'khoac' | 'gile' | 'ao-dai';
 export interface Outfit {
   top: TopKind;
   topColor: Ramp;
@@ -33,9 +34,18 @@ export interface Person extends Appearance {
   /** Người lớn tuổi: đầu hơi chúi về trước. */
   old?: boolean;
   glasses?: Hex;
+  /** Trẻ em: chân, thân ngắn và vai hẹp hơn. */
+  child?: boolean;
+  worn?: readonly Worn[];
 }
-export type Pose = 'idle' | 'walk' | 'sleep';
-export const POSES: Record<Pose, { count: number; fps: number }> = { idle: { count: 8, fps: 3 }, walk: { count: 8, fps: 10 }, sleep: { count: 4, fps: 1 } };
+/** `up` là bước lên nhìn từ sau lưng, `down` là bước xuống nhìn từ phía trước. `ride` và `bike` ngồi trên xe máy, xe đạp. */
+export type Pose = 'idle' | 'walk' | 'sleep' | 'up' | 'down' | 'sit' | 'ride' | 'bike';
+export const POSES: Record<Pose, { count: number; fps: number }> = {
+  idle: { count: 8, fps: 3 }, walk: { count: 8, fps: 10 }, sleep: { count: 4, fps: 1 }, up: { count: 8, fps: 10 }, down: { count: 8, fps: 10 }, sit: { count: 4, fps: 2 },
+  ride: { count: 4, fps: 12 }, bike: { count: 8, fps: 10 },
+};
+/** Các tư thế có trong dải hình của mỗi người, theo đúng thứ tự này. */
+export const STRIP_POSES = ['idle', 'walk', 'sleep', 'up', 'down', 'sit'] as const satisfies readonly Pose[];
 
 function face(px: Px, skin: Skin, cx: number, cy: number, blink: boolean, lash: boolean, eyes: boolean): void {
   px.part(skin.line, (p) => {
@@ -118,8 +128,24 @@ function skirt(px: Px, c: Ramp, hx: number, hipY: number, swing: number): void {
   px.part(c[0] as Hex, (p) => p.poly([[hx - 4.6, hipY - 3], [hx + 5.6, hipY - 3], [hx + 6.6, hipY], [hx + wide + sw, hem - 1], [hx + wide - 1 + sw, hem], [hx - wide + 1 + sw, hem], [hx - wide + 0.4 + sw, hem - 1], [hx - 5.6, hipY]], pleat));
 }
 
-function torso(px: Px, o: Outfit, skin: Skin, hx: number, neckY: number, hipY: number): void {
-  const c = o.topColor, x0 = hx - 5, x1 = hx + 6, white = c === WHITE ? 0.9 : 0, waist = Math.round(hipY - neckY);
+/** Hoa văn dệt vào vải: kẻ ngang, ca rô. */
+function printed(px: Px, o: Outfit, hx: number, neckY: number, low: number, x0: number, x1: number): void {
+  const c = o.topColor, accent = o.accent ?? tone(c, 6);
+  if (o.top === 'soc') for (let y = neckY + 3; y < low; y += 3) px.rect(x0 + 1, y, x1 - x0 - 1, 1, accent);
+  if (o.top !== 'caro') return;
+  for (let y = neckY + 3; y < low; y += 4) px.rect(x0 + 1, y, x1 - x0 - 1, 1, mixHex(accent, c[4] as Hex, 0.35));
+  for (const d of [-3, 1, 5]) if (hx + d < x1) px.rect(hx + d, neckY + 2, 1, low - neckY - 2, mixHex(accent, c[4] as Hex, 0.35));
+  for (let y = neckY + 3; y < low; y += 4) for (const d of [-3, 1, 5]) if (hx + d < x1) px.dot(hx + d, y, accent);
+}
+
+/** Tà áo dài: xẻ hai bên, buông tới dưới gối và đưa theo bước chân. */
+function flaps(px: Px, c: Ramp, hx: number, hipY: number, swing: number): void {
+  const fill = flat(c, (x) => (x > hx + 3 ? 3 : x < hx - 3 ? 3.4 : 4.6) + (c === WHITE ? 0.9 : 0));
+  px.part(c[0] as Hex, (p) => p.poly([[hx - 5, hipY - 2], [hx + 6, hipY - 2], [hx + 6 + swing * 1.4, hipY + 8], [hx - 5 + swing * 1.4, hipY + 8]], fill));
+}
+
+function torso(px: Px, o: Outfit, skin: Skin, hx: number, neckY: number, hipY: number, back = false, slim = 0): void {
+  const c = o.topColor, x0 = hx - 5 + slim, x1 = hx + 6 - slim, white = c === WHITE ? 0.9 : 0, waist = Math.round(hipY - neckY);
   const cloth = flat(c, (x, y) => {
     const u = Math.round(hx - x), v = Math.round(y - neckY);
     const crease = (u === -2 && v >= waist - 5 && v <= waist - 3) || (u === -1 && v === waist - 2) || (u === 4 && v >= waist - 3 && v <= waist - 1);
@@ -128,6 +154,7 @@ function torso(px: Px, o: Outfit, skin: Skin, hx: number, neckY: number, hipY: n
   const low = o.tucked ? hipY : hipY + 2;
   px.part(c[0] as Hex, (p) => p.poly([[x0 + 1, neckY], [x1 - 1, neckY], [x1, neckY + 2], [x1 - (o.tucked ? 0.4 : 0), low - 1], [x1 - 1, low], [x0 + 1, low], [x0 + (o.tucked ? 0.4 : 0), low - 1], [x0, neckY + 2]], cloth));
 
+  printed(px, o, hx, neckY, low, x0, x1);
   const under = tone(c, c === WHITE ? 2 : 1.6), accent = o.accent ?? tone(c, 6);
   const collar = (color: Hex) => {
     px.poly([[hx - 1, neckY], [hx + 3, neckY], [hx + 1, neckY + 2.6]], skin.shade);
@@ -140,7 +167,26 @@ function torso(px: Px, o: Outfit, skin: Skin, hx: number, neckY: number, hipY: n
   };
   const placket = () => { px.rect(hx + 1, neckY + 4, 1, hipY - neckY - 4, tone(c, c === WHITE ? 4 : 3)); for (let y = neckY + 5; y < hipY; y += 3) px.dot(hx + 1, y, tone(c, 1.4)); };
   const round = (color: Hex) => { px.rect(hx - 1, neckY, 5, 1, skin.shade); px.path([[hx - 2, neckY + 1], [hx + 1, neckY + 2], [hx + 4, neckY + 1]], color); };
+  const stripes = () => { for (const y of [neckY + 6, neckY + 10]) if (y < low) px.rect(x0 + 1, y, x1 - x0 - 1, 1, 0xf6f0c4); };
+  if (back) {
+    // Sau lưng không có cổ, khuy hay hình in, chỉ thấy đường chân cổ.
+    px.rect(hx - 1, neckY, 4, 1, o.top === 'ba-lo' ? skin.shade : under);
+    if (o.top === 'gile') stripes();
+    if (o.top === 'hoodie') px.poly([[hx - 4, neckY], [hx + 5, neckY], [hx + 3, neckY + 4], [hx - 2, neckY + 4]], tone(c, 2));
+    if (o.top === 'do-bo') for (const [x, y] of [[-3, 6], [4, 5], [0, 10]] as const) for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) px.dot(hx + x + dx, neckY + y + dy, accent);
+    if (o.tucked) px.rect(hx - 5, hipY, 11, 1, 0x2a211f);
+    return;
+  }
   switch (o.top) {
+    case 'tron': case 'soc': round(tone(c, 6)); break;
+    case 'caro': placket(); collar(tone(c, 6)); break;
+    case 'khoac':
+      // Áo khoác mở, lộ áo thun bên trong.
+      px.poly([[hx - 1, neckY], [hx + 3, neckY], [hx + 3, low - 1], [hx, low - 1]], accent); round(mixHex(accent, 0xffffff, 0.3));
+      px.rect(hx - 1, neckY + 2, 1, low - neckY - 2, under); px.rect(hx + 4, neckY + 2, 1, low - neckY - 2, under);
+      break;
+    case 'gile': px.poly([[hx - 1, neckY], [hx + 3, neckY], [hx + 1, neckY + 4]], tone(sleeveOf(o), 5)); px.rect(hx + 1, neckY + 4, 1, low - neckY - 4, under); stripes(); break;
+    case 'ao-dai': px.part(under, (p) => p.rect(hx - 1, neckY - 1, 4, 2, tone(c, 5))); px.path([[hx + 1, neckY + 2], [hx + 4, neckY + 4], [hx + 5, neckY + 7]], under); break;
     case 'so-mi': placket(); collar(tone(c, 6)); break;
     case 'thun':
       round(tone(c, 6));
@@ -185,34 +231,67 @@ function glasses(px: Px, x: number, y: number, frame: Hex): void {
 }
 
 const asleepOrBlink = (pose: Pose, frame: number): boolean => pose === 'sleep' || (pose === 'idle' && frame === POSES.idle.count - 1);
+const legOf = (a: Person): number => (a.child ? 8 : LEG) + (a.rise ?? 0);
+const trunkOf = (a: Person): number => (a.child ? 10 : TRUNK);
+/** Hông cách bàn chân bao nhiêu khi ngồi: ghế thấp, yên xe máy, yên xe đạp. */
+const SEAT: Partial<Record<Pose, number>> = { sit: 14, ride: 14, bike: 24 };
 /** Tâm khuôn mặt trong khung hình. */
 function headAt(a: Person, pose: Pose, frame: number): readonly [number, number] {
-  const t = (frame / POSES[pose].count) * Math.PI * 2, bob = pose === 'walk' ? Math.round(Math.abs(Math.cos(t))) - 1 : frame % 4 >= 2 ? 1 : 0;
-  return [MID_X + (a.old ? 1 : 0), FOOT_Y - LEG - (a.rise ?? 0) - TRUNK + bob - 7];
+  const t = (frame / POSES[pose].count) * Math.PI * 2, stepping = pose === 'walk' || pose === 'up' || pose === 'down';
+  const bob = stepping ? Math.round(Math.abs(Math.cos(t))) - 1 : pose === 'ride' ? frame % 2 : pose === 'bike' ? 0 : frame % 4 >= 2 ? 1 : 0;
+  return [MID_X + (a.old || pose === 'bike' ? 1 : 0), FOOT_Y - (SEAT[pose] ?? legOf(a)) - trunkOf(a) + bob - 7];
+}
+
+/** Đùi đưa ra trước rồi cẳng chân thả xuống: ngồi ghế hoặc ngồi xe máy. */
+function bentLeg(px: Px, o: Outfit, skin: Skin, hx: number, hipY: number, ahead: number, far: boolean): void {
+  const c = o.bottomColor, knee = hx + 7 + ahead, long = o.bottom === 'dai', cover = flat(c, (_, y) => (far ? 2.6 : 4.4) - (y > hipY + 3 ? 0.9 : 0)), flesh: Fill = (x) => (far || x > knee ? skin.shade : skin.base);
+  shoe(px, o, skin, knee - 2, FOOT_Y);
+  px.part(long ? (c[0] as Hex) : skin.line, (p) => tube(p, knee, hipY + 1, long ? 5 : 4, knee, FOOT_Y - 4, long ? 5.5 : 3.2, long ? cover : flesh));
+  px.part(c[0] as Hex, (p) => tube(p, hx - 3, hipY + 1, 5, knee, hipY + 1, 5, cover));
 }
 
 export function paintPerson(a: Person, pose: Pose, frame: number, eyes = true): Px {
   const px = new Px(CHAR_W, CHAR_H), o = a.outfit, skin = SKIN[a.skin], hair = HAIR[a.hairColor];
   const seed = a.hairStyle.length * 7 + a.fringe.length * 2 + a.skin.length * 3 + a.hairColor.length;
-  const moving = pose === 'walk', { count } = POSES[pose], t = (frame / count) * Math.PI * 2;
+  const back = pose === 'up', stepping = back || pose === 'down', moving = pose === 'walk', { count } = POSES[pose], t = (frame / count) * Math.PI * 2;
   const swing = moving ? Math.sin(t) : 0, trail = moving ? Math.sin(t - (Math.PI * 2) / count) : 0;
   // Đứng yên: hai nhịp thở trong một vòng, chớp mắt ở frame cuối.
-  const [headX, headY] = headAt(a, pose, frame), hx = MID_X, hipY = FOOT_Y - LEG - (a.rise ?? 0), neckY = headY + 7;
-  const sway = Math.round(-trail * 1.4 + (!moving && frame % 4 === 1 ? -1 : 0)), shoulder = neckY + 2;
-  const lift = (phase: number) => (moving ? Math.max(0, Math.cos(phase)) * 3 : 0);
+  const [headX, headY] = headAt(a, pose, frame), hx = MID_X, hipY = FOOT_Y - (SEAT[pose] ?? legOf(a)), neckY = headY + 7, reach = trunkOf(a), slim = a.child ? 1 : 0;
+  const sway = Math.round(-trail * 1.4 + (!moving && !stepping && frame % 4 === 1 ? -1 : 0)), shoulder = neckY + 2;
+  const lift = (phase: number) => (moving ? Math.max(0, Math.cos(phase)) * 3 : stepping ? Math.max(0, Math.sin(phase)) * 4 : 0);
+  /** Lên xuống bậc thì bàn tay nhấc theo chân. */
+  const raise = (phase: number) => (stepping ? lift(phase) * 0.6 : 0);
+  const at = { headX, headY, hx, neckY, hipY, back }, worn = a.worn ?? [];
 
-  hairBehind(px, a, hair, headX, headY, sway, seed);
-  arm(px, o, skin, hx + 6, shoulder, hx + 8 - swing * 4, neckY + 13, 1, true);
-  leg(px, o, skin, hx - 2, hipY, hx - 3 - swing * 5, FOOT_Y - lift(t + Math.PI), false);
-  leg(px, o, skin, hx + 3, hipY, hx + 4 + swing * 5, FOOT_Y - lift(t), true);
+  if (!back) { hairBehind(px, a, hair, headX, headY, sway, seed); for (const id of worn) wearBehind(px, id, at); }
+  // Tay phía xa.
+  if (pose === 'ride' || pose === 'bike') arm(px, o, skin, hx + 5, shoulder, hx + 12, neckY + 8, 0, true);
+  else if (pose === 'sit') arm(px, o, skin, hx + 5, shoulder, hx + 8, neckY + reach - 3, 2, true);
+  else arm(px, o, skin, hx + 6 - slim, shoulder, hx + 8 - slim - swing * 4, neckY + reach - raise(t), 1, true);
+  // Chân.
+  if (pose === 'sit' || pose === 'ride') { if (pose === 'sit') bentLeg(px, o, skin, hx, hipY, 3, true); bentLeg(px, o, skin, hx, hipY, 0, false); }
+  else if (pose === 'bike') for (const [phase, far] of [[Math.PI, true], [0, false]] as const) leg(px, o, skin, hx - (far ? 2 : 3), hipY, hx + 2 + Math.cos(t + phase) * 4, FOOT_Y - 6 + Math.sin(t + phase) * 4, far);
+  else {
+    leg(px, o, skin, hx - 2 + slim, hipY, hx - 3 + slim - swing * 5, FOOT_Y - lift(t + Math.PI), false);
+    leg(px, o, skin, hx + 3 - slim, hipY, hx + 4 - slim + swing * 5, FOOT_Y - lift(t), !stepping);
+  }
   px.part(skin.line, (p) => p.rect(headX - 1, headY + 5, 4, 4, (x, y) => (y < headY + 7 ? skin.deep : x > headX + 1 ? skin.shade : skin.base)));
-  if (o.bottom === 'vay' && !o.tucked) skirt(px, o.bottomColor, hx, hipY, swing);
-  torso(px, o, skin, hx, neckY, hipY);
-  if (o.bottom === 'vay' && o.tucked) skirt(px, o.bottomColor, hx, hipY, swing);
-  face(px, skin, headX, headY, asleepOrBlink(pose, frame), a.gender === 'nu', eyes);
-  hairFront(px, a, hair, skin, headX, headY, sway, seed);
-  arm(px, o, skin, hx - 6, shoulder, hx - 8 + swing * 4, neckY + 13, -1, false);
-  if (a.glasses !== undefined && pose !== 'sleep') glasses(px, headX, headY, a.glasses);
+  const seated = SEAT[pose] !== undefined;
+  if (o.bottom === 'vay' && !o.tucked && !seated) skirt(px, o.bottomColor, hx, hipY, swing);
+  if (o.top === 'ao-dai' && !seated) flaps(px, o.topColor, hx, hipY, moving ? -trail : 0);
+  torso(px, o, skin, hx, neckY, hipY, back, slim);
+  if (o.bottom === 'vay' && o.tucked && !seated) skirt(px, o.bottomColor, hx, hipY, swing);
+  if (back) hairBack(px, a, hair, skin, headX, headY, sway, seed);
+  else {
+    face(px, skin, headX, headY, asleepOrBlink(pose, frame), a.gender === 'nu', eyes);
+    hairFront(px, a, hair, skin, headX, headY, sway, seed);
+  }
+  // Tay phía gần.
+  if (pose === 'ride' || pose === 'bike') arm(px, o, skin, hx - 5, shoulder, hx + 10, neckY + 9, -1, false);
+  else if (pose === 'sit') arm(px, o, skin, hx - 5, shoulder, hx + 3, neckY + reach - 2, -2, false);
+  else arm(px, o, skin, hx - 6 + slim, shoulder, hx - 8 + slim + swing * 4, neckY + reach - raise(t + Math.PI), -1, false);
+  if (a.glasses !== undefined && pose !== 'sleep' && !back) glasses(px, headX, headY, a.glasses);
+  if (pose !== 'sleep') for (const id of worn) wearOver(px, id, at);
   sealGaps(px);
   sunlitRim(px);
   return px;
@@ -245,6 +324,7 @@ export function shrink(src: Px): Px {
 
 export function fitPerson(a: Person, pose: Pose, frame: number): Figure {
   const out = shrink(paintPerson(a, pose, frame, false));
+  if (pose === 'up') return { image: out, footX: (MID_X + 0.5) * FIT, footY: (FOOT_Y + 1) * FIT, scale: FIT };
   // Mắt vẽ lại ở lưới mịn cho hai bên bằng nhau; chỗ tóc mái che thì bỏ qua.
   const [cx, cy] = headAt(a, pose, frame), skin = SKIN[a.skin], bare = [skin.light, skin.base, skin.shade, skin.blush], z = FIT * DETAIL, top = Math.round((cy - 1) * z), shut = asleepOrBlink(pose, frame);
   const mark = (x: number, y: number, c: Hex) => { const v = out.data[y * out.pw + x] ?? 0; if (v >>> 24 && bare.includes(((v & 255) << 16) | (v & 0xff00) | ((v >>> 16) & 255))) out.speck(x / DETAIL, y / DETAIL, c); };
