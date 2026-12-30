@@ -13,7 +13,8 @@
     "check": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "art": "node scripts/build-art.mjs"
+    "art": "node scripts/build-art.mjs",
+    "mau": "node scripts/mau.mjs"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "6.0.1",
