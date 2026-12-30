@@ -1,6 +1,6 @@
 # PLAN: Game quản lý khu trọ "Khu Trọ"
 
-Trạng thái: **đã duyệt** toàn bộ đề xuất ngày 30/12/2026. Mẫu phòng và nhân vật đã duyệt, cùng lúc thiết kế đổi sang 5 kiểu sàn và 5 hạng phòng theo tài liệu của chủ dự án. Giai đoạn 1 đã duyệt. Giai đoạn 2 xong, chờ chơi thử.
+Trạng thái: **đã duyệt** toàn bộ đề xuất ngày 30/12/2026. Mẫu phòng và nhân vật đã duyệt, cùng lúc thiết kế đổi sang 5 kiểu sàn và 5 hạng phòng theo tài liệu của chủ dự án. Giai đoạn 1 và 2 đã duyệt. Giai đoạn 3 xong, chờ chơi thử.
 Mọi con số trong tài liệu là số giả lập để chơi, không phải thống kê thật.
 
 - Mục 1: những điều đã chốt, cột "Đề xuất" là phương án được chọn.
@@ -215,30 +215,36 @@ Cấp phòng cao dùng nhiều điện hơn vì có máy lạnh, máy giặt. B�
 
 - Xây một phòng: 15 triệu × (hệ số cỡ)^0,8.
 - Nâng cấp phòng lên cấp kế: 7 triệu × hệ số cỡ × 1,22^(cấp − 1).
-- Nâng cấp khu giặt phơi chung: tính giá ở giai đoạn 3, lợi cho mọi phòng nhỏ của tầng.
-- Tầng mới: 120 triệu × hệ số sàn × 1,25^(số tầng ở đã có − 1). Tài liệu cho khoảng 25-35% mỗi tầng, tôi bắt đầu ở mức thấp.
+- Nâng cấp khu giặt phơi chung: 3 triệu × 1,25^(cấp − 1), lợi cho mọi phòng nhỏ của tầng. Cấp 1 đủ chỗ cho 2 phòng, cấp 7 trở lên đủ cho 6; phòng thừa ra phải chờ lượt nên kém vui.
+- Tầng mới: 90 triệu × hệ số sàn × 1,25^(số tầng ở đã có − 1), giao sẵn 2 phòng. Mức 120 triệu của kế hoạch đầu làm nhịp chơi quá chậm.
+- Thang máy: 80 triệu, thêm 20 triệu cho mỗi tầng ở; bảo trì 500.000đ cộng 150.000đ mỗi tầng một tháng. Không có thang máy thì từ tầng 4 trở lên mỗi tầng rẻ đi 4%, người già và nhà có con nhỏ ngại thuê.
 
 | Kiểu sàn | Xây đủ phòng | Tổng thuê cấp 1 | Tổng thuê cấp 10 |
 |---|---|---|---|
-| 6 phòng | 180 triệu | 10,8 triệu | 22,5 triệu |
-| 4 phòng | 244 triệu | 11,4 triệu | 25,8 triệu |
-| 3A | 270 triệu | 11,2 triệu | 27,0 triệu |
-| 3B | 289 triệu | 11,5 triệu | 28,3 triệu |
-| 2 phòng | 300 triệu | 11,7 triệu | 30,6 triệu |
+| 6 phòng | 150 triệu | 10,8 triệu | 24,3 triệu |
+| 4 phòng | 196 triệu | 11,4 triệu | 26,4 triệu |
+| 3A | 212 triệu | 11,2 triệu | 27,9 triệu |
+| 3B | 225 triệu | 11,5 triệu | 28,6 triệu |
+| 2 phòng | 225 triệu | 11,7 triệu | 30,6 triệu |
 
 Giá xây tính cho tầng ở thứ hai, đã gồm 2 phòng được giao sẵn. Sàn ít phòng tốn hơn lúc đầu, nhưng về sau thu được nhiều hơn. Người chơi phải chọn giữa lãi sớm và trần cao.
 
 ### 5.5 Nhịp tiến triển dự kiến
 
-**Bảng này tính với giá của bản kế hoạch trước, sẽ chạy lại bằng mô phỏng nhanh ở giai đoạn 3, khi đã xây và nâng cấp được.** Đó là một mô hình rút gọn: chủ trọ luôn chọn khoản hoàn vốn nhanh nhất, chưa có sự kiện hay quảng cáo. "Tốt" là lấp 92% phòng, "vừa" là 75%.
+Kết quả `npm run sim -- --xay --years 20 --runs 6`: người chơi máy đặt đúng giá, có tiền là xây hoặc nâng cấp, chưa có sự kiện.
 
-| Mốc | Chơi tốt | Chơi vừa |
-|---|---|---|
-| Tầng ở thứ hai | năm 2 | năm 2-3 |
-| Đủ 8 tầng ở | năm 7 | năm 9 |
-| Gần như mọi phòng cấp 10 | năm 11-15 | năm 15 |
+| Cách xây | Tầng ở thứ hai | Đủ 8 tầng | Mọi thứ cấp 10 | Lãi tháng năm 20 | Tiền cuối |
+|---|---|---|---|---|---|
+| Toàn sàn 6 phòng | năm 2,2 | năm 11,3 | năm 13,5 | 169 triệu | 13,5 tỷ |
+| Toàn sàn 4 phòng | năm 3,0 | năm 9,3 | năm 12,4 | 203 triệu | 18,6 tỷ |
+| Toàn sàn 3A | năm 3,2 | năm 10,6 | năm 13,1 | 212 triệu | 18,1 tỷ |
+| Toàn sàn 3B | năm 3,4 | năm 11,1 | năm 13,1 | 219 triệu | 17,5 tỷ |
+| Toàn sàn 2 phòng | năm 4,2 | năm 11,7 | năm 13,5 | 224 triệu | 17,7 tỷ |
+| Pha trộn | năm 2,2 | năm 10,3 | năm 12,6 | 212 triệu | 18,8 tỷ |
 
-Mô hình cũng lộ ra một vấn đề: sau khi xây hết, tiền tăng mãi mà không có chỗ tiêu. Vì vậy khu trọ thứ hai (khoảng 600 triệu đến 1,5 tỷ) cần mở được từ khoảng năm 6-8, và phòng cũ phải tu sửa định kỳ. Các số này sẽ chỉnh lại bằng mô phỏng đầy đủ.
+Không kiểu nào tốt nhất ở mọi mặt: sàn 6 phòng lên tầng sớm nhất, sàn 4 phòng xây xong sớm nhất, sàn 2 phòng lãi cuối cao nhất, pha trộn dư nhiều tiền nhất. Xây toàn một cỡ phòng thì khách cỡ đó cạn dần, rõ nhất ở sàn 6 phòng (kín 84%, các kiểu khác 96-97%).
+
+Sau khi xây hết, tiền tăng mãi mà không có chỗ tiêu. Vì vậy khu trọ thứ hai cần mở được từ khoảng năm 6-8 (giai đoạn 6), và phòng cũ phải tu sửa định kỳ.
 
 ### 5.6 Mức hài lòng (0-100)
 
@@ -275,18 +281,18 @@ Vòng đời, sự kiện, chuyển mùa sẽ thêm vào bước 1 và 3.
 - Giá trong khoảng hợp lý thì mỗi đợt quảng cáo mất tiền luôn có ít nhất một người hỏi. Tin hết hạn mà không còn khách thì game báo và dừng.
 - Khách nghe tối đa 2 lời mời. Mỗi tháng tiền cọc thêm hoặc bớt so với 1 tháng tính như giá tăng hoặc giảm 4%, sai thời hạn khách muốn tính như tăng 5%.
 
-Kết quả `npm run sim -- --runs 100`, 3 năm, từ 2 phòng trống và 50 triệu:
+Kết quả `npm run sim -- --years 3 --runs 50`, từ 2 phòng trống và 50 triệu:
 
 | Người chơi máy | Giá thuê | Phá sản | Lãi mỗi tháng | Kín phòng |
 |---|---|---|---|---|
-| Thận trọng | 95% | 0% | 1,4 triệu | 96% |
-| Đúng giá | 100% | 0% | 1,5 triệu | 96% |
-| Hơi cao | 112% | 0% | 1,6 triệu | 91% |
-| Tham lam | 150% | 100%, khoảng năm thứ 2 | −3,3 triệu | 2% |
-| Phá giá | 40% | 0% | −0,8 triệu | 98% |
-| Bỏ mặc phòng trống | | 100%, khoảng năm thứ 3 | −2,1 triệu | 0% |
+| Thận trọng | 95% | 0% | 1,3 triệu | 96% |
+| Đúng giá | 100% | 0% | 1,4 triệu | 96% |
+| Hơi cao | 112% | 0% | 1,5 triệu | 91% |
+| Tham lam | 150% | 100%, khoảng năm thứ 2 | −3,4 triệu | 1% |
+| Phá giá | 40% | 0% | −0,8 triệu | 97% |
+| Bỏ mặc phòng trống | | 100%, khoảng năm thứ 3 | −2,2 triệu | 0% |
 
-Khi chỉ có 2 phòng, đòi cao hơn mặt bằng một chút vẫn đủ khách. Ở toà 5 tầng (`--toa --years 20`), giá 112% chỉ kín 68% phòng và lãi kém giá đúng khoảng một phần ba, vì mỗi nhóm khách có trần nhu cầu.
+Khi chỉ có 2 phòng, đòi cao hơn mặt bằng một chút vẫn đủ khách. Ở toà 5 tầng (`--toa --years 20`), giá 112% chỉ kín 70% phòng và lãi kém giá đúng hơn một phần tư, vì mỗi nhóm khách có trần nhu cầu.
 
 ---
 
@@ -374,7 +380,7 @@ Nhìn chếch từ trên xuống. Đơn vị là đơn vị cảnh, 16 đơn v�
 | Chiều cao một tầng | 208: tường sau 70, sàn sâu 96 (6 ô), hành lang trước 32 (2 ô), mặt tấm sàn 10 |
 | Đầu tầng | 96 (6 ô): cầu thang 40, còn lại là khu giặt phơi hoặc sảnh |
 | Bề ngang toà nhà | 672 |
-| Tháp thang máy | 48, xây sát hồi trái ở giai đoạn 3 |
+| Tháp thang máy | 48, sát hồi trái |
 | Sân và cổng bên trái | 360 |
 
 - Tầng trệt để xe, tầng ở đầu tiên là tầng 2.
@@ -387,7 +393,7 @@ Dùng bộ vẽ của repo `halsa121/school`, thu còn 80% để hai người n�
 
 ### 9.3 Phòng
 
-5 hạng × 10 cấp = 50 hình, thêm 10 cấp của khu giặt phơi chung. Các cấp dùng chung bộ đồ đạc trong `art/ve/do-dac.ts`, mỗi cấp thêm hoặc thay vài món theo lộ trình trong tài liệu. Hiện có cấp 1 của cả 5 hạng và cấp 5 của Phòng Nhỏ.
+5 hạng × 10 cấp = 50 hình, thêm 10 cấp của khu giặt phơi chung. Các cấp dùng chung bộ đồ đạc trong `art/ve/do-dac.ts` và `art/ve/noi-that.ts`, mỗi cấp thêm hoặc thay vài món theo lộ trình trong tài liệu. Đã vẽ đủ.
 
 Phòng chưa có khách dùng bản riêng: bỏ đồ khách mang tới, chỉ còn đồ gắn liền, cây chổi và biển "Cho thuê".
 

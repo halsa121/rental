@@ -18,14 +18,17 @@ Nguồn vẽ nằm trong `art/ve/`, viết bằng code. `npm run art` xuất ra 
 | Đầu tầng | 96 × 166, cầu thang 40 × 160 đặt đè lên bên trái |
 | Hành lang và mặt tấm sàn | 672 × 42 |
 | Mái | 684 × 146 |
+| Thang máy | một đốt 48 × 208, tầng trệt 48 × 166, phòng máy trên nóc 56 × 44 |
 | Dải đất, đường | 256 × 128 |
 
 ## Các file nguồn
 
 | File | Nội dung |
 |---|---|
-| `phong.ts`, `do-dac.ts` | phòng và bộ đồ đạc dùng chung |
-| `khung-nha.ts` | hành lang, lan can, cầu thang, khu giặt phơi, sảnh, tầng trệt, mái, ô chưa xây |
+| `phong.ts`, `do-dac.ts` | khung phòng, các mẫu đã duyệt, đồ đạc cơ bản |
+| `phong-cap.ts`, `noi-that.ts` | phòng mọi cấp (`paintRoom`), nội thất của phòng đã nâng cấp |
+| `khu-giat.ts` | khu giặt phơi chung mọi cấp |
+| `khung-nha.ts` | hành lang, lan can, cầu thang, thang máy, sảnh, tầng trệt, mái, ô chưa xây |
 | `canh.ts`, `cay.ts`, `xe.ts` | sân, đường, cổng, cây, xe |
 | `nguoi.ts`, `phu-kien.ts`, `mau-nguoi.ts` | nhân vật, nón mũ và đồ đeo, danh sách người |
 | `hang-rong.ts` | xe máy và xe đạp có người, gánh tàu hũ, xe trái cây, quán trà đá |
@@ -33,11 +36,11 @@ Nguồn vẽ nằm trong `art/ve/`, viết bằng code. `npm run art` xuất ra 
 
 ## Phòng
 
-Tên hình là `phong-<hạng>-<cấp>`, hạng là `nho`, `nhoRong`, `vua`, `toVua`, `lon`. Cấp chưa vẽ thì game dùng hình của cấp gần nhất bên dưới. Khu giặt phơi chung theo cùng cách: `giat-phoi-<cấp>`.
+Tên hình là `phong-<hạng>-<cấp>`, hạng là `nho`, `nhoRong`, `vua`, `toVua`, `lon`. Khu giặt phơi chung theo cùng cách: `giat-phoi-<cấp>`. Đã đủ 10 cấp. Trong `phong-cap.ts` mỗi hạng là một hàm, đồ đạc hiện theo điều kiện `L >= cấp`, nên thêm món cho một cấp là thêm một dòng.
 
-Đã có cấp 1 của 5 hạng, cấp 5 của Phòng Nhỏ, cấp 1 của khu giặt. Mẫu đã duyệt là Phòng Nhỏ cấp 1 và 5, Phòng Vừa cấp 1; các hình còn lại vẽ theo cùng nét.
+Các hình trong `APPROVED` là mẫu đã duyệt, sửa bộ đồ dùng chung thì các hình này phải giữ nguyên từng byte.
 
-Mỗi hình phòng có thêm bản trống `phong-trong-<hạng>-<cấp>`, vẽ từ cùng một hàm. Trong `phong.ts`, đồ khách mang tới khai báo bằng `own(...)`, đồ gắn liền bằng `at(...)`; phòng trống bỏ hết `own` và thêm chổi, biển "Cho thuê".
+Mỗi hình phòng có thêm bản trống `phong-trong-<hạng>-<cấp>`, vẽ từ cùng một hàm. Trong mã vẽ, đồ khách mang tới khai báo bằng `own(...)`, đồ gắn liền bằng `at(...)`; phòng trống bỏ hết `own` và thêm chổi, biển "Cho thuê".
 
 - Nhà vệ sinh nằm ở góc sau phải, vách lửng cao ngang ngực.
 - Phòng 6 và 9 ô chỉ có giỏ đồ bẩn. Phòng từ 12 ô có góc giặt phơi riêng.
@@ -63,6 +66,6 @@ Người đi cùng xe hoặc gánh hàng (`ON_THE_MOVE`) vẽ liền một hình
 
 ## Người đi lại trong cảnh
 
-- `src/game/routes.ts` tính đường: phòng → hành lang → cầu thang từng tầng → sân → cổng → vỉa hè. Vị trí cửa phòng lấy từ `door` trong manifest.
+- `src/game/routes.ts` tính đường: phòng → hành lang → cầu thang từng tầng (hoặc thang máy nếu đã lắp) → sân → cổng → vỉa hè. Vị trí cửa phòng lấy từ `door` trong manifest.
 - `src/game/Town.ts` quyết định ai đi đâu, xe nào chạy. Chỉ để ngắm, không đọc hay ghi gì vào mô phỏng ngoài việc xem phòng nào đã xây.
-- Từ giai đoạn 2, người ra vào phòng sẽ là khách thuê thật thay cho 5 người trong `LOCALS`.
+- Người ra vào phòng là khách thuê thật trong ván đang chơi.

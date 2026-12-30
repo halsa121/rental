@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { act } from '../scripts/bot';
 import { floors, hasSharedLaundry, maxAdults, type FloorType, type RoomSize } from '../src/data';
 import { dateOf, isLastWeekOfMonth, WEEKS_PER_YEAR } from '../src/sim/clock';
 import { execute } from '../src/sim/commands';
 import { findProblems } from '../src/sim/invariants';
 import { createRng, pick, random, randomInt } from '../src/sim/rng';
 import { fromJson, pack, toJson, unpack } from '../src/sim/save';
-import { newGame, roomNumber, type GameState } from '../src/sim/state';
+import { newGame, roomNumber, roomsOf, type GameState } from '../src/sim/state';
 import { tick } from '../src/sim/tick';
 
 const start = (seed = 1): GameState =>
@@ -137,6 +138,21 @@ describe('lưu và tải', () => {
       for (let i = 0; i < 60; i++) tick(loaded.state);
       expect(findProblems(loaded.state)).toEqual([]);
     }
+  });
+
+  it('đọc được file lưu bản 3 đang có khách thuê và khách hỏi', () => {
+    const state = start(7);
+    for (let i = 0; i < 40; i++) { act(state, { name: 'thử', rent: 1, utilities: 1, ad: 'hoi-nhom' }); tick(state); }
+    execute(state, { type: 'buyAd', propertyId: state.properties[0]!.id, channelId: 'hoi-nhom' });
+    for (let i = 0; i < 2; i++) tick(state);
+    expect(roomsOf(state.properties[0]!).some(({ room }) => room.contract)).toBe(true);
+    expect(state.properties[0]!.applicants.length).toBeGreaterThan(0);
+    const old = JSON.parse(toJson({ ...state, version: 3 }), (key, value: unknown) => (key === 'minUnits' ? undefined : value)) as object;
+    const loaded = fromJson(JSON.stringify(old));
+    if (!loaded.ok) throw new Error(loaded.reason);
+    for (const { room } of roomsOf(loaded.state.properties[0]!)) if (room.contract) expect(room.contract.minUnits).toBe(1);
+    for (let i = 0; i < 60; i++) tick(loaded.state);
+    expect(findProblems(loaded.state)).toEqual([]);
   });
 
   it('từ chối file hỏng, file lạ, file từ bản mới hơn', () => {

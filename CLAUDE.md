@@ -6,7 +6,7 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 
 - `npm run dev`: chạy game. Ở chế độ này có `window.khuTro` (session, scene, game) để gỡ lỗi.
 - `npm test`: toàn bộ test. `npm run check`: kiểm tra kiểu. `npm run build`: kiểm tra kiểu và đóng gói.
-- `npm run sim -- --years 3 --runs 50`: người chơi máy chơi thử để cân bằng, kiểm tra dữ liệu mỗi tuần. Thêm `--toa` để thử toà 5 tầng. Đổi số trong `data/economy.json` thì chạy lại lệnh này.
+- `npm run sim -- --years 3 --runs 50`: người chơi máy chơi thử để cân bằng, kiểm tra dữ liệu mỗi tuần. Thêm `--toa` để thử toà 5 tầng, `--xay` để so các cách xây (dùng với `--years 20 --runs 6`). Đổi số trong `data/economy.json` thì chạy lại lệnh này.
 - `npm run art`: xuất lại `public/assets/` từ nguồn vẽ trong `art/ve/`. Không sửa tay file đã xuất.
 - `npm run mau`: xuất bảng mẫu để duyệt ra `art/mau/`.
 
@@ -30,6 +30,8 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 
 ## Bẫy đã gặp
 
+- Khoá JSON là số (`6`, `4`, `2`) luôn bị đẩy lên trước, nên duyệt kiểu sàn thì dùng `floorTypeList`, không dùng `Object.keys`.
+- Bơm tiền để thử thì cộng cả vào `ledger.at(-1).opening`, nếu không sổ lệch và file lưu bị từ chối.
 - Phaser khoá ở 3.90.0. `npm i phaser` mặc định cài bản 4.
 - Không dùng `delta` của Phaser cho đồng hồ: nó được làm mượt nên máy yếu chạy chậm hơn giờ thật.
 - `tileSprite` của Phaser 3 làm nhoè hình có cạnh không phải luỹ thừa của 2. Hình lặp thì đặt nhiều tấm cạnh nhau.

@@ -129,7 +129,7 @@ export function openBuild(session: Session, build: Build): void {
       ...(canAddFloor(property)
         ? [
             el('p', {}, `Tầng ${property.floors.length + 2} được giao sẵn ${economy.building.floor.rooms} phòng cấp 1 (ô đậm), các ô còn lại xây dần. Xây rồi thì không đổi kiểu sàn được.`),
-            el('p', { className: 'legend' }, icon(SHARED), 'Khu giặt chung', icon(PRIVATE), 'Giặt riêng trong phòng'),
+            el('p', { className: 'legend' }, el('span', {}, icon(SHARED), 'Khu giặt chung'), el('span', {}, icon(PRIVATE), 'Giặt riêng trong phòng')),
             ...floorTypeList.map((type) => floorCard(property, type, cash, () => done({ type: 'buildFloor', propertyId: property.id, floorType: type }, true))),
           ]
         : [el('p', {}, 'Khu vực này không cho xây cao hơn nữa. Vẫn có thể nâng cấp từng phòng trong thẻ phòng.')]),
