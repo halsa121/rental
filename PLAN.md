@@ -50,6 +50,22 @@ Mỗi tầng có dãy phòng rộng 36 ô sàn (ô 16 × 16), ghép từ các ph
 - Khu giặt phơi chung có 10 cấp riêng. Cấp 1 đến 3 lộ thiên nên trời mưa là ướt đồ, từ cấp 4 có mái che.
 - Tên từng cấp của mỗi hạng phòng và của khu giặt nằm trong `data/floors.json`.
 
+### Đề xuất đổi: căn hộ chia phòng và nhiều toà (chờ duyệt mẫu)
+
+Chủ dự án muốn phòng có phòng ngủ và phòng khách riêng, rộng hơn, và khu trọ mở được sang hai bên. Mẫu vẽ ở `art/ve/can-ho.ts`, chưa dùng trong game.
+
+| Hạng | Bên trong | Rộng cũ | Rộng mới |
+|---|---|---|---|
+| Phòng Nhỏ | 1 ngủ 1 khách | 96 | 144 |
+| Phòng Nhỏ+ | 1 ngủ 1 khách, rộng hơn (tôi đề xuất) | 144 | 216 |
+| Phòng Vừa | 2 ngủ nhỏ 1 khách | 192 | 288 |
+| Phòng To Vừa | 2 ngủ 1 khách, rộng hơn (tôi đề xuất) | 240 | 360 |
+| Phòng Lớn (Sàn 2 phòng, Sàn 3A) | 3 ngủ 1 khách | 288 | 432 |
+
+- Mọi hạng rộng gấp rưỡi nên 5 kiểu sàn vẫn ghép vừa. Dãy phòng rộng 864, cả toà 960.
+- Căn từ 2 phòng ngủ trở lên: lúc đầu chỉ phòng ngủ chính đủ đồ, các phòng ngủ phụ để thô. Nội thất phòng ngủ phụ làm sau khi xong kế hoạch này, theo cập nhật của chủ dự án. Tới lúc đó, số người ở và giá thuê giữ như hiện tại.
+- Khu trọ có tối đa 3 toà: toà giữa có sẵn, mua thêm lô đất bên trái và bên phải. Mỗi toà có tầng trệt, cầu thang, thang máy riêng, xây tới 8 tầng, dùng chung cổng, sân, uy tín và sổ thu chi. Giá đất tính bằng mô phỏng.
+
 ---
 
 ## 2. Mặc định tôi đã chọn
