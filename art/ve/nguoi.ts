@@ -1,7 +1,7 @@
 import { hairBehind, hairFront } from './hair';
 import type { Appearance } from './looks';
 import { EYE, GLINT, HAIR, SKIN, WHITE, flat, tone, tube, type Skin } from './materials';
-import { Px, mixHex, type Fill, type Hex, type Ramp } from './px';
+import { DETAIL, Px, mixHex, smoothDouble, type Fill, type Hex, type Ramp } from './px';
 import { sealGaps } from './seal';
 
 /**
@@ -34,10 +34,10 @@ export interface Person extends Appearance {
   old?: boolean;
   glasses?: Hex;
 }
-export type Pose = 'idle' | 'walk';
-export const POSES: Record<Pose, { count: number; fps: number }> = { idle: { count: 8, fps: 3 }, walk: { count: 8, fps: 10 } };
+export type Pose = 'idle' | 'walk' | 'sleep';
+export const POSES: Record<Pose, { count: number; fps: number }> = { idle: { count: 8, fps: 3 }, walk: { count: 8, fps: 10 }, sleep: { count: 4, fps: 1 } };
 
-function face(px: Px, skin: Skin, cx: number, cy: number, blink: boolean, lash: boolean): void {
+function face(px: Px, skin: Skin, cx: number, cy: number, blink: boolean, lash: boolean, eyes: boolean): void {
   px.part(skin.line, (p) => {
     p.poly([[cx - 5, cy - 7], [cx + 4, cy - 7], [cx + 7, cy - 4], [cx + 7, cy + 3], [cx + 5, cy + 5], [cx + 3, cy + 6], [cx - 2, cy + 6], [cx - 5, cy + 4]],
       (x, y) => (x >= cx + 6 || y >= cy + 5 || (y >= cy + 4 && x >= cx + 4) ? skin.base : skin.light));
@@ -45,7 +45,8 @@ function face(px: Px, skin: Skin, cx: number, cy: number, blink: boolean, lash: 
   px.part(skin.line, (p) => { p.rect(cx - 8, cy - 1, 2, 4, skin.base); p.dot(cx - 7, cy + 1, skin.deep); });
   const l = cx - 3, r = cx + 3;
   px.rect(l - 1, cy + 2, 2, 1, skin.blush); px.rect(r + 2, cy + 2, 2, 1, skin.blush);
-  if (blink) for (const x of [l, r]) px.rect(x, cy + 1, 3, 1, EYE);
+  if (!eyes) { /* fitPerson tự vẽ mắt ở lưới mịn. */ }
+  else if (blink) for (const x of [l, r]) px.rect(x, cy + 1, 3, 1, EYE);
   else for (const [x, side] of [[l, -1], [r, 1]] as const) {
     px.rect(x + 1, cy - 1, 2, 3, EYE); px.dot(x + 1, cy - 1, GLINT);
     if (lash) px.dot(side < 0 ? x : x + 3, cy - 1, EYE);
@@ -183,14 +184,20 @@ function glasses(px: Px, x: number, y: number, frame: Hex): void {
   px.dot(x + 1, y - 1, frame); px.dot(x - 5, y - 1, frame);
 }
 
-export function paintPerson(a: Person, pose: Pose, frame: number): Px {
+const asleepOrBlink = (pose: Pose, frame: number): boolean => pose === 'sleep' || (pose === 'idle' && frame === POSES.idle.count - 1);
+/** Tâm khuôn mặt trong khung hình. */
+function headAt(a: Person, pose: Pose, frame: number): readonly [number, number] {
+  const t = (frame / POSES[pose].count) * Math.PI * 2, bob = pose === 'walk' ? Math.round(Math.abs(Math.cos(t))) - 1 : frame % 4 >= 2 ? 1 : 0;
+  return [MID_X + (a.old ? 1 : 0), FOOT_Y - LEG - (a.rise ?? 0) - TRUNK + bob - 7];
+}
+
+export function paintPerson(a: Person, pose: Pose, frame: number, eyes = true): Px {
   const px = new Px(CHAR_W, CHAR_H), o = a.outfit, skin = SKIN[a.skin], hair = HAIR[a.hairColor];
   const seed = a.hairStyle.length * 7 + a.fringe.length * 2 + a.skin.length * 3 + a.hairColor.length;
   const moving = pose === 'walk', { count } = POSES[pose], t = (frame / count) * Math.PI * 2;
   const swing = moving ? Math.sin(t) : 0, trail = moving ? Math.sin(t - (Math.PI * 2) / count) : 0;
   // Đứng yên: hai nhịp thở trong một vòng, chớp mắt ở frame cuối.
-  const bob = moving ? Math.round(Math.abs(Math.cos(t))) - 1 : frame % 4 >= 2 ? 1 : 0;
-  const hx = MID_X, hipY = FOOT_Y - LEG - (a.rise ?? 0), neckY = hipY - TRUNK + bob, headX = hx + (a.old ? 1 : 0), headY = neckY - 7;
+  const [headX, headY] = headAt(a, pose, frame), hx = MID_X, hipY = FOOT_Y - LEG - (a.rise ?? 0), neckY = headY + 7;
   const sway = Math.round(-trail * 1.4 + (!moving && frame % 4 === 1 ? -1 : 0)), shoulder = neckY + 2;
   const lift = (phase: number) => (moving ? Math.max(0, Math.cos(phase)) * 3 : 0);
 
@@ -202,11 +209,43 @@ export function paintPerson(a: Person, pose: Pose, frame: number): Px {
   if (o.bottom === 'vay' && !o.tucked) skirt(px, o.bottomColor, hx, hipY, swing);
   torso(px, o, skin, hx, neckY, hipY);
   if (o.bottom === 'vay' && o.tucked) skirt(px, o.bottomColor, hx, hipY, swing);
-  face(px, skin, headX, headY, pose === 'idle' && frame === count - 1, a.gender === 'nu');
+  face(px, skin, headX, headY, asleepOrBlink(pose, frame), a.gender === 'nu', eyes);
   hairFront(px, a, hair, skin, headX, headY, sway, seed);
   arm(px, o, skin, hx - 6, shoulder, hx - 8 + swing * 4, neckY + 13, -1, false);
-  if (a.glasses !== undefined) glasses(px, headX, headY, a.glasses);
+  if (a.glasses !== undefined && pose !== 'sleep') glasses(px, headX, headY, a.glasses);
   sealGaps(px);
   sunlitRim(px);
   return px;
+}
+
+/** Người thu còn 80% để nằm vừa giường. Hình ra ở lưới mịn như phòng. */
+export const FIT = 0.8;
+/** Hình đã sẵn sàng đặt vào phòng; `footX`, `footY` là điểm giữa hai bàn chân, tính theo đơn vị cảnh. */
+export interface Figure { image: Px; footX: number; footY: number; scale: number }
+export const fullSize = (image: Px): Figure => ({ image, footX: MID_X + 0.5, footY: FOOT_Y + 1, scale: 1 });
+
+/** Phóng 8 lần có vuốt bậc thang rồi lấy màu chiếm đa số ở mỗi ô 5 × 5, nên không sinh màu mới. */
+export function fitPerson(a: Person, pose: Pose, frame: number): Figure {
+  const src = paintPerson(a, pose, frame, false);
+  const big = smoothDouble(smoothDouble(smoothDouble(src))), step = 5, w = Math.ceil(CHAR_W * FIT), h = Math.ceil(CHAR_H * FIT), out = new Px(w, h, DETAIL);
+  for (let y = 0; y < out.ph; y++) for (let x = 0; x < out.pw; x++) {
+    const votes = new Map<number, number>();
+    for (let j = 0; j < step; j++) for (let i = 0; i < step; i++) {
+      const X = x * step + i, Y = y * step + j, v = X < big.pw && Y < big.ph ? (big.data[Y * big.pw + X] as number) : 0;
+      votes.set(v, (votes.get(v) ?? 0) + 1);
+    }
+    let best = 0, most = 0;
+    for (const [v, n] of votes) if (n > most) { best = v; most = n; }
+    if (best >>> 24) out.speck(x / DETAIL, y / DETAIL, ((best & 255) << 16) | (best & 0xff00) | ((best >>> 16) & 255));
+  }
+  // Mắt vẽ lại ở lưới mịn cho hai bên bằng nhau; chỗ tóc mái che thì bỏ qua.
+  const [cx, cy] = headAt(a, pose, frame), skin = SKIN[a.skin], bare = [skin.light, skin.base, skin.shade, skin.blush], z = FIT * DETAIL, top = Math.round((cy - 1) * z), shut = asleepOrBlink(pose, frame);
+  const mark = (x: number, y: number, c: Hex) => { const v = out.data[y * out.pw + x] ?? 0; if (v >>> 24 && bare.includes(((v & 255) << 16) | (v & 0xff00) | ((v >>> 16) & 255))) out.speck(x / DETAIL, y / DETAIL, c); };
+  for (const [left, side] of [[Math.round((cx - 2) * z), -1], [Math.round((cx + 4) * z), 1]] as const) {
+    if (shut) { for (let i = -1; i < 4; i++) mark(left + i, top + (i < 0 || i > 2 ? 2 : 3), EYE); continue; }
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) mark(left + i, top + j, i === 0 && j < 2 ? GLINT : EYE);
+    if (a.gender === 'nu') mark(side < 0 ? left - 1 : left + 3, top, EYE);
+  }
+  if (a.glasses !== undefined && pose !== 'sleep') for (const left of [Math.round((cx - 2) * z) - 2, Math.round((cx + 4) * z) - 2]) out.slab(left / DETAIL, (top - 1) / DETAIL, 3.5, 3.5, 1, null, a.glasses, 0.5);
+  return { image: out, footX: (MID_X + 0.5) * FIT, footY: (FOOT_Y + 1) * FIT, scale: FIT };
 }

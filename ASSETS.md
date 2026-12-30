@@ -62,7 +62,8 @@ Các hình có `"temp": true` trong `manifest.json` đúng kích thước nhưng
 Chủ dự án chê mẫu phòng đầu tiên quá cứng và gửi hình mẫu nhân vật từ repo `halsa121/school`. Mẫu làm lại nằm ở `art/ve/`, xem bằng `npm run mau` (ra `art/mau/bang-mau.png`). Game vẫn dùng hình cũ cho tới khi mẫu này được duyệt.
 
 - `px.ts`, `materials.ts`, `ramps.ts`, `seal.ts`, `hair.ts`, `hairAdult.ts`, `looks.ts`, `looksAdult.ts` chép từ repo `school`; `nguoi.ts` rút gọn từ đó, thêm quần áo khách trọ.
-- Nhân vật: khung 44 × 70, chân ở (21, 67), nhìn chếch sang phải cả khi đứng lẫn khi đi, quay trái thì lật hình.
+- Nhân vật: vẽ gốc ở khung 44 × 70, chân ở (21, 67), nhìn chếch sang phải cả khi đứng lẫn khi đi, quay trái thì lật hình. Vào phòng thì thu còn 80% (`fitPerson`, cao khoảng 38) để hai người nằm vừa giường đôi; mắt vẽ lại ở lưới mịn. So hai cỡ ở `art/mau/so-co-nguoi.png`.
+- Ngủ: người nằm ngửa, đầu quay vào tường sau (nệm trải sàn thì đầu quay sang trái), chăn vẽ đè lên từ ngực xuống.
 - Phòng (`do-dac.ts`, `phong.ts`) làm lại theo tài liệu "5 kiểu sàn, 5 hạng phòng" của chủ dự án: nhìn chếch từ trên, ba tường, sàn chia ô 16 × 16 và sâu 6 ô (96), tường sau cao 70. Phòng Nhỏ ngang 96, Phòng Vừa ngang 192. Mỗi đơn vị 2 × 2 điểm ảnh.
 - Nhà vệ sinh nằm ở góc sau phải, vách lửng cao ngang ngực. Phòng 6 và 9 ô chỉ có giỏ đồ bẩn; phòng từ 12 ô có góc giặt phơi riêng.
 - Không dùng `#000000`, `#FFFFFF`; viền pha nâu than `#382D2B`; sáng từ trên bên trái. Đồ đạc và người vẽ theo thứ tự chân từ sau ra trước.

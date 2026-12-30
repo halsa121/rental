@@ -1,4 +1,5 @@
-import { hash2, mixHex, roundCorners, smoothNoise, type Hex, type Pt, type Px, type Ramp } from './px';
+import { Px, hash2, mixHex, roundCorners, smoothNoise, type Hex, type Pt, type Ramp } from './px';
+import type { Figure } from './nguoi';
 import { R } from './ramps';
 
 /**
@@ -110,7 +111,7 @@ function pillow(px: Px, x: number, y: number, w: number, h: number, tint: Hex): 
   px.curve([[x + w * 0.35, y + h * 0.5], [x + w * 0.6, y + h * 0.42]], c(1), 0.5);
 }
 /** Nệm gấp trải thẳng xuống sàn, có chiếu cói, gối và chăn mỏng gấp. */
-export function floorMattress(px: Px, x: number, base: number, w: number, d: number): void {
+export function floorMattress(px: Px, x: number, base: number, w: number, d: number, sleeper?: Figure): void {
   const y = base - d;
   shadow(px, x + w / 2, base - 0.5, w / 2 + 1.5, 3.4, 0.4);
   block(px, x, base, w, d - 4, 4, R.purple, undefined, (i) => (Math.abs((i - x) % (w / 3)) < 0.6 ? R.purple[3] : R.purple[1]), 2.2);
@@ -122,13 +123,62 @@ export function floorMattress(px: Px, x: number, base: number, w: number, d: num
   }, undefined, 1, true));
   for (const t of [1, 2]) px.tintPoly([[x + (w / 3) * t, y + 2], [x + (w / 3) * t + 0.8, y + 2], [x + (w / 3) * t + 0.8, y + d - 6.6], [x + (w / 3) * t, y + d - 6.6]], SHADE, 0.16);
   pillow(px, x + 3.5, y + 4, 8.5, 13, 0x9ccbe8);
-  const pink = R.pinkCloth;
+  const pink = R.pinkCloth, dots = (i: number, j: number, c: Hex): Hex => (Math.hypot(((i - x + (Math.floor((j - y) / 5) % 2) * 3.5) % 7) - 3.5, ((j - y) % 5) - 2.5) < 0.8 ? 0xfff4ee : c);
+  if (sleeper) {
+    const lying = turned(sleeper.image), head = sleeper.image.bounds()?.y0 ?? 0, mid = y + 11.6, q = x + 3.4 + TO_QUILT * sleeper.scale, end = x + w - 2;
+    px.tintEllipse(x + 12, mid + 1, 8, 8, SHADE, 0.16);
+    px.blit(lying, x + 3.4 - head, mid - (sleeper.image.w - sleeper.footX));
+    px.part(line(pink), (p) => p.slab(q, y + 1.2, end - q, 21, 2, (i, j) => {
+      if (i < q + 2.8) return i < q + 0.9 ? PAPER : 0xf1ead6;
+      const u = (j - mid) / 7.6, c = dots(i, j, mixHex(pink[0], pink[1], 0.35)), toe = Math.min(Math.hypot((i - end + 4) / 2.4, (j - mid + 2.6) / 2.6), Math.hypot((i - end + 4) / 2.4, (j - mid - 2.6) / 2.6));
+      return j > y + 20.4 ? pink[2] : toe < 1 ? lift(c, 0.35) : u < -0.95 || u > 1.05 ? c : u < -0.35 ? lift(c, 0.28) : u > 0.74 ? mixHex(c, pink[2], 0.6) : u > 0.4 ? mixHex(c, pink[2], 0.2) : c;
+    }, undefined, 1, true));
+    return;
+  }
   shadow(px, x + w - 9, y + 17, 7.4, 2, 0.3);
   for (const k of [0, 1]) px.part(line(pink), (p) => p.slab(x + w - 16 + k * 0.6, y + 5 - k * 2, 13 - k * 1.2, 12, 1.8, (i, j) => (j > y + 15 - k * 2 ? pink[2] : j < y + 6 - k * 2 || i < x + w - 14.8 ? lift(pink[0], 0.35) : mixHex(pink[0], pink[1], 0.4)), undefined, 1, true));
   for (const [i, j] of [[-12, 6], [-7.4, 7.6], [-10.4, 10.4], [-6, 11.4]] as const) { px.slab(x + w + i, y + j, 1.4, 1.2, 0.6, 0xfff4ee); px.speck(x + w + i + 0.5, y + j + 0.5, 0xf3c766); }
 }
+/** Từ đỉnh đầu tới mép chăn, tính theo người cỡ gốc. */
+const TO_QUILT = 23.5;
+/** Xoay hình cho đầu quay sang trái. */
+function turned(src: Px): Px {
+  const out = new Px(src.h, src.w, src.k), { pw } = src;
+  for (let y = 0; y < out.ph; y++) for (let x = 0; x < out.pw; x++) { const v = src.data[x * pw + pw - 1 - y] as number; if (v >>> 24) out.speck(x / src.k, y / src.k, ((v & 255) << 16) | (v & 0xff00) | ((v >>> 16) & 255)); }
+  return out;
+}
+/** Đặt người nằm ngửa, đỉnh đầu ở `y`; trả về độ cao mép chăn. */
+function lay(px: Px, who: Figure, cx: number, y: number): number {
+  const top = y - (who.image.bounds()?.y0 ?? 0);
+  px.tintEllipse(cx + 0.6, y + 10 * who.scale, 9.4 * who.scale, 9 * who.scale, SHADE, 0.16);
+  px.blit(who.image, cx - who.footX, top);
+  return y + TO_QUILT * who.scale;
+}
+type Weave = (x: number, y: number) => Hex;
+/** Chăn đắp: gồ lên theo từng người nằm ở `bodies`, mép trên gập lại. */
+function cover(px: Px, x: number, y: number, w: number, end: number, ramp: Ramp, weave: Weave, bodies: readonly number[], feet: number, half: number): void {
+  const deep = ramp[2] as Hex;
+  px.part(line(ramp), (p) => p.slab(x, y, w, end - y, 2, (i, j) => {
+    let c = j < y + 3.4 ? (j < y + 1 ? PAPER : 0xf1ead6) : weave(i, j);
+    if (j > end - 3.2) return mixHex(c, deep, 0.6);
+    if (i > x + w - 2.4) c = mixHex(c, deep, 0.4);
+    for (const cx of bodies) {
+      const wide = half * (j < y + 9 ? 1 : 0.86), u = (i - cx) / wide;
+      if (Math.abs(u) > 1.12) continue;
+      // Hai mũi chân đội chăn lên.
+      const toe = Math.min(Math.hypot((i - cx + 2.6) / 2.6, (j - feet) / 2.4), Math.hypot((i - cx - 2.6) / 2.6, (j - feet) / 2.4));
+      if (j > feet + 2) return c;
+      if (toe < 1) return lift(c, j < feet ? 0.42 : 0.2);
+      if (u > 0.74) return mixHex(c, deep, 0.5);
+      if (u < -0.94) return mixHex(c, deep, 0.3);
+      return u < -0.35 ? lift(c, 0.26) : u > 0.4 ? mixHex(c, deep, 0.16) : c;
+    }
+    return c;
+  }, undefined, 1, true));
+}
+
 /** Giường sắt đôi kê đầu vào tường sau. */
-export function doubleBed(px: Px, x: number, base: number, w: number, d: number): void {
+export function doubleBed(px: Px, x: number, base: number, w: number, d: number, sleepers: readonly Figure[] = []): void {
   const h = 9, y = base - d - h, edge = line(IRON);
   shadow(px, x + w / 2, base - 1, w / 2 + 2, 4, 0.42);
   const post = (p: Px, lx: number, y0: number, y1: number) => { p.slab(lx, y0, 2.2, y1 - y0, 1, (i) => (i < lx + 0.8 ? IRON[0] : IRON[2]), undefined, 1, true); };
@@ -144,16 +194,12 @@ export function doubleBed(px: Px, x: number, base: number, w: number, d: number)
   const sheet: Five = [0xfaf3e2, 0xeee2ca, 0xd8c6ab, 0xb09a80, 0x7d6a58], quilt = R.leafCool;
   block(px, x + 1.4, base - 3, w - 2.8, d - 1, 5, sheet, solid(sheet[0]), solid(sheet[1]), 2.4);
   for (const [i, tint] of [[0, 0xf3b9b9], [1, 0x9ccbe8]] as const) pillow(px, x + 3.4 + i * (w / 2 - 1.6), y + 3, w / 2 - 5, 8, tint);
-  const q = y + 14.5;
-  px.part(line(quilt), (p) => p.slab(x + 0.6, q, w - 1.2, base - 4 - q, 2, (i, j) => {
-    if (j < q + 3.6) return j < q + 1 ? PAPER : 0xf1ead6;
-    const check = (Math.floor((i - x) / 4) + Math.floor((j - q) / 4)) % 2 === 0;
-    const c = check ? mixHex(quilt[0], 0xe9f2c8, 0.5) : mixHex(quilt[0], quilt[1], 0.35);
-    return j > base - 7.4 ? mixHex(c, quilt[2], 0.6) : i > x + w - 3 ? mixHex(c, quilt[2], 0.45) : Math.abs(i - x - w * 0.55 - Math.sin(j / 6) * 1.6) < 0.5 ? mixHex(c, quilt[2], 0.4) : c;
-  }, undefined, 1, true));
+  const at = [x + w * 0.27, x + w * 0.74], bodies = sleepers.map((_, n) => at[n] as number);
+  const q = sleepers.reduce((low, who, n) => Math.max(low, lay(px, who, at[n] as number, y + 1.5)), y + 14.5);
+  cover(px, x + 0.6, q, w - 1.2, base - 4, quilt, (i, j) => ((Math.floor((i - x) / 4) + Math.floor((j - y) / 4)) % 2 === 0 ? mixHex(quilt[0], 0xe9f2c8, 0.5) : mixHex(quilt[0], quilt[1], 0.35)), bodies, y + 36, 7.4);
 }
 /** Gác lửng gỗ áp tường trái, đặt nệm và chăn gối. `floor` là chân tường sau. */
-export function loft(px: Px, x0: number, x1: number, floor: number, depth: number, high: number): void {
+export function loft(px: Px, x0: number, x1: number, floor: number, depth: number, high: number, sleepers: readonly Figure[] = []): void {
   const back = floor - high, front = back + depth, wood = R.woodPale;
   // Bóng của gác phủ xuống khoảng dưới.
   px.tintPoly([[x0, front + 3], [x1, front + 3], [x1, front + 14], [x0, front + 14]], SHADE, 0.16);
@@ -163,12 +209,13 @@ export function loft(px: Px, x0: number, x1: number, floor: number, depth: numbe
     const v = (j - back) % 6;
     return v < 0.6 ? wood[2] : mixHex(wood[0], wood[1], 0.15 + 0.7 * hash2(Math.floor((j - back) / 6), Math.floor((i + (Math.floor((j - back) / 6) % 2) * 9) / 20), 4));
   }, undefined, 1, true));
-  // Đệm, gối đôi, chăn.
-  const mx = x0 + 14, mw = x1 - mx - 3, my = back + 3, sheet: Five = [0xfaf3e2, 0xeee2ca, 0xd8c6ab, 0xb09a80, 0x7d6a58], blue = R.blue;
-  px.tintPoly([[mx + 1, my + 2], [mx + mw + 1.6, my + 2], [mx + mw + 1.6, my + 27], [mx + 1, my + 27]], SHADE, 0.24);
-  block(px, mx, my + 25.4, mw, 22, 3.4, sheet, solid(sheet[0]), solid(sheet[1]), 2);
-  pillow(px, mx + 1.6, my + 1.8, 7, 9, 0xf3b9b9); pillow(px, mx + 1.6, my + 11.6, 7, 9, 0x9ccbe8);
-  px.part(line(blue), (p) => p.slab(mx + 10.5, my - 0.4, mw - 9.8, 25, 2, (i, j) => (i < mx + 13 ? 0xf1ead6 : j > my + 21.6 ? blue[2] : (Math.floor(i - mx) % 6 < 1 || Math.floor(j - my) % 6 < 1) ? lift(blue[0], 0.35) : mixHex(blue[0], blue[1], 0.4)), undefined, 1, true));
+  // Đệm đôi, đầu quay vào tường sau.
+  const mx = x0 + 11.5, mw = x1 - mx - 1.5, my = back + 1.6, long = depth - 5, sheet: Five = [0xfaf3e2, 0xeee2ca, 0xd8c6ab, 0xb09a80, 0x7d6a58], blue = R.blue;
+  block(px, mx, my + long + 3, mw, long, 3, sheet, solid(sheet[0]), solid(sheet[1]), 2);
+  const at = [mx + mw * 0.27, mx + mw * 0.74];
+  for (const [n, tint] of [[0, 0xf3b9b9], [1, 0x9ccbe8]] as const) pillow(px, (at[n] as number) - 7.2, my + 1.6, 14.4, 8, tint);
+  const q = sleepers.reduce((low, who, n) => Math.max(low, lay(px, who, at[n] as number, my + 0.6)), my + 13);
+  cover(px, mx - 0.6, q, mw + 1.2, my + long + 1.6, blue, (i, j) => (Math.floor(i - mx) % 6 < 1 || Math.floor(j - my) % 6 < 1 ? lift(blue[0], 0.35) : mixHex(blue[0], blue[1], 0.4)), sleepers.map((_, n) => at[n] as number), my + long - 2.6, 7.2);
   // Lan can mảnh.
   px.part(line(IRON), (p) => { for (let i = 0; i <= 3; i++) p.slab(x0 + 15 + ((x1 - x0 - 17) / 3) * i, front - 8, 1.2, 9, 0.5, IRON[1]); p.slab(x0 + 14.5, front - 8.6, x1 - x0 - 15, 1.6, 0.7, (_, j) => (j < front - 8 ? IRON[0] : IRON[2]), undefined, 1, true); });
 }

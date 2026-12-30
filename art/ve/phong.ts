@@ -2,7 +2,7 @@ import {
   GLAZE, IRON, PAPER, SHADE, UMBER, basin, boxFan, bucket, calendar, clothWardrobe, deskChair, diningTable, doormat, doubleBed, dryingBay, floorMattress, hooks, kitchen, ladder,
   laundryBasket, lift, line, loft, lowTable, mirror, shadow, shoeRack, slippers, standFan, stool, studyDesk, suitcase, tap, toiletBowl, tubeLight, wallFan, wallShelf, wash, washbasin, waterJug, windowBars, type Five,
 } from './do-dac';
-import { FOOT_Y, MID_X } from './nguoi';
+import type { Figure } from './nguoi';
 import { finePx, hash2, mixHex, smoothNoise, type Hex, type Px } from './px';
 import { R } from './ramps';
 
@@ -14,7 +14,7 @@ export const TILE = 16, WALL = 70, DEPTH = 6 * TILE, ROOM_H = WALL + DEPTH;
 /** Bề dày tường bên và mép tường trước, nằm trọn trong bề ngang phòng để các phòng ghép khít. */
 const EDGE = 3;
 /** Vách nhà vệ sinh cắt ngang ngực người. */
-const LOW = 21;
+const LOW = 18;
 
 type Finish = 'xi-mang' | 'gach-tau' | 'gach-men';
 interface Look { floor: Finish; upper: Five; lower: Five | null; worn: boolean }
@@ -23,7 +23,7 @@ const FRESH: Look = { floor: 'gach-men', upper: [0xfdf3dc, 0xf8e8c8, 0xeed8b0, 0
 const PLAIN: Look = { floor: 'gach-tau', upper: [0xfbf0d8, 0xf5e4c2, 0xe9d1a6, 0xcdaf82, 0xa3875f], lower: [0xf6cfae, 0xeebd97, 0xdca67f, 0xb9835f, 0x8a5f45], worn: false };
 
 /** Người đứng trong phòng: `x` là giữa hai bàn chân, `depth` là khoảng cách tới tường sau. */
-export interface Guest { image: Px; x: number; depth: number; flip?: boolean }
+export interface Guest { who: Figure; x: number; depth: number; flip?: boolean }
 interface Item { base: number; draw: (px: Px) => void }
 
 function floorTone(kind: Finish, x: number, v: number): Hex {
@@ -110,7 +110,7 @@ function compose(w: number, look: Look, door: number, bath: Bath, wall: (px: Px)
   wall(px);
   bathInside(px, bath);
   const all: Item[] = [...items, { base: WALL + bath.depth, draw: (p) => bathWalls(p, bath, look) },
-    ...guests.map((g): Item => ({ base: WALL + g.depth, draw: (p) => { shadow(p, g.x, WALL + g.depth - 0.5, 10, 2.8, 0.42); p.blit(g.image, g.x - (g.flip ? 43 - MID_X : MID_X), WALL + g.depth - FOOT_Y, g.flip); } }))];
+    ...guests.map((g): Item => ({ base: WALL + g.depth, draw: (p) => { const { image, footX, footY, scale } = g.who; shadow(p, g.x, WALL + g.depth - 0.5, 10 * scale, 2.8 * scale, 0.42); p.blit(image, g.x - (g.flip ? image.w - footX : footX), WALL + g.depth - footY, g.flip); } }))];
   all.sort((a, b) => a.base - b.base).forEach((i) => i.draw(px));
   frame(px, w, door);
   return px;
@@ -120,12 +120,12 @@ const at = (depth: number, draw: (px: Px, base: number) => void): Item => ({ bas
 const sun = (px: Px, x: number, w: number, depth: number): void => { for (const [s, a] of [[0, 0.12], [2, 0.12]] as const) px.tintPoly([[x + 6 + s, WALL + depth + s], [x + w + 6 - s, WALL + depth + s], [x + w + 18 - s, WALL + depth + 26 - s], [x + 18 + s, WALL + depth + 26 - s]], 0xfff3c4, a); };
 
 /** Phòng Nhỏ cấp 1 (6 × 6 ô): trọ thô sơ cho một người, giặt phơi ở khu chung. */
-export function smallLevel1(guests: readonly Guest[] = []): Px {
+export function smallLevel1(guests: readonly Guest[] = [], sleepers: readonly Figure[] = []): Px {
   return compose(96, OLD, 30, { x0: 55, x1: 93, depth: 40, gap: 78, tiled: 30, fresh: false }, (px) => {
     tubeLight(px, 34, 7, 30); windowBars(px, 8, 14, 24, 25); hooks(px, 33, 24); calendar(px, 70, 18);
     sun(px, 4, 24, 34);
   }, [
-    at(32, (px, y) => floorMattress(px, 5, y, 45, 29)),
+    at(32, (px, y) => floorMattress(px, 5, y, 45, 29, sleepers[0])),
     at(51, (px, y) => boxFan(px, 6, y)),
     at(76, (px, y) => lowTable(px, 6, y)),
     at(53, (px, y) => laundryBasket(px, 63, y)),
@@ -135,26 +135,26 @@ export function smallLevel1(guests: readonly Guest[] = []): Px {
 }
 
 /** Phòng Nhỏ cấp 5: gác lửng, đủ chỗ cho hai người ở ghép. */
-export function smallLevel5(guests: readonly Guest[] = []): Px {
+export function smallLevel5(guests: readonly Guest[] = [], sleepers: readonly Figure[] = []): Px {
   return compose(96, FRESH, 38, { x0: 55, x1: 93, depth: 40, gap: 78, tiled: 34, fresh: true }, (px) => {
     tubeLight(px, 60, 8, 26); wallFan(px, 85, 20); wallShelf(px, 57, 27, 18); windowBars(px, 20, 5, 26, 18, R.pinkCloth);
     sun(px, 24, 24, 52);
   }, [
-    at(20, (px, y) => { px.tintPoly([[3, WALL - 12], [53, WALL - 12], [53, WALL + 26], [3, WALL + 26]], SHADE, 0.13); studyDesk(px, 18, y, 32); }),
-    at(33, (px, y) => deskChair(px, 33, y, R.leafCool)),
-    { base: WALL + 34, draw: (px) => loft(px, 3, 53, WALL, 34, 47) },
-    at(61, (px, y) => ladder(px, 5, y, WALL + 34 - 47)),
+    at(28, (px, y) => { px.tintPoly([[3, WALL - 4], [53, WALL - 4], [53, WALL + 34], [3, WALL + 34]], SHADE, 0.13); studyDesk(px, 18, y, 32); }),
+    at(40, (px, y) => deskChair(px, 33, y, R.leafCool)),
+    { base: WALL + 41, draw: (px) => loft(px, 3, 53, WALL, 41, 47, sleepers) },
+    at(66, (px, y) => ladder(px, 5, y, WALL + 41 - 47)),
     at(54, (px, y) => kitchen(px, 52, y, 24, { sink: true })),
     at(91, (px, y) => clothWardrobe(px, 5, y, 16, 27, R.purple)),
     at(89, (px, y) => shoeRack(px, 77, y)),
     at(66, (px, y) => laundryBasket(px, 84, y, R.blue)),
-    at(52, (px, y) => waterJug(px, 46, y)),
+    at(54, (px, y) => waterJug(px, 46, y)),
     at(84, (px, y) => { doormat(px, 40, y + 1, 20, R.leafCool); }),
   ], guests);
 }
 
 /** Phòng Vừa cấp 1 (12 × 6 ô): hai người, nhà vệ sinh 3 × 3 ô liền góc giặt phơi riêng 2 × 3 ô. */
-export function mediumLevel1(guests: readonly Guest[] = []): Px {
+export function mediumLevel1(guests: readonly Guest[] = [], sleepers: readonly Figure[] = []): Px {
   const w = 192, bay = 107, wash0 = 141;
   return compose(w, PLAIN, 84, { x0: wash0, x1: w - EDGE, depth: 48, gap: 172, tiled: 34, fresh: false }, (px) => {
     tubeLight(px, 58, 7, 34); windowBars(px, 12, 11, 30, 26); wallShelf(px, 84, 30, 18); tubeLight(px, 152, 8, 24);
@@ -166,7 +166,7 @@ export function mediumLevel1(guests: readonly Guest[] = []): Px {
     dryingBay(px, bay + 2, 12, 27, 34);
     tap(px, bay + 7, WALL - 13);
   }, [
-    at(52, (px, y) => doubleBed(px, 8, y, 38, 40)),
+    at(52, (px, y) => doubleBed(px, 8, y, 38, 40, sleepers)),
     at(17, (px, y) => clothWardrobe(px, 52, y, 26, 42, R.blue)),
     at(22, (px, y) => standFan(px, 93, y)),
     at(14, (px, y) => basin(px, bay + 10, y, R.red, true)),
