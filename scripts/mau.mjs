@@ -23,19 +23,23 @@ function sheet(w, h, background) {
 try {
   const { paintPerson, POSES } = await server.ssrLoadModule('/art/ve/nguoi.ts');
   const { SAMPLES } = await server.ssrLoadModule('/art/ve/mau-nguoi.ts');
-  const { smallRoomLevel1 } = await server.ssrLoadModule('/art/ve/phong-nho.ts');
+  const { smallLevel1, smallLevel5, mediumLevel1 } = await server.ssrLoadModule('/art/ve/phong.ts');
   mkdirSync(OUT, { recursive: true });
-  const room = smallRoomLevel1(), people = Object.values(SAMPLES), BG = 0x96a89cff;
+  const people = Object.values(SAMPLES), BG = 0x96a89cff;
+  const guest = (n, pose, f, x, depth, flip = false) => ({ image: paintPerson(people[n], pose, f), x, depth, flip });
+  const rooms = {
+    'phong-nho-cap-1': [smallLevel1, [guest(1, 'idle', 0, 54, 74)]],
+    'phong-nho-cap-5': [smallLevel5, [guest(1, 'walk', 2, 56, 86), guest(0, 'idle', 0, 31, 66)]],
+    'phong-vua-cap-1': [mediumLevel1, [guest(0, 'idle', 0, 84, 62), guest(2, 'walk', 2, 150, 88, true)]],
+  };
 
-  const board = sheet(1720, 1860, BG);
-  board.put(room, 40, 30, 4);
-  board.put(room, 40, 760, 4);
-  // Phòng có người: 1 đơn vị cảnh = 1 điểm của nhân vật = 8 điểm trên bảng này.
-  board.put(paintPerson(people[0], 'idle', 0), 40 + 8 * 48, 760 + 8 * 18, 8);
-  board.put(paintPerson(people[1], 'walk', 2), 40 + 8 * 92, 760 + 8 * 18, 8);
-  people.forEach((p, i) => {
-    board.put(paintPerson(p, 'idle', 0), 20 + i * 430, 1440, 6);
-    board.put(paintPerson(p, 'walk', 2), 210 + i * 430, 1440, 6);
+  // Hàng trên phòng trống, hàng dưới có người; mỗi đơn vị cảnh là 4 điểm trên bảng.
+  const board = sheet(1680, 1420, BG);
+  Object.entries(rooms).forEach(([name, [paint, guests]], i) => {
+    const x = 32 + i * 416, empty = paint(), lived = paint(guests);
+    board.put(empty, x, 32, 2); board.put(lived, x, 726, 2);
+    const file = sheet(empty.pw, empty.ph, 0x00000000);
+    file.put(empty, 0, 0, 1); file.save(`${name}.png`);
   });
   board.save('bang-mau.png');
 
