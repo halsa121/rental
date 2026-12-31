@@ -52,7 +52,7 @@ export class Weather {
   private partsKey = '';
   private calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  constructor(private scene: Phaser.Scene, private manifest: Manifest, private state: () => GameState, private viewed: () => Property) {
+  constructor(private scene: Phaser.Scene, private manifest: Manifest, private state: () => GameState, private viewed: () => Property, private onThunder: () => void) {
     this.createTextures();
     // Lớp sau rơi ngoài trời phía sau nhà, lớp trước rơi trên sân và đường. Trong nhà không có mưa.
     this.rain = RAINS.flatMap((_, i) => [
@@ -87,7 +87,10 @@ export class Weather {
     this.nextFlash -= ms;
     if (this.nextFlash <= 0) {
       this.nextFlash = Phaser.Math.Between(5000, 11_000);
-      if (this.outdoors.storm && !this.calm) this.flash = FLASH_MS;
+      if (this.outdoors.storm) {
+        if (!this.calm) this.flash = FLASH_MS;
+        this.onThunder();
+      }
     }
     if (this.cat) {
       this.cat.update(ms);

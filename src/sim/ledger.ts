@@ -46,7 +46,7 @@ export function mergeMonths(months: readonly LedgerMonth[]): LedgerMonth {
 export function debtLimit(state: GameState): number {
   const { debtMonths, debtFloor } = economy.bankruptcy;
   const recent = state.ledger.slice(-debtMonths);
-  const revenue = recent.reduce((total, month) => total + totalIncome(month) - (month.income.loan ?? 0), 0);
+  const revenue = recent.reduce((total, month) => total + totalIncome(month) - (month.income.loan ?? 0) - (month.income.goalReward ?? 0), 0);
   return Math.max(debtFloor, revenue);
 }
 

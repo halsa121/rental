@@ -2,7 +2,7 @@ import { economy, findArea, floors, hasSharedLaundry, type FloorType, type Gende
 import { usualPrices } from './pricing';
 import { createRng, type RngState } from './rng';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 /** Giá một phòng: thuê mỗi tháng, điện mỗi kWh, nước mỗi m³, dịch vụ mỗi người mỗi tháng. */
 export interface Prices {
@@ -203,7 +203,7 @@ export interface Applicant {
   offersLeft: number;
 }
 
-export const INCOME_LINES = ['rent', 'electricity', 'water', 'service', 'debtCollected', 'depositKept', 'eventIncome', 'amenityIncome', 'loan'] as const;
+export const INCOME_LINES = ['rent', 'electricity', 'water', 'service', 'debtCollected', 'depositKept', 'eventIncome', 'amenityIncome', 'goalReward', 'loan'] as const;
 export const EXPENSE_LINES = ['landRent', 'electricityCost', 'waterCost', 'serviceCost', 'maintenance', 'elevator', 'building', 'ads', 'events', 'amenities', 'managers', 'compensation', 'loanRepayment'] as const;
 export type IncomeLine = (typeof INCOME_LINES)[number];
 export type ExpenseLine = (typeof EXPENSE_LINES)[number];
@@ -215,7 +215,7 @@ export interface LedgerMonth {
   opening: number;
   income: Partial<Record<IncomeLine, number>>;
   expense: Partial<Record<ExpenseLine, number>>;
-  /** Phần của từng khu trọ, theo mã. Cộng lại bằng cả sổ, trừ khoản vay gia đình. */
+  /** Phần của từng khu trọ, theo mã. Cộng lại bằng cả sổ, trừ khoản vay gia đình và tiền thưởng mục tiêu. */
   shares: Record<number, LedgerShare>;
 }
 
@@ -245,6 +245,13 @@ export interface Finance {
   status: 'playing' | 'bankrupt' | 'free';
 }
 
+export interface Goals {
+  /** Mục tiêu đã đạt, và đạt ở tuần nào. */
+  done: Record<string, number>;
+  /** Số tuần liền mà cả xóm rất vui. */
+  happyWeeks: number;
+}
+
 export interface GameState {
   version: number;
   seed: number;
@@ -259,6 +266,7 @@ export interface GameState {
   people: Record<number, Person>;
   ledger: LedgerMonth[];
   finance: Finance;
+  goals: Goals;
   pending: Pending[];
   /** Sự kiện nào thì tự xử lý theo cách thứ mấy, người chơi đã dặn. */
   habits: Record<string, number>;
@@ -286,6 +294,7 @@ export function newGame(options: NewGameOptions): GameState {
     people: {},
     ledger: [{ month: 0, opening: economy.startCash, income: {}, expense: {}, shares: {} }],
     finance: newFinance(),
+    goals: newGoals(),
     pending: [],
     habits: {},
     news: [],
@@ -318,6 +327,7 @@ export function addProperty(state: GameState, { regionId, areaId, name = 'Khu tr
   return property;
 }
 
+export const newGoals = (): Goals => ({ done: {}, happyWeeks: 0 });
 export const newFinance = (): Finance => ({ negativeMonths: 0, loan: null, loanUsed: false, status: 'playing' });
 
 export function takeId(state: GameState): number {

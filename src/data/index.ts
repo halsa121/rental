@@ -4,6 +4,7 @@ import amenitiesJson from '../../data/amenities.json';
 import economyJson from '../../data/economy.json';
 import eventsJson from '../../data/events.json';
 import floorsJson from '../../data/floors.json';
+import goalsJson from '../../data/goals.json';
 import jobsJson from '../../data/jobs.json';
 import lifeJson from '../../data/life.json';
 import looksJson from '../../data/looks.json';
@@ -412,6 +413,19 @@ const managerSchema = z.strictObject({
 });
 export type ManagerKind = z.infer<typeof managerSchema>;
 
+/** Mục tiêu dài hạn. Cách đo từng `kind` nằm ở sim/goals.ts. */
+const goalSchema = z.strictObject({
+  id: z.string(),
+  stage: z.enum(['dau', 'giua', 'dai', 'ky-niem']),
+  name: z.string(), note: z.string(),
+  reward: money,
+  kind: z.enum(['rented', 'profit', 'floors', 'elevator', 'roomLevel', 'happyWeeks', 'amenities', 'fullTower', 'regions', 'wealth', 'reputation', 'births', 'returned', 'generations', 'stayYears']),
+  target: positiveInt,
+  /** Riêng `happyWeeks`: mức hài lòng trung bình phải vượt qua. */
+  above: z.number().min(0).max(100).optional(),
+}).refine(({ kind, above }) => (kind === 'happyWeeks') === (above !== undefined), 'Chỉ mục tiêu happyWeeks có above');
+export type Goal = z.infer<typeof goalSchema>;
+
 /** Một tỉnh/thành đã mở. Tên lấy ở provinces.json. */
 const regionSchema = z.strictObject({
   id: z.string(),
@@ -462,6 +476,7 @@ export const events = z.array(eventSchema).min(1).parse(eventsJson);
 export const looks = z.array(lookSchema).min(1).parse(looksJson);
 export const provinces = z.array(provinceSchema).length(34).parse(provincesJson);
 export const amenities = z.array(amenitySchema).min(1).parse(amenitiesJson);
+export const goals = z.array(goalSchema).min(1).parse(goalsJson);
 export const managers = z.array(managerSchema).min(1).parse(managersJson);
 /** Thêm một file vào data/regions là mở thêm một tỉnh, thêm một mục vào `areas` là mở thêm một khu vực. */
 export const regions: Region[] = Object.values(import.meta.glob<unknown>('../../data/regions/*.json', { eager: true, import: 'default' })).map((json) => {
@@ -507,6 +522,7 @@ export const findJob = byId<{ id: string; name: string }>([...segments.flatMap((
 export const findLook = byId(looks, 'bộ hình');
 export const findEvent = byId(events, 'sự kiện');
 export const findAmenity = byId(amenities, 'tiện ích');
+export const findGoal = byId(goals, 'mục tiêu');
 export const findManager = byId(managers, 'kiểu quản lý');
 
 [life.newlywedSegment, ...life.study.graduateSegments, ...life.study.workSegments].forEach(findSegment);

@@ -269,6 +269,8 @@ Ba toà lãi hơn gấp đôi một toà, và phải tới khoảng năm 17 mớ
 
 Từ giai đoạn 6 có thêm hai cách chơi (đo với `--runs 2`): mở đủ tiện ích thì năm 20 lãi khoảng 600 triệu mỗi tháng, mở ba khu trọ thì khoảng 990 triệu với 8,5 toà và vẫn còn chỗ để xây. Vì vậy có khu trọ mới thì năm 20 chưa hết việc.
 
+Đo lại ở giai đoạn 7, sau khi có thưởng mục tiêu: các mốc trên lệch không quá nửa năm, lãi năm 20 lệch không quá 7%. Chạy 50 năm (`--years 50 --runs 2`) thì không ván nào sai dữ liệu hay phá sản, nhưng cách mở ba khu trọ xây xong mọi thứ ở khoảng năm 22. Từ đó tiền chỉ tăng thêm, người chơi còn mục tiêu kỷ niệm và chuyện của xóm để theo dõi.
+
 ### 5.6 Mức hài lòng (0-100)
 
 Mức hướng tới = 60, cộng trừ các khoản sau, rồi mỗi tuần dịch 25% về phía đó:
@@ -383,7 +385,7 @@ Xác suất ghi theo năm, đổi sang tuần bằng `1 − (1 − P)^(1/48)`.
 
 Lần đầu tiền âm, game báo rõ còn mấy tháng và cho một lần duy nhất **vay gia đình 30 triệu**, trả góp 12 tháng không lãi. Thua xong có thể tải lại save hoặc chơi tiếp ở chế độ tự do, không có phá sản.
 
-**Mục tiêu.** Không bắt buộc, đạt thì có huy hiệu và thưởng nhỏ:
+**Mục tiêu.** 15 mục tiêu ở `data/goals.json`, xét mỗi tuần. Không bắt buộc, đạt thì có huy hiệu và thưởng nhỏ (2 đến 100 triệu). Tài sản là tiền mặt cộng tiền đã bỏ ra xây dựng:
 
 | Chặng | Mục tiêu |
 |---|---|
@@ -391,6 +393,20 @@ Lần đầu tiền âm, game báo rõ còn mấy tháng và cho một lần duy
 | Giữa | Có thang máy; phòng cấp 10 đầu tiên; hài lòng trung bình trên 80 suốt 1 năm; mở tiện ích đầu tiên |
 | Dài | 8 tầng kín khách; 3 khu trọ ở 3 tỉnh; tài sản 10 tỷ; danh tiếng 95 |
 | Kỷ niệm | Đứa trẻ đầu tiên chào đời; em bé lớn lên trong xóm quay lại thuê phòng; một gia đình ở 3 thế hệ; một khách ở 20 năm |
+
+Người chơi máy đạt vào khoảng (40 năm, 3 ván mỗi cách xây):
+
+| Mục tiêu | Năm đạt |
+|---|---|
+| Lãi 10 triệu, sáu phòng có người, lên tầng | 1 đến 3 |
+| Tiện ích đầu tiên | 3 đến 4 |
+| Em bé đầu tiên | 5 đến 11 |
+| Cả xóm vui một năm | 8 đến 10 |
+| Danh tiếng 95 (chỉ khi có tiện ích) | 9 đến 11 |
+| Thang máy, tài sản 10 tỷ, phòng cấp 10, ba tỉnh | 7 đến 15 |
+| Toà 8 tầng kín khách | 10 đến 27 |
+| Khách ở 20 năm, ba thế hệ | 20 đến 39 |
+| Em bé quay lại thuê phòng | từ 31, nhiều ván chưa gặp trong 40 năm |
 
 ---
 
@@ -517,6 +533,6 @@ Cuối mỗi giai đoạn: chạy test, tự chơi thử bằng trình duyệt t
 | Rủi ro | Cách giảm |
 |---|---|
 | Khối lượng vẽ lớn: 50 hình phòng, 10 hình khu giặt | Dùng chung bộ đồ đạc; cấp chưa vẽ mượn hình cấp dưới; chỉ vẽ hàng loạt sau khi bạn duyệt mẫu |
-| Cuối game thừa tiền, hết việc | Khu trọ mới, tu sửa định kỳ, mục tiêu dài hạn |
+| Cuối game thừa tiền, hết việc | Khu trọ mới, mục tiêu dài hạn. Tu sửa định kỳ chưa làm: từ khoảng năm 22 vẫn thừa tiền, xem mục 5.5 |
 | Nhiều phòng thì phải bấm quá nhiều | Nút áp dụng tất cả, lọc ứng viên, người quản lý |
 | Save vượt dung lượng | Rút gọn người cũ, nén, test trần 2 MB |

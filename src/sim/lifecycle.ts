@@ -1,7 +1,7 @@
 import { ads, findLook, floors, life, maxAdults, segments } from '../data';
 import { ageOf, WEEKS_PER_YEAR } from './clock';
 import { roomBlocker, settleAndLeave } from './contracts';
-import { breakUp, chooseLook, createPerson, depart, newJob, newTraits, relativesOf, remember, residents, settleIn, takeSurname } from './people';
+import { breakUp, chooseLook, createPerson, depart, markBirth, newJob, newTraits, relativesOf, remember, residents, settleIn, takeSurname } from './people';
 import { chance, pick, random, randomInt } from './rng';
 import { addNews, roomsOf, splitHousehold, takeId, tenantsOf, type Applicant, type Contract, type GameState, type Person, type Property, type RoomSpot } from './state';
 
@@ -193,7 +193,7 @@ function haveChild(state: GameState, mother: Person, father: Person, homes: Home
   child.parentIds = parents.map((p) => p.id);
   child.status = 'dangO';
   takeSurname(child, parents);
-  remember(state, child, `Chào đời ở phòng ${number}.`);
+  markBirth(state, child, number);
   state.people[child.id] = child;
   for (const parent of parents) {
     parent.childIds.push(child.id);

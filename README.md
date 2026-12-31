@@ -1,6 +1,6 @@
 # Khu Trọ
 
-Game quản lý khu trọ ở Việt Nam, pixel art, chạy trên trình duyệt. Đang làm, hiện xong giai đoạn 6: chọn một trong chín khu vực ở Hà Nội, Đà Nẵng, TP.HCM, cho thuê phòng, thu chi, xây từ 2 phòng lên ba toà nhà 8 tầng, mở quán xá, thuê quản lý, mở thêm khu trọ ở tỉnh khác, và cuộc sống của khách thuê từ lúc yêu nhau, cưới, sinh con tới khi con lớn ra riêng, cùng mùa mưa nắng và 34 sự kiện phải quyết định.
+Game quản lý khu trọ ở Việt Nam, pixel art, chạy trên trình duyệt. Chọn một trong chín khu vực ở Hà Nội, Đà Nẵng, TP.HCM, cho thuê phòng, thu chi, xây từ 2 phòng lên ba toà nhà 8 tầng, mở quán xá, thuê quản lý, mở thêm khu trọ ở tỉnh khác, và cuộc sống của khách thuê từ lúc yêu nhau, cưới, sinh con tới khi con lớn ra riêng, cùng mùa mưa nắng và 34 sự kiện phải quyết định.
 
 Cần [Node.js](https://nodejs.org) 22.12 trở lên.
 
@@ -11,7 +11,9 @@ npm run dev
 
 Rồi mở địa chỉ hiện ra, thường là http://localhost:5173.
 
-Bắt đầu: bấm **Quảng cáo** để đăng tin, bấm `x1` cho thời gian chạy, rồi mở **Khách hỏi** khi có người tới. Có tiền thì bấm vào ô trống để xây phòng, bấm vào phòng để nâng cấp, hoặc mở **Xây dựng** để thêm tầng. Bấm biển **Đất trống** ở hai đầu khu trọ để mở toà mới. Bấm mặt bằng trống bên trái cổng để mở quán ăn, tạp hoá, tiệm giặt; bấm vào tầng trệt để mở bãi giữ xe. Nút **Khu trọ** có bảng tổng hợp, thuê quản lý và mở khu trọ ở nơi khác.
+Lần đầu chơi có hướng dẫn từng bước, tắt được bất cứ lúc nào. Bắt đầu: bấm **Quảng cáo** để đăng tin, bấm `x1` cho thời gian chạy, rồi mở **Khách hỏi** khi có người tới. Có tiền thì bấm vào ô trống để xây phòng, bấm vào phòng để nâng cấp, hoặc mở **Xây dựng** để thêm tầng. Bấm biển **Đất trống** ở hai đầu khu trọ để mở toà mới. Bấm mặt bằng trống bên trái cổng để mở quán ăn, tạp hoá, tiệm giặt; bấm vào tầng trệt để mở bãi giữ xe. Nút **Khu trọ** có bảng tổng hợp, thuê quản lý và mở khu trọ ở nơi khác. Nút **Mục tiêu** có 15 việc để theo đuổi, đạt thì có huy hiệu và tiền thưởng.
+
+Cách chơi, âm lượng và các cài đặt khác nằm trong **Mở menu**.
 
 | Thao tác | Cách làm |
 |---|---|
@@ -20,6 +22,7 @@ Bắt đầu: bấm **Quảng cáo** để đăng tin, bấm `x1` cho thời gia
 | Chạy, dừng | phím cách |
 | Xử lý sự kiện | hộp thoại tự mở và game dừng; bấm **Để sau** thì mở lại bằng nút **Cần quyết định** |
 | Tốc độ x1, x2, x4 | phím `1` `2` `3` |
+| Tắt, bật tiếng | phím `M` |
 | Xem phòng, khách thuê, đổi giá | bấm vào phòng, `Esc` để đóng |
 | Chuyển khu trọ | nút `‹` `›` cạnh tên khu, hoặc **Khu trọ** |
 | Xem hồ sơ và gia đình một người | bấm vào người, hoặc bấm tên; **Cư dân** có đủ mọi người, kể cả đã chuyển đi |

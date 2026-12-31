@@ -15,12 +15,22 @@ export const relativesOf = ({ partner, parentIds, childIds }: Person): number[] 
 
 export const remember = (state: GameState, person: Person, text: string): void => { person.history.push({ week: state.week, text }); };
 
+const MOVED_IN = 'Dọn vào phòng', MOVED_OUT = 'Dọn đi nơi khác.', BORN = 'Chào đời ở phòng';
+/** Sinh ra trong khu trọ. */
+export const bornHere = ({ history }: Person): boolean => history[0]?.text.startsWith(BORN) ?? false;
+export const markBirth = (state: GameState, child: Person, number: string): void => remember(state, child, `${BORN} ${number}.`);
+/** Tuần dọn vào của lần ở này, kể cả sau đó có đổi phòng. */
+export function stayStart({ history, birthWeek }: Person): number {
+  const back = history.slice(history.findLastIndex(({ text }) => text === MOVED_OUT) + 1);
+  return back.find(({ text }) => text.startsWith(MOVED_IN))?.week ?? birthWeek;
+}
+
 /** Người này về ở một phòng trong khu trọ. */
 export function settleIn(state: GameState, person: Person, number: string): void {
   person.status = 'dangO';
   person.leftWeek = null;
   state.people[person.id] = person;
-  remember(state, person, `Dọn vào phòng ${number}.`);
+  remember(state, person, `${MOVED_IN} ${number}.`);
 }
 
 /** Cả nhóm rời khu trọ. Ai có con mà người yêu không đi cùng thì chia tay, để không bỏ con lại. */
@@ -28,7 +38,7 @@ export function depart(state: GameState, group: readonly Person[], status: Statu
   for (const person of group) {
     person.status = status;
     person.leftWeek = state.week;
-    remember(state, person, 'Dọn đi nơi khác.');
+    remember(state, person, MOVED_OUT);
     const { partner } = person;
     if (partner && !partner.married && person.childIds.length && !group.some(({ id }) => id === partner.id)) breakUp(state, person, 'Chia tay');
   }

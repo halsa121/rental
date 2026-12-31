@@ -51,11 +51,11 @@ describe('đồng hồ', () => {
   });
 });
 
-/** Ghi ván đang chơi theo cấu trúc cũ. Trước bản 8 chưa có tiện ích, quản lý và sổ theo từng khu, trước bản 7 chưa có thời tiết và sự kiện, trước bản 6 chưa có vòng đời, trước bản 5 tầng và thang máy nằm thẳng trong khu trọ. */
+/** Ghi ván đang chơi theo cấu trúc cũ. Trước bản 9 chưa có mục tiêu, trước bản 8 chưa có tiện ích, quản lý và sổ theo từng khu, trước bản 7 chưa có thời tiết và sự kiện, trước bản 6 chưa có vòng đời, trước bản 5 tầng và thang máy nằm thẳng trong khu trọ. */
 const older = (state: GameState, version: number): object => {
   const strip = ({ status: _s, leftWeek: _l, partner, history: _h, ...person }: Person) => ({ ...person, partnerId: partner?.id ?? null });
   const plain = (person: Person): object => (version < 6 ? strip(person) : person);
-  const { pending, habits, rng: { weather, ...rng }, ...rest } = state, eventful = version >= 7;
+  const { pending, habits, goals: _goals, rng: { weather, ...rng }, ...rest } = state, eventful = version >= 7;
   return {
     ...rest, ...(eventful ? { pending, habits, rng: { ...rng, weather } } : { rng }), version,
     news: state.news.map(({ propertyId: _i, ...news }) => news),

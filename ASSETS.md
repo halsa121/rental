@@ -86,3 +86,7 @@ Người đi cùng xe hoặc gánh hàng (`ON_THE_MOVE`) vẽ liền một hình
 ## Thời tiết và cảnh đặc biệt
 
 `src/game/Weather.ts` vẽ bằng code: ba mức mưa, trời xám dần, chớp khi bão, nước ngập, ánh nến khi cúp điện. Mưa có hai lớp, sau nhà và trước sân, nên trong phòng không bao giờ có mưa. Cảnh của sự kiện (`cup-dien`, `ngap`, `lam-duong`, `meo`) bật bằng hậu quả `scene` trong `data/events.json`. Máy đặt chế độ giảm chuyển động thì không có chớp.
+
+## Âm thanh
+
+Không có file âm thanh nào: nhạc, tiếng mưa, xe máy, chim, dế, tắc kè và hiệu ứng đều tổng hợp lúc chạy, mã ở `src/audio/`. Nhạc nền viết riêng cho game ở `score.ts`, dài khoảng 104 giây, ngũ cung C D F G A, hết bài nghỉ 25 giây rồi mới chơi lại.

@@ -5,7 +5,7 @@ import { monthIndex, WEEKS_PER_YEAR } from './clock';
 import { findProblems } from './invariants';
 import { usualPrices } from './pricing';
 import { createRng } from './rng';
-import { EXPENSE_LINES, INCOME_LINES, newFinance, SAVE_VERSION, SIDES, STATUSES, type Floor, type GameState, type Person, type Property, type Status } from './state';
+import { EXPENSE_LINES, INCOME_LINES, newFinance, newGoals, SAVE_VERSION, SIDES, STATUSES, type Floor, type GameState, type Person, type Property, type Status } from './state';
 
 const int = z.number().int();
 const uint32 = int.min(0).max(0xffff_ffff);
@@ -113,6 +113,7 @@ const stateSchema: z.ZodType<GameState> = z.strictObject({
     loanUsed: z.boolean(),
     status: z.enum(['playing', 'bankrupt', 'free']),
   }),
+  goals: z.strictObject({ done: z.record(z.string(), money), happyWeeks: money }),
   pending: z.array(z.strictObject({ eventId: z.string(), propertyId: int, side: z.enum(SIDES).nullable(), roomId: int.nullable(), personId: int.nullable() })),
   habits: z.record(z.string(), money),
   news: z.array(z.strictObject({ week: int, propertyId: int.nullable(), tone: z.enum(['good', 'bad', 'plain']), text: z.string(), stop: z.enum(['visitors', 'money', 'event']).nullable() })),
@@ -195,6 +196,8 @@ const migrations: Record<number, (old: Record<string, unknown>) => Record<string
       news: (old['news'] as object[]).map((news) => ({ ...news, propertyId: null })),
     };
   },
+  // Bản 8 chưa có mục tiêu. Việc đã làm được thì tuần sau tự nhận thưởng.
+  8: (old) => ({ ...old, goals: newGoals() }),
   // Bản 4 chỉ có một toà nhà.
   4: (old) => ({
     ...old,

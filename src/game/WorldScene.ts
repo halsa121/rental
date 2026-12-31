@@ -45,6 +45,12 @@ export interface WorldEvents {
   onLot(side: Side): void;
   /** Bấm vào hàng quán, mặt bằng trống, bãi xe hoặc sân chơi. */
   onAmenity(): void;
+  /** Đang tải hình, từ 0 đến 1. */
+  onLoading(share: number): void;
+  /** Cảnh đã dựng xong. */
+  onReady(): void;
+  /** Sấm vừa chớp lúc trời bão. */
+  onThunder(): void;
 }
 
 export class WorldScene extends Phaser.Scene {
@@ -81,18 +87,24 @@ export class WorldScene extends Phaser.Scene {
     super('world');
   }
 
+  /** Trên màn hình đang là ban đêm. */
+  get isNight(): boolean {
+    return this.dark;
+  }
+
   private get property(): Property {
     return this.session.property;
   }
 
   preload(): void {
+    this.load.on(Phaser.Loader.Events.PROGRESS, (share: number) => this.hooks.onLoading(share));
     preloadAll(this, this.manifest);
   }
 
   create(): void {
     this.createEffects();
     this.createScenery();
-    this.weather = new Weather(this, this.manifest, () => this.session.state, () => this.property);
+    this.weather = new Weather(this, this.manifest, () => this.session.state, () => this.property, () => this.hooks.onThunder());
     this.createPeople();
     this.frame = this.add.graphics().setDepth(DEPTH.select);
     this.syncProperty();
@@ -108,6 +120,7 @@ export class WorldScene extends Phaser.Scene {
     this.setupInput();
     const off = this.session.onChange(() => this.syncProperty());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, off);
+    this.hooks.onReady();
   }
 
   /** Khung nhìn lúc mới vào một khu trọ. */

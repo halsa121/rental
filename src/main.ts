@@ -10,9 +10,14 @@ import { Session, type Speed } from './session';
 import { dateOf, monthIndex } from './sim/clock';
 import { MAX_NAME_LENGTH, nameProblem, type Command } from './sim/commands';
 import { fromJson, toJson } from './sim/save';
-import { findRoom, newGame, type GameState } from './sim/state';
-import { loadGame, loadPauseForVisitors, storeGame } from './storage';
-import { economy, time } from './data';
+import { closingCash } from './sim/ledger';
+import { findRoom, newGame, type GameState, type News } from './sim/state';
+import { loadGame, loadGuide, loadPauseForVisitors, loadSound, storeGame, storeSound, type SoundSettings } from './storage';
+import { economy, goals, time } from './data';
+import { Sound } from './audio/Sound';
+import type { EffectName } from './audio/synth';
+import { goalNews } from './sim/goals';
+import { weatherOf } from './sim/weather';
 import { evictionCost } from './sim/contracts';
 import { askText, choose, confirm, openMenu } from './ui/dialogs';
 import { el } from './ui/dom';
@@ -21,14 +26,21 @@ import { openBuild } from './ui/building';
 import { openLevelSliders } from './ui/levelSliders';
 import { openEvent } from './ui/events';
 import { openEstates } from './ui/estates';
+import { openGoals } from './ui/goals';
+import { Guide } from './ui/guide';
 import { Hud } from './ui/Hud';
 import { openRegions } from './ui/regions';
 import { openPeople, openProfile } from './ui/profile';
+import { openHelp, openSettings } from './ui/settings';
 import { openAds, openApplicants, openLedger, openNews, openPrices, placeName } from './ui/panels';
 
 /** Khu vực dễ chơi nhất, hiện làm nền khi người chơi chưa chọn. */
 const START_AREA = { regionId: 'tp-hcm', areaId: 'lang-dai-hoc-thu-duc' };
-const WELCOME = 'Hai phòng đang trống. Hãy đăng quảng cáo, rồi bấm x1 cho thời gian chạy.';
+const WELCOME = 'Chúc mừng, bạn đã là chủ khu trọ.';
+/** Tiếng của từng lệnh. Lệnh không có ở đây thì chỉ nghe tiếng bấm nút. */
+const COMMAND_SOUNDS: Partial<Record<Command['type'], EffectName>> = {
+  offerContract: 'sign', buildRoom: 'build', buildFloor: 'build', buildElevator: 'build', buyLot: 'build', openProperty: 'build', buildAmenity: 'build', upgradeRoom: 'upgrade', upgradeLaundry: 'upgrade', takeFamilyLoan: 'coin',
+};
 const SAVE_FAILED = 'Trình duyệt không cho lưu. Hãy mở menu và chọn "Xuất file lưu" để giữ ván này.';
 
 const freshGame = (place: { regionId: string; areaId: string; name?: string } = START_AREA): GameState => newGame({ ...place, seed: crypto.getRandomValues(new Uint32Array(1))[0]! });
@@ -49,11 +61,16 @@ async function start(): Promise<void> {
   let chosen = loaded?.ok ?? false;
   session.pauseForVisitors = loadPauseForVisitors();
 
+  let soundSettings = loadSound();
+  const sound = new Sound(soundSettings);
+  const setSound = (settings: SoundSettings) => { soundSettings = settings; sound.configure(settings); };
+
   const hud = new Hud(document.getElementById('ui')!, session, {
     openMenu: showMenu,
     zoomBy: (step) => scene.stepZoom(step),
     stepProperty,
     setSpeed: changeSpeed,
+    openGoals: () => { guide.see('muc-tieu'); openGoals(session); },
     closeCard: () => scene.select(null),
     openEvent: askEvent,
     openApplicants: () => openApplicants(session, toast, () => openAds(session)),
@@ -63,7 +80,7 @@ async function start(): Promise<void> {
     openEstates: showEstates,
     openPeople: () => openPeople(session),
     openProfile: (id) => openProfile(session, id),
-    openLedger: () => openLedger(session),
+    openLedger: () => { guide.see('so'); openLedger(session); },
     openNews: () => openNews(session),
     openPrices: (roomId) => openPrices(session, roomId, toast),
     setRenewal: (roomId, renew) => {
@@ -73,6 +90,14 @@ async function start(): Promise<void> {
     endContract: askEndContract,
   });
   const toast = (message: string) => hud.toast(message);
+  const guide = new Guide(session, (target) => hud.hint(target), () => hud.toast('Xong phần hướng dẫn. Xem lại trong Menu, mục Cách chơi.', 'good'));
+  document.getElementById('ui')!.append(guide.node);
+  guide.render();
+  session.onCommand((command, result) => {
+    const name = result.ok ? (result.refusal ? 'refuse' : COMMAND_SOUNDS[command.type]) : 'error';
+    if (name) sound.play(name);
+  });
+  document.addEventListener('click', ({ target }) => { if (target instanceof Element && target.closest('button')) sound.play('click'); }, true);
   function build(command: Command): boolean {
     const result = session.run(command);
     if (!result.ok) toast(result.reason);
@@ -86,11 +111,22 @@ async function start(): Promise<void> {
     return result.ok;
   }
   const scene = new WorldScene(session, manifest, {
-    onSelect: (slot) => hud.setSlot(slot),
+    onSelect: (slot) => {
+      hud.setSlot(slot);
+      if (slot && slot.slotIndex !== 'bay' && session.property.buildings.find((b) => b.side === slot.side)?.floors.find((f) => f.level === slot.floorLevel)?.slots[slot.slotIndex]?.contract) guide.see('phong');
+    },
     onZoom: (zoom) => hud.setZoom(zoom),
     onPerson: (id) => openProfile(session, id),
     onLot: (side) => openBuild(session, build, side),
     onAmenity: () => openBuild(session, build, 'tien-ich'),
+    onLoading: (share) => { const box = document.getElementById('loading'); if (box) box.textContent = `Đang dọn dẹp khu trọ… ${Math.round(share * 100)}%`; },
+    onReady: () => {
+      document.getElementById('loading')?.remove();
+      const listen = () => sound.setScene({ night: scene.isNight, rain: weatherOf(session.property).rain });
+      listen();
+      setInterval(listen, 1000);
+    },
+    onThunder: () => sound.thunder(),
   });
   const game = new Phaser.Game({
     type: Phaser.AUTO,
@@ -119,6 +155,8 @@ async function start(): Promise<void> {
     if (month === savedMonth) return;
     savedMonth = month;
     save();
+    const last = session.state.ledger.at(-2);
+    if (last && closingCash(last) > last.opening) sound.play('coin');
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   window.addEventListener('pagehide', () => save());
@@ -176,14 +214,24 @@ async function start(): Promise<void> {
         const problem = nameProblem(name.trim());
         if (problem) return problem;
         replaceGame(freshGame({ regionId, areaId, name: name.trim() }), WELCOME);
+        // Lần đầu chơi thì tự chỉ từng bước, đã tắt hoặc đã xong thì thôi
+        if (loadGuide() === null) guide.toggle(true);
         return null;
       },
     });
   }
 
   // ---- Tin tức và tiền bạc ---------------------------------------------------
+  const goalTexts = new Set(goals.map(goalNews));
+  /** Nhiều tin cùng lúc thì chỉ kêu một tiếng, tin đáng chú ý hơn đứng trước. */
+  const NEWS_SOUNDS: readonly (readonly [EffectName, (item: News) => boolean])[] = [
+    ['bad', ({ stop }) => stop === 'money'], ['goal', ({ text }) => goalTexts.has(text)], ['alert', ({ stop }) => stop === 'event'],
+    ['knock', ({ stop }) => stop === 'visitors'], ['bad', ({ tone }) => tone === 'bad'], ['good', ({ tone }) => tone === 'good'],
+  ];
   session.onNews((news) => {
-    for (const item of news.filter(({ stop }) => stop !== 'event').slice(-3)) { const place = item.propertyId === session.property.id ? null : placeName(session.state, item); hud.toast(place ? `${place}: ${item.text}` : item.text, item.tone); }
+    for (const item of news.filter(({ stop }) => stop !== 'event').slice(-3)) { const place = item.propertyId === session.property.id ? null : placeName(session.state, item); hud.toast(place ? `${place}: ${item.text}` : item.text, goalTexts.has(item.text) ? 'goal' : item.tone); }
+    const heard = NEWS_SOUNDS.find(([, test]) => news.some(test));
+    if (heard) sound.play(heard[0]);
     if (news.some((item) => item.stop === 'money')) showMoneyTrouble();
     askEvent();
   });
@@ -248,6 +296,8 @@ async function start(): Promise<void> {
   function showMenu(): void {
     session.setSpeed(0);
     openMenu('Menu', `Game tự lưu mỗi tháng và khi bạn rời trang. Mã ván: ${session.state.seed}`, [
+      { label: 'Cách chơi', run: () => openHelp(session, () => guide.toggle(true)) },
+      { label: 'Âm thanh, cài đặt', run: () => openSettings(session, { sound: soundSettings, setSound, guideOn: () => guide.on, setGuide: (on) => guide.toggle(on) }) },
       { label: 'Lưu ngay', run: () => { if (save()) hud.toast('Đã lưu ván chơi.'); } },
       { label: 'Đổi tên khu trọ', run: rename },
       { label: 'Xuất file lưu', run: exportFile },
@@ -308,7 +358,11 @@ async function start(): Promise<void> {
     } else if (speed !== undefined) changeSpeed(speed);
     else if (event.key === '+' || event.key === '=') scene.stepZoom(1);
     else if (event.key === '-') scene.stepZoom(-1);
-    else if (event.key === 'Escape') scene.select(null);
+    else if (event.key.toLowerCase() === 'm') {
+      setSound({ ...soundSettings, muted: !soundSettings.muted });
+      storeSound(soundSettings);
+      toast(soundSettings.muted ? 'Đã tắt tiếng.' : 'Đã bật tiếng.');
+    } else if (event.key === 'Escape') scene.select(null);
   });
 
   if (loaded && !loaded.ok) hud.toast(`Không mở được ván cũ, hãy bắt đầu ván mới. ${loaded.reason}`);
@@ -322,6 +376,7 @@ async function start(): Promise<void> {
 
 start().catch((error: unknown) => {
   console.error(error);
+  document.getElementById('loading')?.remove();
   document.getElementById('ui')!.append(
     el('div', { className: 'card panel', role: 'alert' }, 'Không mở được game. Hãy tải lại trang để thử lần nữa.'),
   );

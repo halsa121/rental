@@ -31,6 +31,9 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - Sự kiện chỉ khai báo ở `data/events.json`; có `room` thì mới dùng được {phong}, {ten}. Thêm sự kiện thì `tests/events.test.ts` tự chạy đủ mọi lựa chọn; nếu điều kiện lạ thì thêm cách dựng cảnh vào `stage()`.
 - Còn `state.pending` thì `tick` không làm gì. Vòng lặp `tick` trong test phải dùng `live()` ở `tests/giup.ts`, nếu không ván sẽ đứng yên mà test không báo.
 - Thêm quy tắc dữ liệu mới thì thêm kiểm tra vào `sim/invariants.ts`.
+- Mục tiêu khai báo ở `data/goals.json`; `kind` mới thì thêm cách đo vào `MEASURES` (`sim/goals.ts`) và chữ tiến độ vào `TEXTS` (`ui/goals.ts`). Thưởng ghi dòng `goalReward`, là của chung nên không nằm trong phần của khu trọ nào.
+- Âm thanh tổng hợp bằng Web Audio ở `src/audio` (`score.ts` là nốt nhạc, `synth.ts` là cách tạo tiếng, `Sound.ts` là máy phát), không có file thu sẵn. Tiếng của lệnh khai báo ở `COMMAND_SOUNDS`, của tin tức ở `NEWS_SOUNDS` trong `main.ts`.
+- Bước hướng dẫn (`ui/guide.ts`) tính thẳng từ `state`, chỉ lưu những bảng đã mở. Lựa chọn của người chơi như âm lượng nằm ở `storage.ts`, không thuộc ván.
 - Chữ đưa vào DOM qua `ui/dom.ts` (`el`), không ghép chuỗi HTML.
 
 ## Bẫy đã gặp
@@ -65,4 +68,5 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - Ưu tiên máy tính. Điện thoại không được vỡ giao diện nhưng chưa tối ưu.
 - Mỗi khu vực mở được một khu trọ, khu sau đắt hơn 60%. Tiền và sổ dùng chung; khách, danh tiếng, thời tiết, tiện ích, quản lý thì riêng.
 - 5 tiện ích, 3 cấp. Quán ăn, tạp hoá, giặt ủi là nhà riêng ngoài hàng rào bên trái cổng; tầng trệt chỉ để xe và giữ xe, không đặt quán; sân chơi trong sân. Quản lý ký theo giá niêm yết, việc đã giao thì game không dừng lại hỏi.
+- Sau khoảng năm 22, mở đủ ba khu trọ thì hết chỗ tiêu tiền. Tu sửa định kỳ chưa làm, hỏi chủ dự án trước khi thêm.
 - PNG tự xuất từ `art/ve/`. Không dùng pixelart.studio nữa.

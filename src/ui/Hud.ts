@@ -1,4 +1,4 @@
-import { findArea, floors, maxAdults, time } from '../data';
+import { findArea, floors, goals, maxAdults, time } from '../data';
 import { currentBill } from '../sim/contracts';
 import { listedRatio } from '../sim/pricing';
 import { isTet, seasonOf, weatherOf } from '../sim/weather';
@@ -8,12 +8,14 @@ import type { Session, Speed } from '../session';
 import { BUILDING_NAMES, roomNumber, tenantsOf, type Bill, type Contract, type GameState, type News, type Place, type RoomSpot } from '../sim/state';
 import { buildRoomBox, upgradeLaundryBox, upgradeRoomBox, type Build } from './building';
 import { el } from './dom';
-import { formatDate, formatMoney } from './format';
+import { formatChange, formatDate, formatMoney } from './format';
+import { goalsDone } from './goals';
+import type { HintTarget } from './guide';
 import { priceVerdict } from './panels';
 import { button, gauge, moodWord, personLine, rows } from './parts';
 
 const PAUSE_ICON = '<svg width="14" height="14" viewBox="0 0 7 7" fill="currentColor" aria-hidden="true"><path d="M1 0h2v7H1zM4 0h2v7H4z"/></svg>';
-const TOAST_MS = 4000;
+const TOAST_MS = 4000, GOAL_TOAST_MS = 9000;
 const MAX_TOASTS = 4;
 
 export interface HudActions {
@@ -33,6 +35,7 @@ export interface HudActions {
   openLedger(): void;
   openEstates(): void;
   openNews(): void;
+  openGoals(): void;
   openPrices(roomId: number): void;
   setRenewal(roomId: number, renew: boolean): void;
   endContract(roomId: number): void;
@@ -47,10 +50,17 @@ export class Hud {
   private date = el('div', { className: 'date' });
   private weather = el('div', { className: 'weather' });
   private cash = el('div', { className: 'cash' });
+  /** Khoản vừa thu hoặc vừa chi, hiện một lúc cạnh số tiền. */
+  private change = el('div', { className: 'change', aria: { hidden: 'true' } });
+  private lastCash: { state: GameState | null; cash: number } = { state: null, cash: 0 };
   private speedButtons = new Map<number, HTMLButtonElement>();
   private zoomLevel = el('output', { aria: { label: 'Mức phóng to' } });
   private card = el('section', { className: 'card panel', hidden: true, aria: { label: 'Thông tin ô đang chọn' } });
   private visitors = button('Khách hỏi', () => this.actions.openApplicants());
+  private ads = button('Quảng cáo', () => this.actions.openAds());
+  private ledger = button('Sổ thu chi', () => this.actions.openLedger());
+  private goals = button('Mục tiêu', () => this.actions.openGoals());
+  private hinted: HintTarget | null = null;
   private event = button('Cần quyết định', () => this.actions.openEvent(), 'alert');
   private toasts = el('div', { className: 'toasts', role: 'status' });
   private slot: SlotRef | null = null;
@@ -72,16 +82,17 @@ export class Hud {
       el('header', { className: 'bar panel' },
         el('div', { className: 'place' }, this.switches[0]!, el('div', { className: 'names' }, this.name, this.area), this.switches[1]!),
         el('div', { className: 'time' }, el('div', { className: 'when' }, this.date, this.weather), speeds),
-        el('div', { className: 'money' }, this.cash, el('button', { type: 'button', onclick: () => actions.openMenu() }, 'Mở menu')),
+        el('div', { className: 'money' }, el('div', { className: 'purse' }, this.cash, this.change), el('button', { type: 'button', onclick: () => actions.openMenu() }, 'Mở menu')),
       ),
       el('nav', { className: 'tools panel', aria: { label: 'Quản lý' } },
         this.event,
         this.visitors,
         button('Cư dân', () => actions.openPeople()),
         button('Xây dựng', () => actions.openBuild()),
-        button('Quảng cáo', () => actions.openAds()),
+        this.ads,
         this.estates,
-        button('Sổ thu chi', () => actions.openLedger()),
+        this.ledger,
+        this.goals,
         button('Tin tức', () => actions.openNews()),
       ),
       this.toasts,
@@ -105,11 +116,30 @@ export class Hud {
     this.event.hidden = state.pending.length === 0;
     this.cash.textContent = formatMoney(state.cash);
     this.cash.classList.toggle('negative', state.cash < 0);
+    this.showChange(state);
+    this.goals.textContent = `Mục tiêu (${goalsDone(state)}/${goals.length})`;
     const waiting = property.applicants.length;
     this.visitors.textContent = waiting ? `Khách hỏi (${waiting})` : 'Khách hỏi';
     this.visitors.classList.toggle('alert', waiting > 0);
     for (const [value, button] of this.speedButtons) button.setAttribute('aria-pressed', String(value === speed));
     this.renderCard();
+  }
+
+  private showChange(state: GameState): void {
+    const by = state.cash - this.lastCash.cash, same = this.lastCash.state === state;
+    this.lastCash = { state, cash: state.cash };
+    if (!same || by === 0) return;
+    const note = el('span', { className: by < 0 ? 'loss' : 'gain' }, formatChange(by));
+    note.addEventListener('animationend', () => note.remove());
+    this.change.replaceChildren(note);
+  }
+
+  /** Làm nổi nút mà hướng dẫn đang chỉ tới. */
+  hint(target: HintTarget | null): void {
+    if (target === this.hinted) return;
+    this.hinted = target;
+    const nodes: Record<HintTarget, HTMLElement> = { ads: this.ads, play: this.speedButtons.get(time.speeds[0]!)!, visitors: this.visitors, ledger: this.ledger, goals: this.goals };
+    for (const [name, node] of Object.entries(nodes)) node.classList.toggle('hint', name === target);
   }
 
   setZoom(zoom: number): void {
@@ -121,11 +151,11 @@ export class Hud {
     this.renderCard();
   }
 
-  toast(message: string, tone: News['tone'] = 'plain'): void {
+  toast(message: string, tone: News['tone'] | 'goal' = 'plain'): void {
     const box = el('div', { className: `panel ${tone}` }, message);
     this.toasts.append(box);
     while (this.toasts.children.length > MAX_TOASTS) this.toasts.firstElementChild!.remove();
-    setTimeout(() => box.remove(), TOAST_MS);
+    setTimeout(() => box.remove(), tone === 'goal' ? GOAL_TOAST_MS : TOAST_MS);
   }
 
   private renderCard(): void {

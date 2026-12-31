@@ -118,7 +118,8 @@ describe('nhiều khu trọ', () => {
     settle(state, 24);
     const year = mergeMonths(state.ledger), shares = Object.values(year.shares);
     expect(shares).toHaveLength(2);
-    expect(shares.reduce((sum, share) => sum + share.income - share.expense, 0)).toBe(closingCash(year) - year.opening);
+    // Tiền thưởng mục tiêu là của chung, không thuộc khu nào
+    expect(shares.reduce((sum, share) => sum + share.income - share.expense, 0)).toBe(closingCash(year) - year.opening - (year.income.goalReward ?? 0));
     // Sửa phần của một khu thì bị phát hiện
     const broken = structuredClone(state);
     Object.values(broken.ledger[0]!.shares)[0]!.expense += 1;

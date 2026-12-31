@@ -4,6 +4,7 @@ import { elevatorUpkeep } from './building';
 import { isLastWeekOfMonth } from './clock';
 import { billRoom, checkExpiry, checkUnhappy, liveOneWeek, roomUpkeep } from './contracts';
 import { expireModifiers, rollEvents } from './events';
+import { checkGoals } from './goals';
 import { forgetStrangers, liveLives } from './lifecycle';
 import { book, closeMonth } from './ledger';
 import { manage, payStaff } from './manager';
@@ -45,7 +46,7 @@ export function tick(state: GameState): void {
     forgetStrangers(state);
   }
   state.week += 1;
-  // 3. Tuần mới: thời tiết, chuyện đời của khách thuê, hết hạn hợp đồng, khách tới hỏi phòng, quản lý làm việc, sự kiện
+  // 3. Tuần mới: thời tiết, chuyện đời của khách thuê, hết hạn hợp đồng, khách tới hỏi phòng, quản lý làm việc, sự kiện, mục tiêu
   for (const property of state.properties) {
     changeWeather(state, property);
     expireModifiers(state, property);
@@ -58,6 +59,7 @@ export function tick(state: GameState): void {
     manage(state, property);
     rollEvents(state, property);
   }
+  if (!isBankrupt(state)) checkGoals(state);
 }
 
 function updateReputation(state: GameState, property: Property): void {

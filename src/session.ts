@@ -20,6 +20,7 @@ export class Session {
   private stoppedByNews = false;
   private elapsedMs = 0;
   private listeners = new Set<() => void>();
+  private commandListeners = new Set<(command: Command, result: CommandResult) => void>();
   private newsListeners = new Set<(news: News[]) => void>();
   /** Dừng khi có khách tới hỏi phòng trống. Tin về tiền và sự kiện thì luôn dừng. */
   pauseForVisitors = true;
@@ -99,6 +100,7 @@ export class Session {
   run(command: Command): CommandResult {
     const result = execute(this.state, command);
     if (result.ok) this.emit();
+    for (const listener of this.commandListeners) listener(command, result);
     return result;
   }
 
@@ -120,6 +122,12 @@ export class Session {
   onNews(listener: (news: News[]) => void): () => void {
     this.newsListeners.add(listener);
     return () => this.newsListeners.delete(listener);
+  }
+
+  /** Mỗi lệnh người chơi vừa chạy, kể cả lệnh không làm được. */
+  onCommand(listener: (command: Command, result: CommandResult) => void): () => void {
+    this.commandListeners.add(listener);
+    return () => this.commandListeners.delete(listener);
   }
 
   private emit(): void {

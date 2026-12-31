@@ -1,4 +1,4 @@
-import { events, findAd, findAmenity, findArea, findEvent, findManager, findJob, findLook, findSegment, findTrait, floors, hasSharedLaundry, maxAdults } from '../data';
+import { events, goals, findAd, findAmenity, findArea, findEvent, findManager, findJob, findLook, findSegment, findTrait, floors, hasSharedLaundry, maxAdults } from '../data';
 import { monthIndex, WEEKS_PER_YEAR } from './clock';
 import { closingCash, totalExpense, totalIncome } from './ledger';
 import { priceProblem } from './pricing';
@@ -68,6 +68,7 @@ export function findProblems(state: GameState): string[] {
     if (!property || (roomId !== null && !roomsOf(property).some(({ room }) => room.id === roomId)) || (personId !== null && !state.people[personId])) problems.push(`Sự kiện ${eventId} đang chờ ở nơi không có thật`);
   }
   for (const [id, choice] of Object.entries(state.habits)) if (!events.find((event) => event.id === id)?.choices[choice]) problems.push(`Cách xử lý sẵn của ${id} không có`);
+  for (const [id, week] of Object.entries(state.goals.done)) if (!goals.some((goal) => goal.id === id) || week > state.week) problems.push(`Mục tiêu ${id} ghi sai`);
   if (problems.length === 0) problems.push(...tenancyProblems(state, checkId), ...ledgerProblems(state));
   return problems;
 }
@@ -149,9 +150,9 @@ function ledgerProblems(state: GameState): string[] {
   state.ledger.forEach((month, i) => {
     const next = state.ledger[i + 1];
     if (closingCash(month) !== (next ? next.opening : state.cash)) problems.push(`Sổ tháng ${month.month} lệch tiền`);
-    const shares = Object.entries(month.shares), { loan = 0 } = month.income, { loanRepayment = 0 } = month.expense;
+    const shares = Object.entries(month.shares), { loan = 0, goalReward = 0 } = month.income, { loanRepayment = 0 } = month.expense;
     const total = (key: 'income' | 'expense') => shares.reduce((sum, [, share]) => sum + share[key], 0);
-    if (total('income') !== totalIncome(month) - loan || total('expense') !== totalExpense(month) - loanRepayment) problems.push(`Sổ tháng ${month.month} không khớp phần của các khu trọ`);
+    if (total('income') !== totalIncome(month) - loan - goalReward || total('expense') !== totalExpense(month) - loanRepayment) problems.push(`Sổ tháng ${month.month} không khớp phần của các khu trọ`);
     if (next && next.month !== month.month + 1) problems.push(`Sổ nhảy từ tháng ${month.month} sang ${next.month}`);
   });
   if (state.ledger.at(-1)?.month !== monthIndex(state.week)) problems.push('Sổ không khớp với tháng đang chạy');

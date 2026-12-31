@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { pack, unpack, type LoadResult } from './sim/save';
 import type { GameState } from './sim/state';
 
@@ -27,19 +28,40 @@ export function loadGame(): LoadResult | null {
   }
 }
 
-const PAUSE_KEY = 'khu-tro:dung-khi-co-khach';
+// ---- Lựa chọn của người chơi, không thuộc ván nào ---------------------------
 
-/** Lựa chọn của người chơi, không thuộc ván nào. */
-export function storePauseForVisitors(on: boolean): void {
+function storePreference(key: string, value: unknown): void {
   try {
-    localStorage.setItem(PAUSE_KEY, on ? '1' : '0');
+    localStorage.setItem(key, JSON.stringify(value));
   } catch { /* không lưu được thì lần sau dùng mặc định */ }
 }
 
-export function loadPauseForVisitors(): boolean {
+/** Chưa có, đọc không được hoặc bị sửa sai thì dùng `fallback`. */
+function loadPreference<T>(key: string, schema: z.ZodType<T>, fallback: T): T {
   try {
-    return localStorage.getItem(PAUSE_KEY) !== '0';
+    const parsed = schema.safeParse(JSON.parse(localStorage.getItem(key) ?? 'null'));
+    return parsed.success ? parsed.data : fallback;
   } catch {
-    return true;
+    return fallback;
   }
 }
+
+const PAUSE_KEY = 'khu-tro:dung-khi-co-khach';
+export const storePauseForVisitors = (on: boolean): void => storePreference(PAUSE_KEY, on ? 1 : 0);
+export const loadPauseForVisitors = (): boolean => loadPreference(PAUSE_KEY, z.number(), 1) !== 0;
+
+const volume = z.number().min(0).max(100);
+const soundSchema = z.strictObject({ muted: z.boolean(), music: volume, ambience: volume, effects: volume });
+/** Độ to từng loại tiếng, 0 đến 100. */
+export type SoundSettings = z.infer<typeof soundSchema>;
+const SOUND_KEY = 'khu-tro:am-thanh';
+export const storeSound = (settings: SoundSettings): void => storePreference(SOUND_KEY, settings);
+export const loadSound = (): SoundSettings => loadPreference(SOUND_KEY, soundSchema, { muted: false, music: 60, ambience: 60, effects: 70 });
+
+const guideSchema = z.strictObject({ on: z.boolean(), seen: z.array(z.string()) });
+/** Hướng dẫn đang bật hay tắt, và những bảng người chơi đã mở theo hướng dẫn. */
+export type GuideState = z.infer<typeof guideSchema>;
+const GUIDE_KEY = 'khu-tro:huong-dan';
+export const storeGuide = (state: GuideState): void => storePreference(GUIDE_KEY, state);
+/** null là chưa từng chơi với hướng dẫn. */
+export const loadGuide = (): GuideState | null => loadPreference(GUIDE_KEY, guideSchema.nullable(), null);

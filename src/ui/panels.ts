@@ -233,7 +233,7 @@ export function openAds(session: Session): void {
 // ---- Sổ thu chi -------------------------------------------------------------
 
 const INCOME_NAMES: Record<IncomeLine, string> = {
-  rent: 'Tiền thuê phòng', electricity: 'Tiền điện thu khách', water: 'Tiền nước thu khách', service: 'Phí dịch vụ', debtCollected: 'Thu nợ cũ', depositKept: 'Giữ tiền cọc', eventIncome: 'Thu từ sự kiện', amenityIncome: 'Hàng quán, bãi xe', loan: 'Vay gia đình',
+  rent: 'Tiền thuê phòng', electricity: 'Tiền điện thu khách', water: 'Tiền nước thu khách', service: 'Phí dịch vụ', debtCollected: 'Thu nợ cũ', depositKept: 'Giữ tiền cọc', eventIncome: 'Thu từ sự kiện', amenityIncome: 'Hàng quán, bãi xe', goalReward: 'Thưởng mục tiêu', loan: 'Vay gia đình',
 };
 const EXPENSE_NAMES: Record<ExpenseLine, string> = {
   landRent: 'Thuê đất', electricityCost: 'Trả tiền điện', waterCost: 'Trả tiền nước', serviceCost: 'Rác, internet, vệ sinh', maintenance: 'Bảo trì phòng', elevator: 'Bảo trì thang máy', building: 'Xây dựng, nâng cấp', ads: 'Quảng cáo', events: 'Sự cố, việc chung', amenities: 'Chi cho tiện ích', managers: 'Trả quản lý', compensation: 'Đền bù hợp đồng', loanRepayment: 'Trả nợ gia đình',
