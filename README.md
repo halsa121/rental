@@ -1,6 +1,6 @@
 # Khu Trọ
 
-Game quản lý khu trọ ở Việt Nam, pixel art, chạy trên trình duyệt. Chọn một trong chín khu vực ở Hà Nội, Đà Nẵng, TP.HCM, cho thuê phòng, thu chi, xây từ 2 phòng lên ba toà nhà 8 tầng, mở quán xá, thuê quản lý, mở thêm khu trọ ở tỉnh khác, và cuộc sống của khách thuê từ lúc yêu nhau, cưới, sinh con tới khi con lớn ra riêng, cùng mùa mưa nắng và 34 sự kiện phải quyết định.
+Game quản lý khu trọ ở Việt Nam, pixel art, chạy trên trình duyệt. Chọn một trong chín khu vực ở Hà Nội, Đà Nẵng, TP.HCM, cho thuê phòng, thu chi, xây từ 3 phòng rất nhỏ lên ba toà nhà 8 tầng, mở quán xá, thuê quản lý, mở thêm khu trọ ở tỉnh khác, và cuộc sống của khách thuê từ lúc yêu nhau, cưới, sinh con tới khi con lớn ra riêng, cùng mùa mưa nắng và 34 sự kiện phải quyết định.
 
 Cần [Node.js](https://nodejs.org) 22.12 trở lên.
 

@@ -13,7 +13,7 @@ import { fromJson, toJson } from './sim/save';
 import { closingCash } from './sim/ledger';
 import { findRoom, newGame, type GameState, type News } from './sim/state';
 import { loadGame, loadGuide, loadPauseForVisitors, loadSound, storeGame, storeSound, type SoundSettings } from './storage';
-import { economy, goals, time } from './data';
+import { economy, floors, goals, time } from './data';
 import { Sound } from './audio/Sound';
 import type { EffectName } from './audio/synth';
 import { goalNews } from './sim/goals';
@@ -188,7 +188,7 @@ async function start(): Promise<void> {
   function askExpand(): void {
     openRegions(session, {
       title: 'Mở khu trọ ở nơi khác',
-      lead: 'Giá gồm đất, giấy tờ và một tầng có sẵn hai phòng. Mỗi khu vực mở được một khu trọ, khu sau đắt hơn khu trước. Tiền dùng chung, còn khách, danh tiếng và tiện ích thì riêng.',
+      lead: `Giá gồm đất, giấy tờ và một tầng có sẵn ${floors.start.rooms} phòng rất nhỏ. Mỗi khu vực mở được một khu trọ, khu sau đắt hơn khu trước. Tiền dùng chung, còn khách, danh tiếng và tiện ích thì riêng.`,
       expand: true,
       name: (area) => `Khu trọ ${area.name}`.slice(0, MAX_NAME_LENGTH),
       start: (regionId, areaId, name) => {
@@ -206,7 +206,7 @@ async function start(): Promise<void> {
   function askNewGame(forced = false): void {
     openRegions(session, {
       title: forced ? 'Bạn muốn mở khu trọ ở đâu?' : 'Ván mới ở đâu?',
-      lead: `Bắt đầu với ${formatMoney(economy.startCash)} và một toà nhà có hai phòng trống. Sau này đủ tiền thì mở thêm khu trọ ở nơi khác.`,
+      lead: `Bắt đầu với ${formatMoney(economy.startCash)} và một toà nhà có ${floors.start.rooms} phòng rất nhỏ còn trống. Sau này đủ tiền thì mở thêm khu trọ ở nơi khác.`,
       expand: false,
       forced,
       name: () => 'Khu trọ của tôi',

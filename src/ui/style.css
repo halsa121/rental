@@ -148,6 +148,8 @@ dialog .check { display: flex; align-items: center; gap: 8px; margin: 0; font-we
 .ledger td { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ledger th, .ledger td { padding: 3px 0; }
 .ledger .total > * { font-weight: 600; border-top: 1px solid var(--line); }
+.sizes td { padding-left: 12px; white-space: normal; }
+.sizes thead > tr > * { color: var(--muted); }
 .ledger .edge > * { color: var(--muted); }
 .ledger .gain > * { color: var(--good); }
 .ledger .loss > * { color: var(--bad); }
@@ -264,6 +266,7 @@ dialog .volume label { margin: 0; font-weight: 400; }
   .card { bottom: 64px; max-height: calc(100vh - 340px); }
   .toasts { top: 212px; }
   dialog .row { flex-wrap: wrap; }
+  dialog .row > button { flex-basis: 40%; }
   .change { display: none; }
   .guide { bottom: 64px; }
   .card:not([hidden]) ~ .guide { display: none; }

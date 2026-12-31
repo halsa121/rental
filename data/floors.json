@@ -78,5 +78,5 @@
     "levelNames": ["Bệ giặt tay lộ thiên", "Sào inox, có đèn", "Máy giặt đầu tiên", "Mái che mưa", "Thêm máy, chia chỗ phơi", "Máy sấy", "Giàn phơi hai tầng", "Máy giặt lồng ngang", "Quẹt thẻ, góc ủi đồ", "Khu giặt sấy kiểu mẫu"]
   },
   "lounge": { "name": "Sảnh ban công" },
-  "start": { "floorType": "6", "rooms": 2 }
+  "start": { "floorType": "9", "rooms": 3 }
 }

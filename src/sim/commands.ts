@@ -1,10 +1,10 @@
-import { ads, economy, findAd, findEvent, managers, type FloorType } from '../data';
-import { dismiss } from './applicants';
+import { ads, economy, findAd, findEvent, floors, managers, type FloorType } from '../data';
+import { dismiss, feltPrice, refuse } from './applicants';
 import { buildAmenity, buildElevator, buildFloor, buildRoom, buyLot, openProperty, upgradeLaundry, upgradeRoom } from './building';
 import { evict, offerBlocker, offerChance, sign, type Offer } from './contracts';
 import { choiceBlocker, resolve } from './events';
 import { book } from './ledger';
-import { costRatio, fairRent, feltRatio, priceProblem, roundMoney } from './pricing';
+import { fairRent, priceProblem, roomierSize, roundMoney } from './pricing';
 import { chance } from './rng';
 import { findRoom, roomsOf, type Applicant, type GameState, type Manager, type Prices, type Property, type Side } from './state';
 
@@ -13,8 +13,8 @@ export const MAX_NAME_LENGTH = 30;
 /** Mọi việc người chơi làm đều đi qua đây. Thêm loại lệnh mới vào union này. */
 export type Command =
   | { type: 'renameProperty'; propertyId: number; name: string }
-  /** `all`: phòng khác lấy cùng giá điện nước, còn tiền thuê theo cùng mức so với mặt bằng. */
-  | { type: 'setPrices'; roomId: number; prices: Prices; all: boolean }
+  /** `size` là mọi phòng cùng hạng, `all` là mọi phòng: lấy cùng giá điện nước, còn tiền thuê theo cùng mức so với mặt bằng của từng phòng. */
+  | { type: 'setPrices'; roomId: number; prices: Prices; scope: 'room' | 'size' | 'all' }
   | { type: 'buyAd'; propertyId: number; channelId: string }
   | { type: 'offerContract'; applicantId: number; roomId: number; offer: Offer }
   | { type: 'dismissApplicant'; applicantId: number }
@@ -82,7 +82,7 @@ export function execute(state: GameState, command: Command): CommandResult {
       const problem = priceProblem(command.prices);
       if (problem) return fail(problem);
       const { property, room } = spot, level = command.prices.rent / fairRent(spot, room);
-      const others = command.all ? roomsOf(property).filter((other) => other.room.id !== room.id) : [];
+      const others = command.scope === 'room' ? [] : roomsOf(property).filter((other) => other.room.id !== room.id && (command.scope === 'all' || other.room.size === room.size));
       room.listed = { ...command.prices };
       for (const other of others) {
         const rent = Math.min(economy.pricing.maxRent, roundMoney(fairRent(other, other.room) * level, 10_000));
@@ -110,17 +110,15 @@ export function execute(state: GameState, command: Command): CommandResult {
       if (problem) return fail(problem);
       if (!economy.contract.termMonths.includes(offer.months)) return fail('Thời hạn hợp đồng không hợp lệ.');
       if (!economy.contract.depositMonths.includes(offer.depositMonths)) return fail('Tiền cọc không hợp lệ.');
-      const { applicant, property } = found;
+      const { applicant } = found;
       if (chance(state.rng, 'applicants', offerChance(spot, applicant, offer))) {
         sign(state, spot, applicant, offer);
         return done;
       }
-      applicant.offersLeft -= 1;
-      const dear = feltRatio(property, costRatio(spot, spot.room, offer.prices, applicant.people)) > 1.03;
-      const why = dear ? 'Khách chê giá cao hơn chỗ khác.' : offer.depositMonths > 1 ? 'Khách thấy tiền cọc hơi nhiều.' : 'Khách còn phân vân, chưa ưng hẳn.';
-      if (applicant.offersLeft > 0) return { ok: true, refusal: `${why} Bạn có thể đổi điều kiện và mời thêm ${applicant.offersLeft} lần.` };
-      dismiss(state, property, applicant);
-      return { ok: true, refusal: `${why} Khách đã đi tìm chỗ khác.` };
+      const { room } = spot, dear = feltPrice(spot, applicant, offer.prices) > 1.03, better = roomierSize(spot, room, offer.prices.rent);
+      const why = better ? `Khách chê đắt: giá này thuê được ${floors.roomSizes[better].name} ở chỗ khác.` : dear ? 'Khách chê giá cao hơn chỗ khác.' : offer.depositMonths > 1 ? 'Khách thấy tiền cọc hơi nhiều.' : 'Khách còn phân vân, chưa ưng hẳn.';
+      if (refuse(state, spot, applicant, offer.prices)) return { ok: true, refusal: `${why} Khách đã đi tìm chỗ khác.` };
+      return { ok: true, refusal: `${why} Bạn có thể đổi điều kiện và mời thêm ${applicant.offersLeft} lần.` };
     }
     case 'dismissApplicant': {
       const found = findApplicant(state, command.applicantId);

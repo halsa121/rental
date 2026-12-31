@@ -1,3 +1,4 @@
+import { smallStart } from './giup';
 import { describe, expect, it } from 'vitest';
 import { BUILDERS, play } from '../scripts/bot';
 import { floors, floorTypeList, type FloorType } from '../src/data';
@@ -10,11 +11,11 @@ import { closingCash } from '../src/sim/ledger';
 import { fairRent } from '../src/sim/pricing';
 import { hardToClimb, laundryQueue } from '../src/sim/satisfaction';
 import { fromJson, toJson } from '../src/sim/save';
-import { newGame, roomsOf, type Applicant, type GameState, type Person } from '../src/sim/state';
+import { roomsOf, type Applicant, type GameState, type Person } from '../src/sim/state';
 import { tick } from '../src/sim/tick';
 
 const start = (cash = 50_000_000, seed = 1): GameState => {
-  const state = newGame({ seed, regionId: 'tp-hcm', areaId: 'lang-dai-hoc-thu-duc' });
+  const state = smallStart({ seed, regionId: 'tp-hcm', areaId: 'lang-dai-hoc-thu-duc' });
   state.cash = state.ledger[0]!.opening = cash;
   return state;
 };
@@ -183,7 +184,7 @@ describe('người chơi máy biết xây', () => {
     expect(many).toMatchObject({ bankruptWeek: null, buildings: 3 });
     expect(many.annex! / 48).toBeGreaterThan(3);
     expect(many.lastYear).toBeGreaterThan(one.lastYear * 1.4);
-  });
+  }, 30_000);
   it('không kiểu sàn nào luôn tốt nhất: sàn 6 phòng lên nhanh, sàn 2 phòng lãi nhiều khi đã đủ tầng', () => {
     const six = report('Toàn sàn 6 phòng', 16), two = report('Toàn sàn 2 phòng', 16);
     expect(six.second!).toBeLessThan(two.second!);

@@ -1,13 +1,13 @@
-import { ads, economy, findAd, findManager, findSegment, floors } from '../data';
+import { ads, economy, findAd, findManager, findSegment, floors, type RoomSize } from '../data';
 import type { Session } from '../session';
 import { storePauseForVisitors } from '../storage';
-import { monthDemand, openRooms, priceInterest, describeHousehold } from '../sim/applicants';
+import { feltPrice, monthDemand, openRooms, priceInterest, describeHousehold } from '../sim/applicants';
 import { monthIndex } from '../sim/clock';
 import { findApplicant, type Command } from '../sim/commands';
 import { budgetOf, offerBlocker, offerChance, offerCost, roomBlocker, sizeFrom } from '../sim/contracts';
 import { closingCash, mergeMonths, totalExpense, totalIncome } from '../sim/ledger';
-import { acceptance, fairRent, feltRatio, listedRatio, priceProblem, roundMoney } from '../sim/pricing';
-import { EXPENSE_LINES, findRoom, INCOME_LINES, roomsOf, type Applicant, type ExpenseLine, type GameState, type IncomeLine, type LedgerMonth, type News, type Prices } from '../sim/state';
+import { acceptance, fairRent, feltRatio, listedRatio, priceProblem, roomierSize, roundMoney, walkAwayChance } from '../sim/pricing';
+import { EXPENSE_LINES, findRoom, INCOME_LINES, roomsOf, type Applicant, type ExpenseLine, type GameState, type IncomeLine, type LedgerMonth, type News, type Prices, type RoomSpot } from '../sim/state';
 import { openPanel, type Panel } from './dialogs';
 import { el } from './dom';
 import { habitList } from './events';
@@ -32,7 +32,8 @@ export function openApplicants(session: Session, toast: Toast, openAds: () => vo
   openPanel(session, 'Khách hỏi phòng', (panel) => applicantList(session, panel, toast, openAds));
 }
 
-const wish = ({ minLevel, minUnits }: Applicant): string => (minUnits > 1 ? `Từ ${sizeFrom(minUnits)}, cấp ${minLevel} trở lên` : `Phòng từ cấp ${minLevel}`);
+const SMALLEST = Math.min(...Object.values(floors.roomSizes).map(({ units }) => units));
+const wish = ({ minLevel, minUnits }: Applicant): string => (minUnits > SMALLEST ? `Từ ${sizeFrom(minUnits)}, cấp ${minLevel} trở lên` : `Phòng từ cấp ${minLevel}`);
 
 function applicantList(session: Session, panel: Panel, toast: Toast, openAds: () => void): Node[] {
   const { state } = session, { applicants } = property(session), vacant = openRooms(state, property(session)).filter(({ room }) => !room.contract);
@@ -101,7 +102,7 @@ function offerForm(session: Session, panel: Panel, applicant: Applicant, toast: 
     const problem = priceProblem(prices) ?? offerBlocker(spot.room, applicant, prices);
     send.disabled = problem !== null;
     if (problem) return summary.replaceChildren(el('p', { className: 'warn' }, problem));
-    const chance = offerChance(spot, applicant, { prices, months, depositMonths });
+    const chance = offerChance(spot, applicant, { prices, months, depositMonths }), walks = applicant.offersLeft > 1 ? walkAwayChance(feltPrice(spot, applicant, prices)) : 0;
     summary.replaceChildren(
       rows([
         ['Khách tốn mỗi tháng', `Khoảng ${formatMoney(offerCost(spot.room, prices, applicant.people))}`],
@@ -110,6 +111,7 @@ function offerForm(session: Session, panel: Panel, applicant: Applicant, toast: 
         ['Khả năng nhận lời', gauge(chance * 100, formatPercent(chance), 60, 40)],
         ['Còn mời được', `${applicant.offersLeft} lần`],
       ]),
+      ...(walks > 0 ? [el('p', { className: 'warn' }, `Giá đang đắt. Nếu từ chối, ${formatPercent(walks)} khách sẽ bỏ đi luôn.`)] : []),
     );
   }
   function pickRoom(next: typeof spot): void {
@@ -155,40 +157,60 @@ export function priceVerdict(ratio: number): string {
   return ratio < 0.85 ? 'Rất rẻ' : ratio < 0.96 ? 'Rẻ hơn mặt bằng' : ratio <= 1.04 ? 'Đúng mặt bằng' : ratio <= 1.12 ? 'Hơi cao' : ratio <= 1.3 ? 'Cao' : 'Quá cao';
 }
 
+/** Mặt bằng tiền thuê của từng hạng phòng, và phòng của mình đang để giá bao nhiêu. */
+function sizeTable(spot: RoomSpot): HTMLElement {
+  const { room, property: place } = spot, money = (value: number) => formatMoney(roundMoney(value, 10_000));
+  return el('table', { className: 'ledger sizes' },
+    el('thead', {}, el('tr', {}, el('th', {}, 'Hạng phòng'), el('td', {}, `Mặt bằng cấp ${room.level}`), el('td', {}, 'Phòng của bạn'))),
+    el('tbody', {}, ...(Object.keys(floors.roomSizes) as RoomSize[]).sort((a, b) => floors.roomSizes[a].units - floors.roomSizes[b].units).map((size) => {
+      const rents = roomsOf(place).filter((other) => other.room.size === size).map((other) => other.room.listed.rent), low = Math.min(...rents), high = Math.max(...rents);
+      return el('tr', { className: size === room.size ? 'total' : '' },
+        el('th', { scope: 'row' }, floors.roomSizes[size].name),
+        el('td', {}, money(fairRent(spot, { size, level: room.level }))),
+        el('td', {}, rents.length ? `${rents.length} phòng, ${low === high ? money(low) : `${money(low)} - ${money(high)}`}` : 'Chưa có'),
+      );
+    })),
+  );
+}
+
 export function openPrices(session: Session, roomId: number, toast: Toast): void {
   const spot = findRoom(session.state, roomId);
   if (!spot) return;
-  const { room, number } = spot;
+  const { room, number } = spot, sizeName = floors.roomSizes[room.size].name;
   openPanel(session, `Giá niêm yết phòng ${number}`, (panel) => {
     const summary = el('div', { className: 'summary' }), error = errorLine();
     const fair = roundMoney(fairRent(spot, room), 10_000);
     const fields = priceFields(room.listed, update);
-    const save = (all: boolean) => {
-      if (!attempt(session, { type: 'setPrices', roomId, prices: fields.value(), all }, error)) return;
-      toast(all ? 'Đã đổi giá niêm yết mọi phòng.' : `Đã đổi giá niêm yết phòng ${number}.`);
+    const save = (scope: 'room' | 'size' | 'all') => {
+      if (!attempt(session, { type: 'setPrices', roomId, prices: fields.value(), scope }, error)) return;
+      toast(`Đã đổi giá niêm yết ${{ room: `phòng ${number}`, size: `mọi ${sizeName.toLowerCase()}`, all: 'mọi phòng' }[scope]}.`);
       panel.close();
     };
-    const buttons = [button('Áp dụng cho mọi phòng', () => save(true)), button(`Đổi giá phòng ${number}`, () => save(false), 'primary')];
+    const buttons = [button('Mọi phòng', () => save('all')), button(`Mọi ${sizeName.toLowerCase()}`, () => save('size')), button(`Chỉ phòng ${number}`, () => save('room'), 'primary')];
     function update(): void {
       const prices: Prices = fields.value(), problem = priceProblem(prices);
       error.textContent = '';
       for (const b of buttons) b.disabled = problem !== null;
       if (problem) return summary.replaceChildren(el('p', { className: 'warn' }, problem));
-      const ratio = listedRatio(spot!, room, prices), chance = acceptance(feltRatio(spot!.property, ratio));
+      const ratio = listedRatio(spot!, room, prices), chance = acceptance(feltRatio(spot!.property, room.size, ratio)), better = roomierSize(spot!, room, prices.rent), walks = walkAwayChance(feltRatio(spot!.property, room.size, ratio));
       summary.replaceChildren(rows([
-        ['Mặt bằng khu vực', `${formatMoney(fair)}/tháng`],
+        [`Mặt bằng ${sizeName.toLowerCase()}, cấp ${room.level}`, `${formatMoney(fair)}/tháng`],
         ['Mức giá này', `${priceVerdict(ratio)}, bằng ${formatPercent(ratio)} mặt bằng`],
         ['Khách nhận lời', gauge(chance * 100, `Khoảng ${formatPercent(chance)}`, 60, 40)],
-      ]));
+      ]),
+      ...(better ? [el('p', { className: 'warn' }, `Giá này thuê được ${floors.roomSizes[better].name} ở chỗ khác.`)] : []),
+      ...(walks > 0 ? [el('p', { className: 'warn' }, `Mỗi tuần khoảng ${formatPercent(walks)} khách đang chờ sẽ chê đắt và bỏ đi.`)] : []));
     }
     update();
     return [
       el('p', { className: 'muted' }, room.contract ? 'Hợp đồng đang chạy giữ giá cũ. Giá mới dùng khi gia hạn hoặc ký khách khác.' : 'Giá này đưa ra cho khách tới hỏi phòng.'),
       fields.node,
       summary,
-      el('p', { className: 'muted' }, 'Áp dụng cho mọi phòng: điện, nước, dịch vụ giống nhau, tiền thuê tính theo cùng mức so với mặt bằng của từng phòng.'),
       error,
       el('div', { className: 'row' }, button('Đóng', panel.close), ...buttons),
+      el('h3', {}, 'Tiền thuê từng hạng phòng'),
+      sizeTable(spot),
+      el('p', { className: 'muted' }, 'Đổi giá nhiều phòng một lúc thì điện, nước, dịch vụ giống nhau, còn tiền thuê vẫn khác nhau: cao hay thấp hơn mặt bằng của từng phòng cùng một mức.'),
     ];
   });
 }

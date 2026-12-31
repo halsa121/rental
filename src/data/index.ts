@@ -41,6 +41,8 @@ const economySchema = z.strictObject({
   pricing: z.strictObject({
     /** Giá thuê tăng thêm bao nhiêu phần mỗi cấp. */
     levelGain: z.record(roomSizeSchema, share),
+    /** Đắt hơn mặt bằng thì khách ở hạng phòng này thấy đắt gấp mấy lần. */
+    dearness: z.record(roomSizeSchema, z.number().min(1)),
     privateLaundry: share,
     sharedLaundryPerLevel: share,
     /** Không có thang máy thì từ tầng `from` mỗi tầng giảm `penalty`. */
@@ -81,6 +83,8 @@ const economySchema = z.strictObject({
     perSpareLevel: share,
     /** Người già, con nhỏ ngại mỗi tầng cao khi không có thang máy. */
     climbPerFloor: share,
+    /** Giá cảm nhận vượt `from` thì khách có thể bỏ đi luôn, mỗi phần vượt thêm nhân với `slope`. */
+    walkAway: z.strictObject({ from: z.number().min(1), slope: z.number().positive(), max: share }),
   }),
   contract: z.strictObject({
     termMonths: z.array(positiveInt).min(1),

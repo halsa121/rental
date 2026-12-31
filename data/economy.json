@@ -3,6 +3,7 @@
   "roundTo": 1000,
   "pricing": {
     "levelGain": { "ratNho": 0.11, "nho": 0.12, "nhoRong": 0.13, "vua": 0.15, "toVua": 0.17, "lon": 0.18 },
+    "dearness": { "ratNho": 1.7, "nho": 1.5, "nhoRong": 1.3, "vua": 1.15, "toVua": 1.05, "lon": 1 },
     "privateLaundry": 0.08,
     "sharedLaundryPerLevel": 0.009,
     "highFloor": { "from": 4, "penalty": 0.04 },
@@ -32,7 +33,8 @@
     "perDepositMonth": 0.04,
     "wrongTerm": 0.05,
     "perSpareLevel": 0.02,
-    "climbPerFloor": 0.04
+    "climbPerFloor": 0.04,
+    "walkAway": { "from": 1.05, "slope": 2, "max": 0.9 }
   },
   "contract": {
     "termMonths": [6, 12],

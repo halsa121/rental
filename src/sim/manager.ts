@@ -1,5 +1,5 @@
 import { amenities, findAd, findAmenity, findArea, findManager } from '../data';
-import { dismiss, monthDemand } from './applicants';
+import { monthDemand, refuse } from './applicants';
 import { offerBlocker, offerChance, sign } from './contracts';
 import { book } from './ledger';
 import { roundMoney } from './pricing';
@@ -61,7 +61,7 @@ export function manage(state: GameState, property: Property): void {
       if (!best) continue;
       left -= 1;
       if (chance(state.rng, 'applicants', best.odds)) sign(state, best.spot, applicant, best.offer);
-      else if (--applicant.offersLeft === 0) dismiss(state, property, applicant);
+      else refuse(state, best.spot, applicant, best.offer.prices);
     }
   }
   const { adId } = manager, vacant = roomsOf(property).some(({ room }) => !room.contract);

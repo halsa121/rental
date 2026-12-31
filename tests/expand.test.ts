@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { act, type Bot } from '../scripts/bot';
-import { amenities, findAmenity, findArea, managers, provinces, regions } from '../src/data';
+import { amenities, findAmenity, findArea, managers, provinces, regions, floors } from '../src/data';
 import { amenityCost, floorCost, openCost } from '../src/sim/building';
 import { execute, type Command } from '../src/sim/commands';
 import { offerChance } from '../src/sim/contracts';
@@ -54,7 +54,7 @@ describe('khu vực', () => {
 
   it('nơi cạnh tranh cao thì giá đắt mất khách nhanh hơn, giá rẻ thì như nhau', () => {
     const at = (areaId: string) => AREAS.find(({ area }) => area.id === areaId)!, place = (areaId: string) => ({ regionId: at(areaId).region.id, areaId }) as Property;
-    const odds = (areaId: string, ratio: number) => acceptance(feltRatio(place(areaId), ratio));
+    const odds = (areaId: string, ratio: number) => acceptance(feltRatio(place(areaId), 'nho', ratio));
     expect(odds('binh-thanh', 1.2)).toBeLessThan(odds('lang-dai-hoc-thu-duc', 1.2));
     expect(odds('kcn-thang-long', 1.2)).toBeGreaterThan(odds('lang-dai-hoc-thu-duc', 1.2));
     expect(odds('binh-thanh', 0.9)).toBe(odds('kcn-thang-long', 0.9));
@@ -64,7 +64,7 @@ describe('khu vực', () => {
 describe('nhiều khu trọ', () => {
   const second: Command = { type: 'openProperty', regionId: 'da-nang', areaId: 'my-an', name: 'Trọ Biển' };
 
-  it('mở khu mới thì trả đúng giá, có tầng ở với 2 phòng trống, mỗi khu vực chỉ một khu, khu sau đắt hơn', () => {
+  it('mở khu mới thì trả đúng giá, có tầng ở với các phòng trống, mỗi khu vực chỉ một khu, khu sau đắt hơn', () => {
     const state = start(), { area } = findArea('da-nang', 'my-an'), cost = openCost(area, 1);
     refuse(start(cost - 1), second, /Không đủ tiền/);
     refuse(state, { ...second, name: ' ' }, /nhập tên/);
@@ -73,7 +73,7 @@ describe('nhiều khu trọ', () => {
     run(state, second);
     expect(state.cash).toBe(RICH - cost);
     expect(state.properties.map(({ name }) => name)).toEqual(['Khu trọ của tôi', 'Trọ Biển']);
-    expect(roomsOf(state.properties[1]!).map(({ room }) => room.contract)).toEqual([null, null]);
+    expect(roomsOf(state.properties[1]!).map(({ room }) => room.contract)).toEqual(Array(floors.start.rooms).fill(null));
     refuse(state, second, /đã có khu trọ/);
     expect(openCost(area, 2)).toBeGreaterThan(cost);
     expect(findProblems(state)).toEqual([]);
@@ -209,7 +209,7 @@ describe('người quản lý', () => {
         asked += state.pending.length;
         expect(findProblems(state)).toEqual([]);
       }
-      expect(signed).toBe(2);
+      expect(signed).toBe(floors.start.rooms);
       expect(asked > 0).toBe(!events);
       expect(state.news.some(({ stop }) => stop === 'visitors')).toBe(false);
       expect(state.ledger.at(-2)!.expense.managers).toBeGreaterThan(0);

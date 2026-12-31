@@ -3,9 +3,9 @@ import { ageOf, dateOf, WEEKS_PER_YEAR } from './clock';
 import { roomBlocker, unsuited } from './contracts';
 import { eventDemand } from './events';
 import { createPerson, sendAway } from './people';
-import { acceptance, feltRatio, listedRatio } from './pricing';
+import { acceptance, costRatio, feltRatio, listedRatio, walkAwayChance } from './pricing';
 import { chance, pickWeighted, poisson, randomInt } from './rng';
-import { addNews, roomsOf, splitHousehold, takeId, type Applicant, type GameState, type Person, type Property, type RoomSpot } from './state';
+import { addNews, roomsOf, splitHousehold, takeId, type Applicant, type GameState, type Person, type Prices, type Property, type RoomSpot } from './state';
 
 const STREAM = 'applicants';
 const rules = economy.applicants;
@@ -19,7 +19,7 @@ export function openRooms(state: GameState, property: Property): RoomSpot[] {
 export function priceInterest(state: GameState, property: Property): number {
   const open = openRooms(state, property);
   if (open.length === 0) return rules.interestWhenFull;
-  const total = open.reduce((sum, spot) => sum + Math.min(1.25, acceptance(feltRatio(property, listedRatio(spot, spot.room, spot.room.listed))) / acceptance(1)), 0);
+  const total = open.reduce((sum, spot) => sum + Math.min(1.25, acceptance(feltRatio(property, spot.room.size, listedRatio(spot, spot.room, spot.room.listed))) / acceptance(1)), 0);
   return total / open.length;
 }
 
@@ -49,14 +49,38 @@ function segmentWeights(property: Property, channelId: string): [Segment, number
 }
 
 /** Khách thôi không hỏi phòng nữa. */
-export function dismiss(state: GameState, property: Property, applicant: Applicant): void {
+export function dismiss(state: GameState, property: Property, applicant: Applicant, tooDear = false): void {
   property.applicants = property.applicants.filter((a) => a !== applicant);
-  if (sendAway(state, applicant.people)) addNews(state, property, 'plain', `${applicant.people[0]!.name} không thuê được phòng nên đã dọn đi nơi khác.`);
+  const known = sendAway(state, applicant.people), { name } = applicant.people[0]!;
+  if (tooDear) addNews(state, property, 'plain', `${name} chê giá phòng cao nên đã đi tìm chỗ khác.`);
+  else if (known) addNews(state, property, 'plain', `${name} không thuê được phòng nên đã dọn đi nơi khác.`);
+}
+
+/** Khách này thấy giá phòng này đắt tới mức nào: 1 là đúng mặt bằng. */
+export const feltPrice = (spot: RoomSpot, applicant: Applicant, prices: Prices): number => feltRatio(spot.property, spot.room.size, costRatio(spot, spot.room, prices, applicant.people));
+
+/** Khách vừa từ chối: mất một lượt mời, giá đắt thì có thể bỏ đi luôn. Trả về `true` nếu khách đã đi. */
+export function refuse(state: GameState, spot: RoomSpot, applicant: Applicant, prices: Prices): boolean {
+  applicant.offersLeft -= 1;
+  const walks = chance(state.rng, STREAM, walkAwayChance(feltPrice(spot, applicant, prices)));
+  if (applicant.offersLeft > 0 && !walks) return false;
+  dismiss(state, spot.property, applicant);
+  return true;
+}
+
+/** Khách đang chờ nhìn giá niêm yết của các phòng hợp với mình, phòng nào cũng đắt thì có thể bỏ đi trước hẹn. */
+function loseToPrice(state: GameState, property: Property): void {
+  const vacant = roomsOf(property).filter(({ room }) => !room.contract);
+  for (const applicant of [...property.applicants]) {
+    const felt = vacant.filter(({ room }) => roomBlocker(room, applicant) === null).map((spot) => feltPrice(spot, applicant, spot.room.listed));
+    if (felt.length && chance(state.rng, STREAM, walkAwayChance(Math.min(...felt)))) dismiss(state, property, applicant, true);
+  }
 }
 
 /** Khách cũ rời đi, tin hết hạn, khách mới tới. */
 export function updateApplicants(state: GameState, property: Property): void {
   for (const applicant of property.applicants.filter(({ leaveWeek }) => leaveWeek <= state.week)) dismiss(state, property, applicant);
+  loseToPrice(state, property);
 
   /** Đã giao quản lý duyệt khách thì không gọi chủ trọ. */
   const trusted = property.manager?.sign ?? false, interest = priceInterest(state, property);

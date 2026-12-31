@@ -63,7 +63,7 @@ Khu trọ có tối đa 3 toà. Toà A ở giữa có sẵn, mua lô đất bên
 | Chủ đề | Lựa chọn |
 |---|---|
 | Phiên bản Phaser | Bản 3.90.0, khoá cứng. npm mặc định cài Phaser 4 nên phải ghi rõ phiên bản. |
-| Điểm bắt đầu | 50 triệu vốn, 2 phòng nhỏ cấp 1 còn trống, 4 ô chưa xây. |
+| Điểm bắt đầu | 50 triệu vốn, sàn 9 phòng có 3 phòng Rất Nhỏ cấp 1 còn trống, 6 ô chưa xây. Chỉ 2 phòng thì tiền thuê không đủ trả tiền đất ở khu vực đắt. |
 | Số tầng tối đa | Mỗi toà 8 tầng ở (tầng 2 đến 9), khai báo trong JSON theo khu vực. |
 | Đổi loại sàn | Không đổi được sau khi xây. |
 | Giới hạn số con | Áp dụng cho cả khách mới lẫn việc sinh con. Con vẫn tính vào suất "con" tới lúc rời nhà, muộn nhất 25 tuổi. |
@@ -200,6 +200,8 @@ interface Person {
 | Phòng To Vừa | 2,5 | 17% |
 | Phòng Lớn | 3,0 | 18% |
 
+Cùng cấp, cùng tầng thì mỗi hạng phòng một mặt bằng riêng, phòng rộng hơn luôn đắt hơn. Bảng đặt giá liệt kê đủ sáu hạng, đổi giá được cho một phòng, mọi phòng cùng hạng hoặc mọi phòng.
+
 - Hệ số cấp: `1 + (cấp − 1) × mức tăng`.
 - Tầng: từ tầng 4 trở lên không có thang máy, mỗi tầng giảm 4%. Có thang máy thì không giảm.
 - Giặt phơi riêng trong phòng: cộng 8%.
@@ -215,6 +217,13 @@ interface Person {
 |---|---|---|---|---|
 | Nhận thuê | 83% | 69% | 50% | 17% |
 
+- Phần `r` vượt quá 1 được nhân lên trước khi tính: theo mức cạnh tranh của khu vực, và theo hạng phòng. Phòng nhỏ dễ bị chê đắt hơn vì thêm chút tiền là thuê được phòng rộng hơn:
+
+| Rất Nhỏ | Nhỏ | Nhỏ+ | Vừa | To Vừa | Lớn |
+|---|---|---|---|---|---|
+| ×1,7 | ×1,5 | ×1,3 | ×1,15 | ×1,05 | ×1 |
+
+- **Chê đắt thì bỏ đi.** Khả năng bỏ đi là `(r sau khi nhân − 1,05) × 2`, tối đa 90%. Xét ở hai chỗ: khách vừa từ chối lời mời, và mỗi tuần với khách đang chờ khi mọi phòng hợp với họ đều niêm yết đắt. Giá đúng mặt bằng thì không ai bỏ đi vì giá.
 - Loại thẳng nếu tổng chi phí vượt 40% thu nhập của hộ, phòng quá chật, hoặc cấp phòng thấp hơn yêu cầu.
 - Số ứng viên mỗi tuần: phân phối Poisson với trung bình `sức hút kênh × nhu cầu khu vực × mùa × danh tiếng`. Mỗi nhóm khách có trần nhu cầu riêng, nên xây toàn phòng nhỏ sẽ dần khó lấp đầy.
 
@@ -254,22 +263,22 @@ Kết quả `npm run sim -- --xay --years 20 --runs 6`: người chơi máy đ�
 
 | Cách xây | Tầng ở thứ hai | Toà thứ hai | Đủ 8 tầng | Mọi thứ cấp 10 | Lãi tháng năm 20 | Tiền cuối |
 |---|---|---|---|---|---|---|
-| Toàn sàn 9 phòng | năm 2,2 |  | chưa, 5,0 tầng |  | 99 triệu | 8,9 tỷ |
-| Toàn sàn 6 phòng | năm 2,3 |  | năm 9,0 | năm 12,9 | 186 triệu | 16,2 tỷ |
-| Toàn sàn 4 phòng | năm 3,0 |  | năm 9,3 | năm 12,5 | 205 triệu | 18,1 tỷ |
-| Toàn sàn 3A | năm 3,3 |  | năm 10,9 | năm 13,3 | 216 triệu | 17,3 tỷ |
-| Toàn sàn 3B | năm 3,4 |  | năm 11,2 | năm 13,3 | 220 triệu | 17,4 tỷ |
-| Toàn sàn 2 phòng | năm 3,7 |  | năm 11,8 | năm 13,5 | 212 triệu | 16,9 tỷ |
-| Pha trộn, một toà | năm 2,3 |  | năm 10,4 | năm 12,7 | 211 triệu | 18,6 tỷ |
-| Pha trộn, mở cả ba toà | năm 2,3 | năm 5,1 | năm 16,5 | năm 17,6 | 503 triệu | 17,9 tỷ |
+| Toàn sàn 9 phòng | năm 2,6 |  | chưa, 4,3 tầng |  | 80 triệu | 6,8 tỷ |
+| Toàn sàn 6 phòng | năm 2,7 |  | năm 9,6 | năm 13,0 | 185 triệu | 14,9 tỷ |
+| Toàn sàn 4 phòng | năm 3,4 |  | năm 9,4 | năm 12,6 | 205 triệu | 18,2 tỷ |
+| Toàn sàn 3A | năm 3,6 |  | năm 10,9 | năm 13,2 | 217 triệu | 18,0 tỷ |
+| Toàn sàn 3B | năm 3,7 |  | năm 11,3 | năm 13,3 | 222 triệu | 17,7 tỷ |
+| Toàn sàn 2 phòng | năm 3,9 |  | năm 11,8 | năm 13,5 | 229 triệu | 17,8 tỷ |
+| Pha trộn, một toà | năm 2,7 |  | năm 10,5 | năm 12,7 | 211 triệu | 19,2 tỷ |
+| Pha trộn, mở cả ba toà | năm 2,7 | năm 5,1 | năm 17,9 | năm 18,6 | 482 triệu | 15,8 tỷ |
 
-Không kiểu nào tốt nhất ở mọi mặt: sàn 9 phòng lên tầng sớm nhất, sàn 4 phòng xây xong sớm nhất, sàn 2 phòng và 3B lãi cuối cao nhất trong một toà. Xây toàn một cỡ phòng thì khách cỡ đó cạn dần: sàn 9 phòng kín 83%, sàn 6 phòng 89%, các kiểu khác 96-97%. Vì vậy sàn 9 phòng hợp để khởi đầu ít vốn, không hợp để xây cả toà.
+Không kiểu nào tốt nhất ở mọi mặt: sàn 9 phòng lên tầng sớm nhất, sàn 4 phòng đủ tầng sớm nhất, sàn 2 phòng và 3B lãi cuối cao nhất trong một toà. Xây toàn một cỡ phòng thì khách cỡ đó cạn dần: sàn 9 phòng kín 82%, sàn 6 phòng 87%, các kiểu khác 96-97%. Vì vậy sàn 9 phòng hợp để khởi đầu ít vốn, không hợp để xây cả toà.
 
-Ba toà lãi hơn gấp đôi một toà, và phải tới khoảng năm 17 mới xây hết.
+Ba toà lãi hơn gấp đôi một toà, và phải tới khoảng năm 19 mới xây hết.
 
-Từ giai đoạn 6 có thêm hai cách chơi (đo với `--runs 2`): mở đủ tiện ích thì năm 20 lãi khoảng 600 triệu mỗi tháng, mở ba khu trọ thì khoảng 990 triệu với 8,5 toà và vẫn còn chỗ để xây. Vì vậy có khu trọ mới thì năm 20 chưa hết việc.
+Từ giai đoạn 6 có thêm hai cách chơi: mở đủ tiện ích thì năm 20 lãi khoảng 610 triệu mỗi tháng, mở ba khu trọ thì khoảng 980 triệu với 9 toà và vẫn còn chỗ để xây. Vì vậy có khu trọ mới thì năm 20 chưa hết việc.
 
-Đo lại ở giai đoạn 7, sau khi có thưởng mục tiêu: các mốc trên lệch không quá nửa năm, lãi năm 20 lệch không quá 7%. Chạy 50 năm (`--years 50 --runs 2`) thì không ván nào sai dữ liệu hay phá sản, nhưng cách mở ba khu trọ xây xong mọi thứ ở khoảng năm 22. Từ đó tiền chỉ tăng thêm, người chơi còn mục tiêu kỷ niệm và chuyện của xóm để theo dõi.
+Bảng trên đo lại sau giai đoạn 7, khi ván bắt đầu bằng 3 phòng Rất Nhỏ và khách biết chê đắt bỏ đi. Ở giai đoạn 7 chạy 50 năm (`--years 50 --runs 2`) thì không ván nào sai dữ liệu hay phá sản, nhưng cách mở ba khu trọ xây xong mọi thứ ở khoảng năm 22. Từ đó tiền chỉ tăng thêm, người chơi còn mục tiêu kỷ niệm và chuyện của xóm để theo dõi.
 
 ### 5.6 Mức hài lòng (0-100)
 
@@ -304,29 +313,29 @@ Thời tiết đổi ở đầu bước 3, sự kiện xét ở cuối bước 3
 - Vay gia đình 30 triệu, một lần, chỉ khi đang âm tiền; trả góp 12 tháng không lãi.
 - Chủ trọ chấm dứt hợp đồng sớm thì đền một khoản bằng tiền cọc (không có cọc thì một tháng tiền thuê), trừ khi khách nợ từ 2 tháng.
 - Giá trong khoảng hợp lý thì mỗi đợt quảng cáo mất tiền luôn có ít nhất một người hỏi. Tin hết hạn mà không còn khách thì game báo và dừng.
-- Khách nghe tối đa 2 lời mời. Mỗi tháng tiền cọc thêm hoặc bớt so với 1 tháng tính như giá tăng hoặc giảm 4%, sai thời hạn khách muốn tính như tăng 5%.
+- Khách nghe tối đa 2 lời mời, chê đắt thì có thể đi ngay từ lần đầu. Mỗi tháng tiền cọc thêm hoặc bớt so với 1 tháng tính như giá tăng hoặc giảm 4%, sai thời hạn khách muốn tính như tăng 5%.
 
-Kết quả `npm run sim -- --years 3 --runs 50`, từ 2 phòng trống và 50 triệu:
+Kết quả `npm run sim -- --years 3 --runs 50`, từ 3 phòng Rất Nhỏ trống và 50 triệu:
 
 | Người chơi máy | Giá thuê | Phá sản | Lãi mỗi tháng | Kín phòng |
 |---|---|---|---|---|
-| Thận trọng | 95% | 0% | 1,1 triệu | 96% |
-| Đúng giá | 100% | 0% | 1,2 triệu | 96% |
-| Hơi cao | 112% | 0% | 1,3 triệu | 91% |
-| Tham lam | 150% | 100%, khoảng năm thứ 2 | −3,5 triệu | 2% |
-| Phá giá | 40% | 0% | −0,9 triệu | 97% |
+| Thận trọng | 95% | 0% | 1,3 triệu | 94% |
+| Đúng giá | 100% | 0% | 1,4 triệu | 95% |
+| Hơi cao | 112% | 0% | 0,9 triệu | 81% |
+| Tham lam | 150% | 100%, khoảng năm thứ 2 | −3,6 triệu | 0% |
+| Phá giá | 40% | 0% | −1,0 triệu | 96% |
 | Bỏ mặc phòng trống | | 100%, khoảng năm thứ 3 | −2,2 triệu | 0% |
 
-Khi chỉ có 2 phòng, đòi cao hơn mặt bằng một chút vẫn đủ khách. Ở toà 6 tầng (`--toa --years 20`), giá 112% chỉ kín 56% phòng và lãi kém giá đúng hơn một phần ba, vì mỗi nhóm khách có trần nhu cầu.
+Khởi đầu toàn phòng Rất Nhỏ nên đòi cao hơn mặt bằng thì khách bỏ đi, phòng trống nhiều hơn và lãi kém giá đúng.
 
 ### 5.9 Khu vực và khu trọ mới
 
 Khu vực khác nhau ở giá nền, nhu cầu, tỉ lệ từng nhóm khách, thu nhập, cạnh tranh, giá đất, giá xây, tiền thuê đất, số tầng và những thứ gần đó. Tất cả nằm trong `data/regions/<tỉnh>.json`.
 
 - **Cạnh tranh** làm khách nhạy với giá hơn: phần chênh lệch so với giá hợp lý được nhân lên trước khi tính xác suất thuê.
-- **Mở khu trọ mới** = tiền đất + 60 triệu giấy tờ và xây tầng đầu, khu sau đắt hơn khu trước 60%. Mỗi khu vực mở được một khu trọ, có sẵn một tầng hai phòng. Tiền dùng chung; khách, danh tiếng, thời tiết, tiện ích thì riêng.
+- **Mở khu trọ mới** = tiền đất + 60 triệu giấy tờ và xây tầng đầu, khu sau đắt hơn khu trước 60%. Mỗi khu vực mở được một khu trọ, có sẵn một tầng với 3 phòng Rất Nhỏ. Tiền dùng chung; khách, danh tiếng, thời tiết, tiện ích thì riêng.
 
-Kết quả `npm run sim -- --khu-vuc --years 3 --runs 30`, đặt đúng giá từ 2 phòng: cả chín khu lãi 0,8-1,3 triệu mỗi tháng và không ván nào phá sản, nên chọn khu nào để bắt đầu cũng được.
+Kết quả `npm run sim -- --khu-vuc --years 3 --runs 30`, đặt đúng giá từ 3 phòng Rất Nhỏ: cả chín khu lãi 0,9-1,5 triệu mỗi tháng và không ván nào phá sản, nên chọn khu nào để bắt đầu cũng được.
 
 ### 5.10 Tiện ích và người quản lý
 
@@ -501,7 +510,7 @@ Cuối mỗi giai đoạn: chạy test, tự chơi thử bằng trình duyệt t
 |---|---|---|
 | 1 | Khung dự án, `CLAUDE.md`, `ASSETS.md`, RNG, đồng hồ, tốc độ, camera, toà nhà khởi đầu, lưu/tải/xuất/nhập. Mẫu phòng và nhân vật để duyệt, rồi đưa hình đã duyệt vào game | Kéo, zoom, đổi tốc độ được; tải lại trang vẫn còn game |
 | 2 | Quảng cáo, ứng viên, hợp đồng, đặt giá, thu chi, hài lòng cơ bản, phá sản, mô phỏng nhanh bản đầu, hình phòng trống | Chơi trọn 3 năm; đặt giá sai thì thua được, đặt đúng thì có lãi |
-| 3 | Xây phòng, nâng cấp phòng và khu giặt phơi chung, hộp thoại xây tầng với 5 thẻ kiểu sàn, thang máy, thanh trượt cấp 1-10 trong menu gỡ lỗi, hình các cấp còn lại | Xây từ 2 phòng lên 8 tầng; không loại sàn nào luôn tốt nhất |
+| 3 | Xây phòng, nâng cấp phòng và khu giặt phơi chung, hộp thoại xây tầng với 5 thẻ kiểu sàn, thang máy, thanh trượt cấp 1-10 trong menu gỡ lỗi, hình các cấp còn lại | Xây từ mấy phòng đầu lên 8 tầng; không loại sàn nào luôn tốt nhất |
 | 4 | Nhân vật đa dạng, đủ hoạt ảnh kể cả mang đồ ra giặt phơi, quan hệ, vòng đời | Mô phỏng 50 năm không hỏng quan hệ; bấm tên xem được mọi người |
 | 5 | 34 sự kiện, mùa, thời tiết, mưa làm ướt đồ phơi | Mỗi sự kiện có test chạy đủ mọi lựa chọn |
 | 6 | Chọn tỉnh (34 đơn vị, mở 3), nhiều khu trọ, tiện ích, người quản lý | Thêm khu vực mới chỉ bằng JSON; chuyển khu không mất dữ liệu |

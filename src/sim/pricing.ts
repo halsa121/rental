@@ -61,9 +61,25 @@ export function listedRatio(place: Place, room: RoomShape, prices: Prices): numb
   return monthlyCost(prices, 1, kwh) / monthlyCost(fair, 1, kwh);
 }
 
-/** Giá cao hơn mặt bằng thì nơi nhiều nhà trọ khách thấy đắt hơn, nơi ít nhà trọ thì bớt để ý. Giá rẻ thì đâu cũng như nhau. */
-export function feltRatio({ regionId, areaId }: Property, ratio: number): number {
-  return ratio <= 1 ? ratio : 1 + (ratio - 1) * (0.5 + findArea(regionId, areaId).area.competition);
+/**
+ * Giá cao hơn mặt bằng thì nơi nhiều nhà trọ khách thấy đắt hơn, nơi ít nhà trọ thì bớt để ý.
+ * Phòng càng nhỏ càng dễ bị chê đắt, vì thêm chút tiền là thuê được phòng rộng hơn. Giá rẻ thì đâu cũng như nhau.
+ */
+export function feltRatio({ regionId, areaId }: Property, size: RoomSize, ratio: number): number {
+  return ratio <= 1 ? ratio : 1 + (ratio - 1) * (0.5 + findArea(regionId, areaId).area.competition) * pricing.dearness[size];
+}
+
+/** Khả năng khách chê đắt rồi bỏ đi luôn, theo giá cảm nhận từ `feltRatio`. */
+export function walkAwayChance(felt: number): number {
+  const { from, slope, max } = economy.acceptance.walkAway;
+  return Math.min(max, Math.max(0, (felt - from) * slope));
+}
+
+/** Hạng phòng rộng nhất mà số tiền thuê này thuê được theo mặt bằng, cùng cấp. null là chưa đủ thuê hạng rộng hơn. */
+export function roomierSize(place: Place, room: RoomShape, rent: number): RoomSize | null {
+  const { units } = floors.roomSizes[room.size];
+  const better = (Object.keys(floors.roomSizes) as RoomSize[]).filter((size) => floors.roomSizes[size].units > units && fairRent(place, { size, level: room.level }) <= rent);
+  return better.sort((a, b) => floors.roomSizes[b].units - floors.roomSizes[a].units)[0] ?? null;
 }
 
 /** Xác suất khách bình thường nhận thuê ở tỉ lệ giá `ratio`. */

@@ -9,7 +9,7 @@ import { createRng, pick, random, randomInt } from '../src/sim/rng';
 import { fromJson, pack, toJson, unpack } from '../src/sim/save';
 import { newGame, roomNumber, roomsOf, type GameState, type Person } from '../src/sim/state';
 import { tick } from '../src/sim/tick';
-import { live } from './giup';
+import { live, smallStart } from './giup';
 
 const start = (seed = 1): GameState =>
   newGame({ seed, regionId: 'tp-hcm', areaId: 'lang-dai-hoc-thu-duc' });
@@ -83,13 +83,13 @@ function forget(state: GameState): GameState {
 }
 
 describe('khởi đầu', () => {
-  it('có tầng 2 loại 6 ô với 2 phòng nhỏ cấp 1', () => {
+  it('có tầng 2 loại 9 ô với 3 phòng rất nhỏ cấp 1', () => {
     const state = start();
     const property = state.properties[0]!;
     expect(property.buildings).toMatchObject([{ side: 'giua', hasElevator: false }]);
     expect(property.buildings[0]!.floors).toHaveLength(1);
-    expect(property.buildings[0]!.floors[0]).toMatchObject({ level: 2, type: '6', laundryLevel: 1 });
-    expect(property.buildings[0]!.floors[0]!.slots.map((r) => r?.level ?? null)).toEqual([1, 1, null, null, null, null]);
+    expect(property.buildings[0]!.floors[0]).toMatchObject({ level: 2, type: '9', laundryLevel: 1 });
+    expect(property.buildings[0]!.floors[0]!.slots.map((r) => r && `${r.size} ${r.level}`)).toEqual([...Array(3).fill('ratNho 1'), ...Array(6).fill(null)]);
     expect(state.cash).toBe(50_000_000);
     expect(findProblems(state)).toEqual([]);
   });
@@ -153,7 +153,7 @@ describe('lưu và tải', () => {
   });
 
   it('đọc được file lưu bản 1 và 2, thêm khu giặt chung, giá và sổ thu chi', () => {
-    const state = start(5);
+    const state = smallStart({ seed: 5, regionId: 'tp-hcm', areaId: 'lang-dai-hoc-thu-duc' });
     const old = (version: 1 | 2) => ({
       version, seed: 5, rng: { applicants: 1, events: 2, lifecycle: 3, misc: 4 }, week: 30, cash: 41_000_000, nextId: 4,
       properties: [{

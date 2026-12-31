@@ -55,7 +55,7 @@ export function offerChance(spot: RoomSpot, applicant: Applicant, offer: Offer, 
   const { perDepositMonth, wrongTerm, perSpareLevel, climbPerFloor } = economy.acceptance, { property, building, floor, room } = spot;
   const { adults } = splitHousehold(applicant.people);
   const taste = adults.reduce((sum, p) => sum + p.traitIds.reduce((x, id) => x + (findTrait(id).priceSense ?? 0), 0), 0) / adults.length;
-  const ratio = feltRatio(property, costRatio(spot, room, offer.prices, applicant.people))
+  const ratio = feltRatio(property, room.size, costRatio(spot, room, offer.prices, applicant.people))
     + (offer.depositMonths - 1) * perDepositMonth
     + (offer.months === applicant.months ? 0 : wrongTerm)
     - (room.level - applicant.minLevel) * perSpareLevel
@@ -187,7 +187,7 @@ export function checkExpiry(state: GameState, spot: RoomSpot, contract: Contract
   const people = tenantsOf(state, contract);
   if (contract.renew) {
     const affordable = offerCost(room, room.listed, people) <= budgetOf(people);
-    const price = Math.min(1, acceptance(feltRatio(property, costRatio(spot, room, room.listed, people))) / acceptance(1));
+    const price = Math.min(1, acceptance(feltRatio(property, room.size, costRatio(spot, room, room.listed, people))) / acceptance(1));
     if (chance(state.rng, STREAM, affordable ? renewChance(averageMood(people)) * price : 0)) {
       Object.assign(contract, { prices: { ...room.listed }, startWeek: state.week, endWeek: state.week + contract.months * time.weeksPerMonth });
       addNews(state, property, 'good', `Phòng ${number} ở tiếp ${contract.months} tháng, giá thuê ${vnd(contract.prices.rent)}.`);

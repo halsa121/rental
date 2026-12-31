@@ -56,6 +56,8 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - 6 kiểu sàn (9, 6, 4, 3A, 3B, 2 phòng) và 6 hạng phòng (`ratNho` là phòng liền, năm hạng còn lại chia phòng ngủ và phòng khách), số liệu ở `data/floors.json`, giải thích ở `PLAN.md` mục 1. `width` là bề ngang, `units` là hệ số giá.
 - Căn từ 2 phòng ngủ: phòng ngủ phụ để thô, chủ dự án sẽ đưa nội thất sau khi xong PLAN. Đừng tự vẽ trước.
 - Khu trọ tối đa 3 toà (`giua`, `trai`, `phai`), mua lô đất hai bên. Mỗi toà có tầng, cầu thang, thang máy riêng; chung cổng, sân, uy tín, sổ thu chi. Hàm giá nhận `Place` (khu trọ, toà, tầng).
+- Ván mới có 3 phòng Rất Nhỏ (`start` trong `data/floors.json`). Test nào cần ván cũ 2 phòng Nhỏ thì dùng `smallStart()` ở `tests/giup.ts`.
+- Mỗi hạng phòng một mặt bằng giá. Phòng nhỏ dễ bị chê đắt hơn (`pricing.dearness`); giá đắt thì khách từ chối hoặc đang chờ có thể bỏ đi luôn (`acceptance.walkAway`). Muốn biết khách thấy đắt tới đâu thì dùng `feltPrice`, đừng dùng thẳng `costRatio`.
 - Phòng nào cũng có nhà vệ sinh khép kín. Rất Nhỏ, Nhỏ, Nhỏ+ giặt ở khu chung đầu tầng, phòng to hơn có chỗ giặt phơi riêng.
 - Tầng mới được giao 2 phòng, các ô còn lại xây dần. Không đổi loại sàn sau khi xây. Mỗi toà tối đa 8 tầng ở.
 - Sofa quay lưng ra ngoài, mặt vào tivi.

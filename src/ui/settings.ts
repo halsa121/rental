@@ -44,7 +44,7 @@ export function openSettings(session: Session, actions: SettingsActions): void {
 const HELP: readonly (readonly [string, readonly string[]])[] = [
   ['Kiếm tiền', [
     'Phòng trống không ra tiền mà vẫn phải trả tiền thuê đất. Phòng sắp trống thì đăng quảng cáo sớm.',
-    'Giá gần mặt bằng là an toàn nhất. Cao hơn một chút vẫn có người thuê, cao quá thì phòng trống lâu.',
+    'Giá gần mặt bằng là an toàn nhất. Mỗi hạng phòng có mặt bằng riêng. Đòi cao hơn thì ít người hỏi, khách đang chờ cũng có thể bỏ đi, và phòng càng nhỏ càng dễ bị chê đắt.',
     'Tiền nhà, điện nước và chi phí đều chốt vào cuối tuần 4 mỗi tháng.',
   ]],
   ['Giữ khách', [

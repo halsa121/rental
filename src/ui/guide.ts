@@ -19,7 +19,7 @@ interface Step {
   done(state: GameState, property: Property, seen: ReadonlySet<string>): boolean;
 }
 
-const START_ROOMS = 2;
+const START_ROOMS = floors.start.rooms;
 const rented = (property: Property): number => roomsOf(property).filter(({ room }) => room.contract).length;
 /** Có người đang hỏi mà ở được một phòng trống. Khách không hợp phòng nào thì chưa ký được. */
 const hasMatch = (property: Property): boolean => roomsOf(property).some(({ room }) => !room.contract && property.applicants.some((applicant) => roomBlocker(room, applicant) === null));
@@ -28,7 +28,7 @@ const cheapestRoom = (property: Property): number => Math.min(...property.buildi
 export const STEPS: readonly Step[] = [
   {
     title: 'Tìm khách', target: 'ads',
-    text: () => 'Hai phòng đang trống. Mở Quảng cáo và đăng một tin.',
+    text: (_, property) => `Có ${roomsOf(property).filter(({ room }) => !room.contract).length} phòng đang trống. Mở Quảng cáo và đăng một tin.`,
     done: (_, property) => property.ads.length > 0 || hasMatch(property) || rented(property) > 0,
   },
   {
@@ -38,12 +38,12 @@ export const STEPS: readonly Step[] = [
   },
   {
     title: 'Ký hợp đồng', target: 'visitors',
-    text: () => 'Có người hợp với phòng trống. Mở Khách hỏi rồi mời họ ký. Giá cao quá thì họ từ chối.',
+    text: () => 'Có người hợp với phòng trống. Mở Khách hỏi rồi mời họ ký. Phòng nhỏ mà đòi giá cao thì họ bỏ đi.',
     done: (_, property) => rented(property) > 0,
   },
   {
     title: 'Chờ tiền nhà', target: 'play',
-    text: (_, property) => (rented(property) < START_ROOMS ? 'Khách trả tiền vào cuối tuần 4 mỗi tháng. Cứ cho thời gian chạy và tìm khách cho phòng còn lại.' : 'Khách trả tiền vào cuối tuần 4 mỗi tháng. Cứ cho thời gian chạy.'),
+    text: (_, property) => (rented(property) < START_ROOMS ? 'Khách trả tiền vào cuối tuần 4 mỗi tháng. Cứ cho thời gian chạy và tìm khách cho các phòng còn trống.' : 'Khách trả tiền vào cuối tuần 4 mỗi tháng. Cứ cho thời gian chạy.'),
     done: ({ ledger }) => ledger.some(({ income }) => (income.rent ?? 0) > 0),
   },
   {
@@ -62,7 +62,7 @@ export const STEPS: readonly Step[] = [
     done: (_, __, seen) => seen.has('muc-tieu'),
   },
   {
-    title: 'Xây phòng thứ ba', target: null,
+    title: 'Xây thêm phòng', target: null,
     text: ({ cash }, property) => {
       const cost = cheapestRoom(property);
       return `Bấm vào ô trống trên tầng 2 để xây. ${cash < cost ? `Cần ${formatMoney(cost)}, còn thiếu ${formatMoney(cost - cash)}. ` : ''}Giữ lại một ít tiền phòng tháng vắng khách.`;

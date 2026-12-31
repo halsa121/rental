@@ -8,14 +8,14 @@ import { billRoom, currentBill, evictionCost, offerBlocker, offerChance, offerCo
 import { residents } from '../src/sim/people';
 import { findProblems } from '../src/sim/invariants';
 import { book, closeMonth, closingCash, mergeMonths, totalExpense, totalIncome } from '../src/sim/ledger';
-import { acceptance, costRatio, fairRent, usualPrices } from '../src/sim/pricing';
+import { acceptance, costRatio, fairRent, feltRatio, listedRatio, usualPrices } from '../src/sim/pricing';
 import { roomFactors } from '../src/sim/satisfaction';
 import { fromJson, pack, toJson } from '../src/sim/save';
-import { newGame, roomsOf, takeId, tenantsOf, type Applicant, type GameState, type Person } from '../src/sim/state';
+import { roomsOf, takeId, tenantsOf, type Applicant, type GameState, type Person } from '../src/sim/state';
 import { tick } from '../src/sim/tick';
-import { live } from './giup';
+import { live, smallStart } from './giup';
 
-const start = (seed = 1): GameState => newGame({ seed, regionId: 'tp-hcm', areaId: 'lang-dai-hoc-thu-duc' });
+const start = (seed = 1): GameState => smallStart({ seed, regionId: 'tp-hcm', areaId: 'lang-dai-hoc-thu-duc' });
 const run = (state: GameState, command: Command) => {
   const result = execute(state, command);
   expect(result).toMatchObject({ ok: true });
@@ -66,25 +66,62 @@ describe('giá', () => {
     expect(costRatio(spot, room, { ...room.listed, electricity: 9000 }, people)).toBeGreaterThan(1.1);
   });
 
+  it('cùng cấp, cùng tầng thì mỗi hạng phòng một giá, phòng rộng hơn đắt hơn', () => {
+    const state = withDebugTower(start()), place = rooms(state)[0]!, rents = (['ratNho', 'nho', 'nhoRong', 'vua', 'toVua', 'lon'] as const).map((size) => usualPrices(place, { size, level: 1 }).rent);
+    rents.slice(1).forEach((rent, i) => expect(rent).toBeGreaterThan(rents[i]! * 1.15));
+  });
+
+  it('cùng đòi thêm 20% tiền thuê, phòng càng nhỏ càng khó có người nhận', () => {
+    const state = withDebugTower(start()), [property] = state.properties;
+    const odds = (['ratNho', 'nho', 'nhoRong', 'vua', 'toVua', 'lon'] as const).map((size) => {
+      const spot = rooms(state).find(({ room }) => room.size === size)!, { room } = spot;
+      return acceptance(feltRatio(property!, size, listedRatio(spot, room, { ...room.listed, rent: room.listed.rent * 1.2 })));
+    });
+    odds.slice(1).forEach((chance, i) => expect(chance).toBeGreaterThan(odds[i]!));
+    expect(odds[0]).toBeLessThan(odds.at(-1)! * 0.75);
+  });
+
+  it('đổi giá mọi phòng cùng hạng thì hạng khác giữ nguyên', () => {
+    const state = withDebugTower(start()), [first] = rooms(state), before = rooms(state).map(({ room }) => room.listed.rent);
+    run(state, { type: 'setPrices', roomId: first!.room.id, prices: { ...first!.room.listed, rent: 1_390_000 }, scope: 'size' });
+    rooms(state).forEach(({ room }, i) => expect(room.listed.rent).toBe(room.size === 'ratNho' ? 1_390_000 : before[i]));
+  });
+
   it('đổi giá niêm yết không đụng hợp đồng đang chạy; áp dụng tất cả giữ cùng mức giá', () => {
     const { state, spot, contract } = rented();
-    run(state, { type: 'setPrices', roomId: spot.room.id, prices: { rent: 900_000, electricity: 3000, water: 15_000, service: 50_000 }, all: true });
+    run(state, { type: 'setPrices', roomId: spot.room.id, prices: { rent: 900_000, electricity: 3000, water: 15_000, service: 50_000 }, scope: 'all' });
     expect(contract.prices.rent).toBe(1_800_000);
     expect(rooms(state)[1]!.room.listed).toEqual({ rent: 900_000, electricity: 3000, water: 15_000, service: 50_000 });
 
     const tower = withDebugTower(start()), [first] = rooms(tower);
-    run(tower, { type: 'setPrices', roomId: first!.room.id, prices: { ...first!.room.listed, rent: 1_390_000 }, all: true });
+    run(tower, { type: 'setPrices', roomId: first!.room.id, prices: { ...first!.room.listed, rent: 1_390_000 }, scope: 'all' });
     for (const spot of rooms(tower)) expect(spot.room.listed.rent / fairRent(spot, spot.room)).toBeCloseTo(1.1, 1);
   });
 
   it('giá âm, lẻ hoặc quá lớn thì bị từ chối', () => {
     const state = start(), { room } = rooms(state)[0]!, before = structuredClone(state);
-    for (const bad of [-1, 1.5, NaN, 60_000_000]) expect(execute(state, { type: 'setPrices', roomId: room.id, prices: { ...room.listed, rent: bad }, all: false }).ok).toBe(false);
+    for (const bad of [-1, 1.5, NaN, 60_000_000]) expect(execute(state, { type: 'setPrices', roomId: room.id, prices: { ...room.listed, rent: bad }, scope: 'room' }).ok).toBe(false);
     expect(state).toEqual(before);
   });
 });
 
 describe('quảng cáo và ứng viên', () => {
+  it('khách đang chờ thấy giá niêm yết quá đắt thì bỏ đi trước hẹn, giá đúng thì không', () => {
+    const waited = (level: number) => {
+      let left = 0;
+      for (let seed = 1; seed <= 40; seed++) {
+        const state = start(seed), guest = applicant(state, [person(state, { income: 90_000_000 })]);
+        for (const { room } of rooms(state)) room.listed.rent = Math.round(room.listed.rent * level);
+        live(state);
+        if (!state.properties[0]!.applicants.some(({ id }) => id === guest.id)) { left++; expect(state.news.some(({ text }) => text.includes('chê giá phòng cao'))).toBe(true); }
+        expect(findProblems(state)).toEqual([]);
+      }
+      return left;
+    };
+    expect(waited(1)).toBe(0);
+    expect(waited(1.5)).toBeGreaterThan(20);
+  });
+
   it('mua quảng cáo thì trừ tiền, chạy đủ hạn rồi thôi, không mua chồng', () => {
     const state = start(), id = state.properties[0]!.id;
     run(state, { type: 'buyAd', propertyId: id, channelId: 'to-roi' });
@@ -189,13 +226,32 @@ describe('hợp đồng', () => {
     }
   });
 
-  it('khách từ chối hai lần thì đi', () => {
-    const state = start(), { room } = rooms(state)[0]!, rich = applicant(state, [person(state, { income: 90_000_000 })]);
-    const offer = { type: 'offerContract', applicantId: rich.id, roomId: room.id, offer: { prices: { ...room.listed, rent: 9_000_000 }, months: 6, depositMonths: 1 } } as const;
-    expect(run(state, offer)).toMatchObject({ refusal: expect.stringContaining('mời thêm 1 lần') });
-    expect(run(state, offer)).toMatchObject({ refusal: expect.stringContaining('tìm chỗ khác') });
-    expect(execute(state, offer).ok).toBe(false);
-    expect(room.contract).toBeNull();
+  /** Mời khách nhiều tiền vào phòng 201 với giá gấp `level` lần mặt bằng, trả về lời từ chối, hoặc `undefined` nếu ký được. */
+  const ask = (state: GameState, who: Applicant, level: number) => {
+    const { room } = rooms(state)[0]!;
+    const result = run(state, { type: 'offerContract', applicantId: who.id, roomId: room.id, offer: { prices: { ...room.listed, rent: Math.round((room.listed.rent * level) / 1000) * 1000 }, months: 6, depositMonths: 1 } });
+    return result.ok ? result.refusal : undefined;
+  };
+  it('giá đúng mặt bằng thì từ chối hai lần mới đi, giá quá đắt thì thường bỏ đi ngay', () => {
+    let twice = 0, walked = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const fair = start(seed), guest = applicant(fair, [person(fair, { income: 90_000_000 })]), first = ask(fair, guest, 1);
+      if (first !== undefined) {
+        expect(first).toContain('mời thêm 1 lần');
+        const second = ask(fair, guest, 1);
+        if (second !== undefined) { twice++; expect(second).toContain('tìm chỗ khác'); expect(fair.properties[0]!.applicants).toEqual([]); }
+      }
+      const dear = start(seed), rich = applicant(dear, [person(dear, { income: 90_000_000 })]);
+      if (ask(dear, rich, 3)?.includes('tìm chỗ khác')) walked++;
+      expect(rooms(dear)[0]!.room.contract).toBeNull();
+    }
+    expect(twice).toBeGreaterThan(0);
+    expect(walked).toBeGreaterThan(45);
+  });
+
+  it('chê đắt thì nói rõ tiền ấy thuê được hạng phòng nào', () => {
+    const state = start();
+    expect(ask(state, applicant(state, [person(state, { income: 90_000_000 })]), 3)).toMatch(/giá này thuê được Phòng .* ở chỗ khác/);
   });
 
   it('cọc nhiều, sai thời hạn, giá cao đều làm khách ngại hơn', () => {
@@ -257,7 +313,7 @@ describe('hợp đồng', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const game = rented();
       game.state.rng = createRng(seed);
-      run(game.state, { type: 'setPrices', roomId: game.spot.room.id, prices: { ...game.spot.room.listed, rent: 1_850_000 }, all: false });
+      run(game.state, { type: 'setPrices', roomId: game.spot.room.id, prices: { ...game.spot.room.listed, rent: 1_850_000 }, scope: 'room' });
       live(game.state, 24);
       const now = game.spot.room.contract;
       if (now?.id !== game.contract.id) continue;

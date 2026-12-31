@@ -164,7 +164,7 @@ export function act(state: GameState, bot: Bot): void {
         rent: Math.round((usual.rent * bot.rent) / 10_000) * 10_000,
         electricity: Math.round(usual.electricity * bot.utilities), water: Math.round(usual.water * bot.utilities), service: Math.round(usual.service * bot.utilities),
       };
-      if (JSON.stringify(prices) !== JSON.stringify(room.listed)) must({ type: 'setPrices', roomId: room.id, prices, all: false });
+      if (JSON.stringify(prices) !== JSON.stringify(room.listed)) must({ type: 'setPrices', roomId: room.id, prices, scope: 'room' });
     }
     if (!bot.ad && state.week > 0) continue;
     for (const applicant of property.manager ? [] : [...property.applicants]) {

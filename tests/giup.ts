@@ -1,8 +1,16 @@
 import { findEvent } from '../src/data';
 import { execute } from '../src/sim/commands';
 import { choiceBlocker } from '../src/sim/events';
-import type { GameState } from '../src/sim/state';
+import { createFloor, newGame, type GameState, type NewGameOptions } from '../src/sim/state';
 import { tick } from '../src/sim/tick';
+
+/** Ván bắt đầu bằng 2 phòng Nhỏ như trước đây, để các con số trong test cũ vẫn đúng. */
+export function smallStart(options: NewGameOptions): GameState {
+  const state = newGame(options), property = state.properties[0]!, building = property.buildings[0]!;
+  state.nextId = property.id + 1;
+  building.floors = [createFloor(state, { property, building }, 2, '6', 2)];
+  return state;
+}
 
 /** Sống qua một số tuần, gặp sự kiện thì chọn cách cuối cùng còn làm được. */
 export function live(state: GameState, weeks = 1): void {
