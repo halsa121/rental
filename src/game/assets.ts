@@ -7,6 +7,8 @@ export interface SpriteInfo {
   h: number;
   sign?: { x: number; y: number; w: number; h: number };
   lamp?: [number, number];
+  /** Góc trên trái của miếng hình đặt chồng lên hình phòng. */
+  at?: [number, number];
   /** Giữa lối ra vào của hình phòng. */
   door?: number;
   /** Chỗ khách nấu ăn, học, ngủ… trong phòng, hoặc chỗ giặt phơi ở khu chung. */
@@ -19,12 +21,14 @@ export interface SpriteInfo {
 
 /** Giải thích từng mục ở `Spot` trong art/ve/phong.ts. */
 export interface Spot {
-  do: 'sleep' | 'baby' | 'cook' | 'desk' | 'study' | 'sofa' | 'wash' | 'hang';
+  do: 'sleep' | 'baby' | 'crib' | 'play' | 'cook' | 'desk' | 'study' | 'sofa' | 'wash' | 'hang';
   at: [number, number];
   via?: [number, number];
   turn?: boolean;
   crop?: [number, number];
   spare?: boolean;
+  /** Chỗ này thuộc món đồ sắm cho con, xem `Goods` trong Haulage.ts. */
+  goods?: string;
 }
 
 type Anims = Record<string, { from: number; frames: number; fps: number }>;

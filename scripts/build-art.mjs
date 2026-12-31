@@ -21,7 +21,7 @@ if (isMainThread) {
 }
 
 function exportAll() { return withArt(async (load) => {
-  const [canh, khung, { paintRoom, doorOf, spotsOf }, { DOOR_W }, giat, nguoi, { EVERYONE, ON_THE_MOVE }, rong, troi, tienIch, { R }] = await Promise.all(['canh', 'khung-nha', 'phong-cap', 'phong', 'khu-giat', 'nguoi', 'mau-nguoi', 'hang-rong', 'thoi-tiet', 'tien-ich', 'ramps'].map(load));
+  const [canh, khung, { paintRoom, doorOf, spotsOf, patches }, { DOOR_W }, giat, nguoi, { EVERYONE, ON_THE_MOVE }, rong, troi, tienIch, donNha, { R }] = await Promise.all(['canh', 'khung-nha', 'phong-cap', 'phong', 'khu-giat', 'nguoi', 'mau-nguoi', 'hang-rong', 'thoi-tiet', 'tien-ich', 'don-nha', 'ramps'].map(load));
 
   const names = Object.keys(EVERYONE);
 
@@ -34,19 +34,30 @@ function exportAll() { return withArt(async (load) => {
     sprites[key] = { file: `${key}.png`, w: px.w, h: px.h, ...extra };
   };
 
+  const SIZES = ['ratNho', 'nho', 'nhoRong', 'vua', 'toVua', 'lon'];
   // Phòng: phong-<hạng>-<cấp>, thêm bản phong-trong-… khi chưa có người thuê. Khu giặt chung: giat-phoi-<cấp>.
   for (let level = 1; level <= 10; level++) {
-    for (const size of ['ratNho', 'nho', 'nhoRong', 'vua', 'toVua', 'lon']) {
+    for (const size of SIZES) {
       const door = doorOf(size, level) + DOOR_W / 2;
       save(`phong-${size}-${level}`, paintRoom(size, level), { door, spots: spotsOf(size, level) });
       save(`phong-trong-${size}-${level}`, paintRoom(size, level, null), { door });
     }
     save(`giat-phoi-${level}`, giat.paintLaundry(level), { spots: giat.laundrySpots(level) });
   }
+  // Đồ của con đặt chồng lên hình phòng: noi-<hạng>-<cấp>, phong-con-<phòng phụ>-<kiểu>-<hạng>-<cấp>. Giống hệt cấp dưới thì bỏ, game tự lấy cấp gần nhất.
+  for (const size of SIZES) {
+    const last = {};
+    for (let level = 1; level <= 10; level++) for (const [name, { px, x, y, spots }] of Object.entries(patches(size, level))) {
+      const look = `${x},${y},${px.pw},${Buffer.from(px.data.buffer).toString('latin1')}`;
+      if (last[name] !== look) save(`${name}-${size}-${level}`, px, { at: [x, y], spots });
+      last[name] = look;
+    }
+  }
   for (const w of [96, 144, 216, 288, 360, 432]) save(`o-trong-${w}`, khung.emptySlot(w));
 
   save('gio-do', giat.clothesBasket());
   save('thung-do', giat.movingBox());
+  for (const [name, paint] of Object.entries(donNha.CARRIED)) save(name, paint());
 
   save('sanh', khung.lounge());
   save('dau-tang-tret', khung.groundBay());
@@ -105,7 +116,7 @@ function exportAll() { return withArt(async (load) => {
 
   // Người đi xe, gánh hàng, mèo: mỗi loại một dải, các tư thế nối tiếp nhau.
   const movers = {};
-  for (const [name, poses] of Object.entries({ ...rong.movers(ON_THE_MOVE), meo: troi.cat() })) {
+  for (const [name, poses] of Object.entries({ ...rong.movers(ON_THE_MOVE), 'xe-tai': donNha.TRUCK, meo: troi.cat() })) {
     const all = Object.values(poses), { w, h, foot } = all[0], anims = {}, strip = sheet(w * 2 * all.reduce((sum, m) => sum + m.frames, 0), h * 2);
     let at = 0;
     for (const [pose, m] of Object.entries(poses)) {

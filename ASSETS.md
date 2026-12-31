@@ -30,6 +30,8 @@ Nguồn vẽ nằm trong `art/ve/`, viết bằng code. `npm run art` xuất ra 
 |---|---|
 | `phong.ts`, `do-dac.ts` | khung phòng, các mẫu đã duyệt, đồ đạc cơ bản |
 | `phong-cap.ts`, `noi-that.ts` | `paintRoom` cho mọi hạng, Phòng Rất Nhỏ mọi cấp, nội thất của phòng đã nâng cấp |
+| `phong-con.ts` | nôi, giường, kệ đồ chơi, ba kiểu trang trí phòng con |
+| `don-nha.ts` | xe tải chở đồ và các món thợ khuân trên tay (`do-*`) |
 | `can-ho.ts` | năm hạng chia phòng ngủ và phòng khách, mọi cấp |
 | `khu-giat.ts` | khu giặt phơi chung mọi cấp |
 | `khung-nha.ts` | hành lang, lan can, cầu thang, thang máy, sảnh, tầng trệt, mái, ô chưa xây |
@@ -50,7 +52,8 @@ Mỗi hình phòng có thêm bản trống `phong-trong-<hạng>-<cấp>`, vẽ 
 
 - Nhà vệ sinh nằm ở góc sau phải, vách lửng cao ngang ngực.
 - Rất Nhỏ, Nhỏ và Nhỏ+ chỉ có giỏ đồ bẩn. Từ Phòng Vừa có góc giặt phơi riêng.
-- Phòng ngủ là phòng kín: tường ngăn cao tới trần, tường trước cắt thấp ngang ngực, cửa gỗ đủ khung. Phòng ngủ chính mở cửa, phòng ngủ phụ để thô và đóng cửa.
+- Phòng ngủ là phòng kín: tường ngăn cao tới trần, tường trước cắt thấp ngang ngực, cửa gỗ đủ khung. Phòng ngủ chính mở cửa, phòng ngủ phụ để thô và đóng cửa cho tới khi có con ở.
+- Đồ sắm cho con là miếng hình đặt chồng: `noi-<hạng>-<cấp>` là nôi, `phong-con-<phòng phụ>-<kiểu>-<hạng>-<cấp>` là phòng riêng, có ba kiểu (sao, lá, nắng) chọn theo mã của đứa bé. `patches` vẽ cả phòng hai lần, có và không có món đồ, rồi cắt phần khác nhau. Góc trên trái nằm ở `at` trong manifest. Cấp nào giống hệt cấp dưới thì không xuất.
 
 ## Tiện ích
 
@@ -65,13 +68,13 @@ Vẽ gốc ở khung 44 × 70, thu còn 80% (`fitPerson`, cao khoảng 38) để
 | `idle`, `walk` | đứng, đi |
 | `up`, `down` | lên xuống cầu thang, vào và ra phòng |
 | `sit` | ngồi ghế nhựa ở quán nước |
-| `hold` | bê giỏ đồ (`gio-do`) hoặc thùng đồ (`thung-do`) |
+| `hold` | bê giỏ đồ (`gio-do`), thùng đồ (`thung-do`), nôi, giường, nệm, tủ, quạt (`do-*`) |
 | `work`, `hang` | nấu ăn hoặc giặt đồ; phơi đồ (nhìn từ lưng) |
 | `desk`, `study` | ngồi bàn hoặc sofa (nhìn từ lưng); ngồi đất đọc sách |
 | `talk` | trò chuyện |
 | `lie` | ngủ, có sẵn gối và chăn |
 
-Có 60 người trong `EVERYONE`: 4 mẫu đã duyệt, người trong xóm và khách qua đường, khách thuê đủ lứa tuổi, 3 người bán. Đổi bộ vẽ thì 4 mẫu này phải giữ nguyên từng điểm ảnh. `data/looks.json` ghi ai dùng cho tuổi, giới tính và màu da nào; tuổi nào cũng phải có hình, test sẽ báo nếu thiếu.
+Có 62 người trong `EVERYONE`: 4 mẫu đã duyệt, người trong xóm và khách qua đường, khách thuê đủ lứa tuổi, 3 người bán, 2 thợ khuân đồ. Đổi bộ vẽ thì 4 mẫu này phải giữ nguyên từng điểm ảnh. `data/looks.json` ghi ai dùng cho tuổi, giới tính và màu da nào; tuổi nào cũng phải có hình, test sẽ báo nếu thiếu.
 
 Người đi cùng xe hoặc gánh hàng (`ON_THE_MOVE`) vẽ liền một hình với xe, mỗi loại một dải riêng, khai báo ở `movers()` trong `hang-rong.ts` và ở mục `movers` của manifest.
 
@@ -80,6 +83,7 @@ Người đi cùng xe hoặc gánh hàng (`ON_THE_MOVE`) vẽ liền một hình
 - `src/game/routes.ts` tính đường: phòng → hành lang → cầu thang từng tầng (hoặc thang máy nếu toà đó đã lắp) → sân chung → cổng → vỉa hè. Vị trí cửa phòng lấy từ `door` trong manifest.
 - Chỗ ngủ, nấu ăn, học, xem tivi, giặt, phơi khai báo ở `spots` cạnh hình phòng (`flatSpots` trong `can-ho.ts`, `tinySpots` trong `phong-cap.ts`, `laundrySpots` trong `khu-giat.ts`), xuất ra manifest. Dời đồ đạc thì dời cả chỗ này.
 - `src/game/Town.ts` quyết định ai đi đâu, xe nào chạy. Chỉ để ngắm, không đọc hay ghi gì vào mô phỏng ngoài việc xem phòng nào đã xây.
+- `src/game/Haulage.ts` diễn cảnh dọn nhà: xe tải đỗ sát lề cạnh cổng, hai thợ khuân đồ vào phòng hoặc ra xe. Khi khách mua đồ cho con, một người lớn trong phòng ra xe đi mua rồi về cùng xe; đồ chỉ hiện sau khi khuân tới nơi.
 - Trời mưa thì ai ở ngoài che ô, khách ở nhà, khu giặt chưa lợp mái không ai phơi. Ngập thì chân người có vòng nước. Mấy tuần giữa Tết, hai phần ba số phòng về quê.
 - Người ra vào phòng là khách thuê thật trong ván đang chơi.
 

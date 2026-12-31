@@ -25,7 +25,7 @@ const run = (state: GameState, command: Command) => {
 function person(state: GameState, more: Partial<Person> = {}): Person {
   return {
     id: takeId(state), name: 'Trần Thị Lan', gender: 'nu', birthWeek: state.week - 20 * 48, jobId: 'sinh-vien', income: 8_000_000, traitIds: ['dung-hen'],
-    satisfaction: 60, look: 'coToc', status: 'nguoiNgoai', leftWeek: null, partner: null, parentIds: [], childIds: [], history: [], ...more,
+    satisfaction: 60, look: 'coToc', status: 'nguoiNgoai', leftWeek: null, partner: null, parentIds: [], childIds: [], friendIds: [], bedroom: null, history: [], ...more,
   };
 }
 function applicant(state: GameState, people: Person[] = [person(state)], more: Partial<Applicant> = {}): Applicant {

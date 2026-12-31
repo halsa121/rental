@@ -5,9 +5,10 @@ import {
 import {
   CREAM, WALNUT, airCon, foldTable, fridge, glassWindow, ironCot, kitchenSet, ledPanel, ledStrip, loftCurtain, officeChair, pegboard, plant, rattanBasket, router, rug, slats, stringLights, trashBin, wardrobe, workDesk,
 } from './noi-that';
-import { flatDoor, flatSpots, paintFlat } from './can-ho';
-import { CHIN, DOORS, FRESH, QUILT_CUT, WALL, at, broomAt, compose, own, rentSignAt, smallLevel1, smallLevel5, sun, type Finish, type Guests, type Item, type Look, type Spot } from './phong';
-import { type Px } from './px';
+import { cribSpots, flatCribSpots, flatDoor, flatSpots, kidSpots, paintFlat, spareCount, type Extras } from './can-ho';
+import { KID_STYLES } from './phong-con';
+import { CHIN, DOORS, FRESH, QUILT_CUT, WALL, at, broomAt, compose, cribItem, own, rentSignAt, smallLevel1, smallLevel5, sun, tinyCrib, type Finish, type Guests, type Item, type Look, type Spot } from './phong';
+import { Px } from './px';
 import { R } from './ramps';
 
 /**
@@ -28,7 +29,7 @@ const look = (upper: Five, floor: Finish, lower: Five | null = null): Look => ({
 const mat = (x: number, color: readonly number[], shoes: number | null = null): Item => own(84, (px, y) => { doormat(px, x, y + 1, 20, color as never); if (shoes !== null) slippers(px, x + 24, y + 1, shoes); });
 
 /** Phòng Rất Nhỏ (6 × 6 ô), một phòng liền. */
-function tiny(level: number, guests: Guests): Px {
+function tiny(level: number, guests: Guests, baby: boolean): Px {
   const L = level, full = guests !== null, cozy = L >= 8, lux = L === 10;
   const bath = { x0: 55, x1: 93, depth: 40, gap: 78, tiled: L >= 9 ? 52 : L >= 4 ? 36 : 30, fresh: L >= 3, mirror: true, towel: L >= 2, heater: L >= 6, led: L >= 9, stone: L >= 9 };
   if (L < 5) {
@@ -42,7 +43,7 @@ function tiny(level: number, guests: Guests): Px {
       L === 4 ? at(32, (px, y) => ironCot(px, 5, y, 45, 29)) : own(32, (px, y) => floorMattress(px, 5, y, 45, 29)),
       ...(L < 4 ? [own(48, (px, y) => boxFan(px, 6, y))] : []),
       at(91, (px, y) => clothWardrobe(px, 5, y, 17, 28, full ? R.blue : R.floorGrey)),
-      own(71, (px, y) => lowTable(px, 25, y, 26, 14)),
+      ...(baby ? cribItem(true, L) : [own(71, (px, y) => lowTable(px, 25, y, 26, 14))]),
       ...(L >= 3 ? [at(54, (px, y) => kitchenSet(px, 52, y, 25, ['sink', full ? 'gas' : 'gap'], {})), own(68, (px, y) => waterJug(px, 59, y))] : []),
       own(L >= 3 ? 66 : 54, (px, y) => laundryBasket(px, L >= 3 ? 84 : 64, y)),
       at(90, (px, y) => shoeRackOr(px, 77, y, full)),
@@ -62,6 +63,7 @@ function tiny(level: number, guests: Guests): Px {
     sun(px, 24, 24, 52);
   }, [
     at(28, (px, y) => { px.tintPoly([[3, WALL - 4], [53, WALL - 4], [53, WALL + 34], [3, WALL + 34]], SHADE, 0.13); if (lux) ledStrip(px, 16, WALL - 5, 34, 20); if (full) studyDesk(px, 18, y, 32); else workDesk(px, 18, y, 32, { full, wood: OAK }); }),
+    ...cribItem(baby, L),
     at(42, (px, y) => (cozy ? officeChair(px, 34, y, false) : deskChair(px, 33, y - 2, R.leafCool))),
     { base: WALL + 41, draw: (px) => { loft(px, 3, 53, WALL, 41, 47); if (L >= 9) loftCurtain(px, 3, 53, back, front, lux ? LINEN : DUSK); if (lux) stringLights(px, 15, back - 6, 36); } },
     at(66, (px, y) => ladder(px, 5, y, WALL + 41 - 47)),
@@ -70,7 +72,7 @@ function tiny(level: number, guests: Guests): Px {
     ...(L >= 7 ? [at(92, (px, y) => fridge(px, 77.5, y, 14, 24, lux ? CREAM : five(R.floorTeal), false)), own(68, (px, y) => rattanBasket(px, 69, y, 0.8)), own(92, (px, y) => shoeRack(px, 62, y))]
       : [at(90, (px, y) => shoeRackOr(px, 77, y, full)), own(66, (px, y) => laundryBasket(px, 85, y, R.blue)), own(54, (px, y) => waterJug(px, 46, y))]),
     ...(cozy ? [at(0.5, (px) => rug(px, 25, WALL + 62, 30, 17, lux ? LINEN : TERRA))] : []),
-    ...(L >= 9 ? [at(76, (px, y) => foldTable(px, 28, y, 22, full, wood))] : []),
+    ...(L >= 9 && !baby ? [at(76, (px, y) => foldTable(px, 28, y, 22, full, wood))] : []),
     ...(L >= 8 ? [own(L >= 9 ? 54.5 : 54.5, (px, y) => plant(px, 48, y + 4, 0.55))] : []),
     mat(40, R.leafCool),
   ], guests, rentSignAt(26, L >= 9 ? 90 : 80));
@@ -79,10 +81,10 @@ function tiny(level: number, guests: Guests): Px {
 const shoeRackOr = (px: Px, x: number, y: number, full: boolean): void => { if (full) shoeRack(px, x, y); };
 
 /** Mẫu đã được duyệt, không vẽ lại. */
-const APPROVED: Partial<Record<number, (guests: Guests) => Px>> = { 1: (g) => smallLevel1(g), 5: (g) => smallLevel5(g) };
+const APPROVED: Partial<Record<number, (guests: Guests, baby: boolean) => Px>> = { 1: (g, baby) => smallLevel1(g, [], baby), 5: (g, baby) => smallLevel5(g, [], baby) };
 
-export function paintRoom(size: RoomSize, level: number, guests: Guests = []): Px {
-  return size === 'ratNho' ? (APPROVED[level] ?? ((g: Guests) => tiny(level, g)))(guests) : paintFlat(size, level, guests);
+export function paintRoom(size: RoomSize, level: number, guests: Guests = [], extras: Extras = {}): Px {
+  return size === 'ratNho' ? (APPROVED[level] ?? ((g: Guests, baby: boolean) => tiny(level, g, baby)))(guests, !!extras.crib) : paintFlat(size, level, guests, extras);
 }
 /** Mép trái lối cửa. */
 export function doorOf(size: RoomSize, level: number): number {
@@ -106,3 +108,20 @@ function tinySpots(L: number): Spot[] {
   ];
 }
 export const spotsOf = (size: RoomSize, level: number): Spot[] => (size === 'ratNho' ? tinySpots(level) : flatSpots(size, level));
+
+/** Phần hình khác đi khi sắm thêm đồ, cắt vừa khít để đặt chồng lên hình phòng ở (x, y). */
+export interface Patch { px: Px; x: number; y: number; spots: Spot[] }
+function patchOf(base: Px, full: Px, spots: Spot[]): Patch {
+  let x0 = base.pw, y0 = base.ph, x1 = 0, y1 = 0;
+  for (let i = 0; i < base.data.length; i++) if (base.data[i] !== full.data[i]) { const x = i % base.pw, y = Math.floor(i / base.pw); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const { k } = base, x = Math.floor(x0 / k), y = Math.floor(y0 / k), px = new Px(Math.ceil((x1 + 1) / k) - x, Math.ceil((y1 + 1) / k) - y, k);
+  for (let j = 0; j < px.ph; j++) for (let i = 0; i < px.pw; i++) { const from = (j + y * k) * base.pw + i + x * k; if (base.data[from] !== full.data[from]) px.data[j * px.pw + i] = full.data[from]!; }
+  return { px, x, y, spots };
+}
+/** Mọi miếng hình đồ của con ở một hạng, một cấp: `noi` là nôi, `phong-con-<phòng phụ>-<kiểu>` là phòng riêng. */
+export function patches(size: RoomSize, level: number): Record<string, Patch> {
+  const base = paintRoom(size, level), out: Record<string, Patch> = {};
+  out['noi'] = patchOf(base, paintRoom(size, level, [], { crib: true }), size === 'ratNho' ? cribSpots(...tinyCrib(level), [tinyCrib(level)[0] + 9, tinyCrib(level)[1] + 8]) : flatCribSpots(size));
+  if (size !== 'ratNho') for (let room = 0; room < spareCount(size); room++) for (const style of KID_STYLES.keys()) out[`phong-con-${room}-${style}`] = patchOf(base, paintRoom(size, level, [], { kid: { room, style } }), kidSpots(size, room));
+  return out;
+}

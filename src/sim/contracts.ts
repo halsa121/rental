@@ -1,7 +1,8 @@
 import { economy, findArea, findTrait, floors, maxAdults, time } from '../data';
 import { dateOf } from './clock';
 import { book } from './ledger';
-import { depart, settleIn } from './people';
+import { giveBedrooms } from './home';
+import { depart, remember, settleIn } from './people';
 import { acceptance, climbFloors, costRatio, feltRatio, monthlyCost, monthlyKwh, roundMoney } from './pricing';
 import { weatherOf } from './weather';
 import { chance, random } from './rng';
@@ -64,7 +65,8 @@ export function offerChance(spot: RoomSpot, applicant: Applicant, offer: Offer, 
   return acceptance(ratio);
 }
 
-export function sign(state: GameState, { property, room, number }: RoomSpot, applicant: Applicant, offer: Offer): void {
+export function sign(state: GameState, spot: RoomSpot, applicant: Applicant, offer: Offer): void {
+  const { property, room, number } = spot;
   const { adults } = splitHousehold(applicant.people);
   room.contract = {
     id: takeId(state),
@@ -88,6 +90,11 @@ export function sign(state: GameState, { property, room, number }: RoomSpot, app
     complainedWeek: null,
   };
   for (const person of applicant.people) settleIn(state, person, number);
+  for (const person of adults) {
+    const friends = adults.filter(({ id }) => person.friendIds.includes(id));
+    if (friends.length) remember(state, person, `Thuê chung phòng với bạn là ${friends.map(({ name }) => name).join(' và ')}.`);
+  }
+  giveBedrooms(state, spot, room.contract, false);
   property.applicants = property.applicants.filter((a) => a.id !== applicant.id);
   addNews(state, property, 'good', `${adults[0]!.name} đã ký thuê phòng ${number} trong ${offer.months} tháng.`);
 }

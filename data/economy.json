@@ -43,7 +43,7 @@
     "evictDebtMonths": 2,
     "payChance": 0.97
   },
-  "applicants": { "maxWaiting": 12, "waitWeeks": [4, 6], "offers": 2, "interestWhenFull": 0.25, "sureVisitFrom": 0.75 },
+  "applicants": { "maxWaiting": 12, "waitWeeks": [4, 6], "offers": 2, "interestWhenFull": 0.25, "sureVisitFrom": 0.75, "friendTrio": 0.4 },
   "satisfaction": {
     "base": 60,
     "weeklyShift": 0.25,
@@ -57,6 +57,8 @@
     "crowdMax": 10,
     "climbPerFloor": 3,
     "familyNearby": 4,
+    "friendTogether": 4,
+    "friendNearby": 2,
     "wetLaundry": 5,
     "amenityMax": 15,
     "eventRange": [-20, 10],

@@ -5,7 +5,7 @@ import { monthIndex, WEEKS_PER_YEAR } from './clock';
 import { findProblems } from './invariants';
 import { usualPrices } from './pricing';
 import { createRng } from './rng';
-import { EXPENSE_LINES, INCOME_LINES, newFinance, newGoals, SAVE_VERSION, SIDES, STATUSES, type Floor, type GameState, type Person, type Property, type Status } from './state';
+import { EXPENSE_LINES, INCOME_LINES, newFinance, newGoals, roomsOf, SAVE_VERSION, SIDES, splitHousehold, STATUSES, type Floor, type GameState, type Person, type Property, type Status } from './state';
 
 const int = z.number().int();
 const uint32 = int.min(0).max(0xffff_ffff);
@@ -52,6 +52,8 @@ const personSchema = z.strictObject({
   partner: z.strictObject({ id: int, married: z.boolean(), since: int }).nullable(),
   parentIds: z.array(int),
   childIds: z.array(int),
+  friendIds: z.array(int),
+  bedroom: money.nullable(),
   history: z.array(z.strictObject({ week: int, text: z.string() })),
 });
 
@@ -123,7 +125,10 @@ const stateSchema: z.ZodType<GameState> = z.strictObject({
 type OldProperty = Omit<Property, 'buildings'> & { floors: Floor[]; hasElevator: boolean };
 
 /** Trước bản 6, người chỉ ghi mã bạn đời và chỉ có người đang ở trọ. */
-type OldPerson = Omit<Person, 'partner' | 'status' | 'leftWeek' | 'history'> & { partnerId: number | null };
+type OldPerson = Omit<Person, 'partner' | 'status' | 'leftWeek' | 'history' | 'friendIds' | 'bedroom'> & { partnerId: number | null };
+
+/** Trước bản 10 chưa có bạn bè và phòng riêng của con. */
+type BeforeFriends = Omit<Person, 'friendIds' | 'bedroom'>;
 
 /** Đổi save bản n sang bản n+1. Tăng SAVE_VERSION thì thêm một mục ở đây. */
 const migrations: Record<number, (old: Record<string, unknown>) => Record<string, unknown>> = {
@@ -166,7 +171,7 @@ const migrations: Record<number, (old: Record<string, unknown>) => Record<string
   // Bản 5 chưa có vòng đời. Đôi nào cũng coi như đã cưới được một năm.
   5: (old) => {
     const week = old['week'] as number;
-    const grow = (status: Status) => ({ partnerId, ...person }: OldPerson): Person => ({ ...person, status, leftWeek: null, partner: partnerId === null ? null : { id: partnerId, married: true, since: week - WEEKS_PER_YEAR }, history: [] });
+    const grow = (status: Status) => ({ partnerId, ...person }: OldPerson): BeforeFriends => ({ ...person, status, leftWeek: null, partner: partnerId === null ? null : { id: partnerId, married: true, since: week - WEEKS_PER_YEAR }, history: [] });
     return {
       ...old,
       people: Object.fromEntries((old['people'] as OldPerson[]).map((person) => [person.id, grow('dangO')(person)])),
@@ -198,6 +203,25 @@ const migrations: Record<number, (old: Record<string, unknown>) => Record<string
   },
   // Bản 8 chưa có mục tiêu. Việc đã làm được thì tuần sau tự nhận thưởng.
   8: (old) => ({ ...old, goals: newGoals() }),
+  // Bản 9 chưa có bạn bè. Người lớn cùng thuê một phòng mà không phải họ hàng thì coi là bạn.
+  9: (old) => {
+    const people = old['people'] as Record<string, BeforeFriends>, properties = old['properties'] as Property[];
+    const together = new Map<number, number[]>();
+    const pair = (group: readonly BeforeFriends[]) => {
+      const { adults } = splitHousehold(group as readonly Person[]);
+      for (const a of adults) together.set(a.id, adults.filter((b) => b !== a && a.partner?.id !== b.id && !a.parentIds.some((id) => b.parentIds.includes(id))).map(({ id }) => id));
+    };
+    for (const property of properties) {
+      for (const { room } of roomsOf(property)) if (room.contract) pair(room.contract.tenantIds.flatMap((id) => people[id] ?? []));
+      for (const applicant of property.applicants) pair(applicant.people);
+    }
+    const grow = (person: BeforeFriends): Person => ({ ...person, friendIds: together.get(person.id) ?? [], bedroom: null });
+    return {
+      ...old,
+      people: Object.fromEntries(Object.entries(people).map(([id, person]) => [id, grow(person)])),
+      properties: properties.map((property) => ({ ...property, applicants: property.applicants.map((a) => ({ ...a, people: a.people.map(grow) })) })),
+    };
+  },
   // Bản 4 chỉ có một toà nhà.
   4: (old) => ({
     ...old,

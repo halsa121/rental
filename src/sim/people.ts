@@ -10,8 +10,17 @@ export function findPerson(state: GameState, id: number): Person | undefined {
   return state.people[id] ?? state.properties.flatMap(({ applicants }) => applicants.flatMap(({ people }) => people)).find((person) => person.id === id);
 }
 
-/** Mã của mọi người có quan hệ trực tiếp. */
+/** Mã của người yêu hoặc vợ chồng, bố mẹ và con cái. */
 export const relativesOf = ({ partner, parentIds, childIds }: Person): number[] => [...(partner ? [partner.id] : []), ...parentIds, ...childIds];
+/** Người nhà và bạn bè. */
+export const tiesOf = (person: Person): number[] => [...relativesOf(person), ...person.friendIds];
+
+/** Hai người thành bạn. */
+export function befriend(a: Person, b: Person): void {
+  if (a.id === b.id || a.friendIds.includes(b.id)) return;
+  a.friendIds.push(b.id);
+  b.friendIds.push(a.id);
+}
 
 export const remember = (state: GameState, person: Person, text: string): void => { person.history.push({ week: state.week, text }); };
 
@@ -29,6 +38,7 @@ export function stayStart({ history, birthWeek }: Person): number {
 export function settleIn(state: GameState, person: Person, number: string): void {
   person.status = 'dangO';
   person.leftWeek = null;
+  person.bedroom = null;
   state.people[person.id] = person;
   remember(state, person, `${MOVED_IN} ${number}.`);
 }
@@ -38,6 +48,7 @@ export function depart(state: GameState, group: readonly Person[], status: Statu
   for (const person of group) {
     person.status = status;
     person.leftWeek = state.week;
+    person.bedroom = null;
     remember(state, person, MOVED_OUT);
     const { partner } = person;
     if (partner && !partner.married && person.childIds.length && !group.some(({ id }) => id === partner.id)) breakUp(state, person, 'Chia tay');
@@ -55,7 +66,7 @@ export function breakUp(state: GameState, person: Person, why: string): void {
 
 /** Khách không thuê được phòng. Có người thân trong ván thì giữ lại hồ sơ và trả về `true`, còn khách lạ thì quên luôn. */
 export function sendAway(state: GameState, people: readonly Person[]): boolean {
-  const known = people.some((person) => person.history.length > 0 || relativesOf(person).some((id) => state.people[id]));
+  const known = people.some((person) => person.history.length > 0 || tiesOf(person).some((id) => state.people[id]));
   if (!known) return false;
   for (const person of people) state.people[person.id] = person;
   depart(state, people);
@@ -100,6 +111,8 @@ export function createPerson(state: GameState, stream: RngStream, used: Readonly
     partner: null,
     parentIds: [],
     childIds: [],
+    friendIds: [],
+    bedroom: null,
     history: [],
   };
 }

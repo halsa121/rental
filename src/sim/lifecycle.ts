@@ -1,7 +1,8 @@
 import { ads, findLook, floors, life, maxAdults, segments } from '../data';
 import { ageOf, WEEKS_PER_YEAR } from './clock';
 import { roomBlocker, settleAndLeave } from './contracts';
-import { breakUp, chooseLook, createPerson, depart, markBirth, newJob, newTraits, relativesOf, remember, residents, settleIn, takeSurname } from './people';
+import { giveBedrooms, hasCrib } from './home';
+import { befriend, breakUp, chooseLook, createPerson, depart, markBirth, newJob, newTraits, relativesOf, remember, residents, settleIn, takeSurname, tiesOf } from './people';
 import { chance, pick, random, randomInt } from './rng';
 import { addNews, roomsOf, splitHousehold, takeId, tenantsOf, type Applicant, type Contract, type GameState, type Person, type Property, type RoomSpot } from './state';
 
@@ -9,7 +10,7 @@ const STREAM = 'lifecycle';
 const ADULT = 18;
 
 const weekly = (yearly: number): number => 1 - (1 - yearly) ** (1 / WEEKS_PER_YEAR);
-const ODDS = { love: weekly(life.yearly.love), marry: weekly(life.yearly.marry), birth: weekly(life.yearly.birth), changeJob: weekly(life.yearly.changeJob), leaveHome: weekly(life.yearly.leaveHome) };
+const ODDS = { love: weekly(life.yearly.love), marry: weekly(life.yearly.marry), birth: weekly(life.yearly.birth), changeJob: weekly(life.yearly.changeJob), leaveHome: weekly(life.yearly.leaveHome), makeFriend: weekly(life.yearly.makeFriend), inviteFriend: weekly(life.yearly.inviteFriend) };
 
 /** Xác suất qua đời trong một năm. */
 export function deathChance(age: number): number {
@@ -29,7 +30,7 @@ function locate(state: GameState): Homes {
   return homes;
 }
 
-/** Một tuần trong đời mọi người đang ở trọ: lớn lên, yêu, cưới, sinh con, đổi việc, ra riêng, qua đời. */
+/** Một tuần trong đời mọi người đang ở trọ: lớn lên, kết bạn, yêu, cưới, sinh con, đổi việc, ra riêng, qua đời. */
 export function liveLives(state: GameState): void {
   let homes = locate(state);
   /** Chạy một việc có thể làm người ta đổi phòng. */
@@ -56,6 +57,47 @@ export function liveLives(state: GameState): void {
     const parents = person.parentIds.some((id) => homes.get(id) !== undefined && homes.get(id) === homes.get(person.id));
     if (parents && !person.partner?.married && age >= life.leaveHome.from && (age >= life.leaveHome.latest || luck(ODDS.leaveHome))) move(() => leaveHome(state, person, homes.get(person.id)!));
   }
+  for (const person of residents(state)) if (ageOf(person.birthWeek, state.week) >= ADULT) {
+    if (chance(state.rng, STREAM, ODDS.makeFriend)) makeFriend(state, person, homes);
+    if (chance(state.rng, STREAM, ODDS.inviteFriend)) inviteFriend(state, person, homes.get(person.id)!);
+  }
+  for (const property of state.properties) for (const spot of roomsOf(property)) if (spot.room.contract) giveBedrooms(state, spot, spot.room.contract, true);
+}
+
+// ---- Bạn bè ---------------------------------------------------------------
+
+/** Quen một người hợp tuổi ở phòng khác trong xóm. */
+function makeFriend(state: GameState, person: Person, homes: Homes): void {
+  const { maxGap, limit } = life.friends, home = homes.get(person.id)!;
+  if (person.friendIds.length >= limit) return;
+  const near = residents(state).filter((other) => {
+    const there = homes.get(other.id);
+    return there?.property === home.property && there !== home && ageOf(other.birthWeek, state.week) >= ADULT && Math.abs(other.birthWeek - person.birthWeek) <= maxGap * WEEKS_PER_YEAR
+      && other.friendIds.length < limit && !person.friendIds.includes(other.id) && person.partner?.id !== other.id && !isKin(person, other);
+  });
+  if (!near.length) return;
+  const friend = pick(state.rng, STREAM, near);
+  befriend(person, friend);
+  for (const [a, b] of [[person, friend], [friend, person]] as const) remember(state, a, `Kết bạn với ${b.name}${at(homes, b)}.`);
+}
+
+/** Người đứng tên còn độc thân mà phòng còn chỗ thì rủ bạn ở ngoài về ở chung cho đỡ tiền nhà. */
+function inviteFriend(state: GameState, person: Person, { property, room, number }: RoomSpot): void {
+  const contract = room.contract!, people = tenantsOf(state, contract), { adults, children } = splitHousehold(people), age = ageOf(person.birthWeek, state.week);
+  if (contract.signerId !== person.id || person.partner || age > life.friends.inviteUntil || children.length || adults.length >= maxAdults(room.size, room.level)) return;
+  if (adults.some((p) => p !== person && !person.friendIds.includes(p.id))) return;
+  const fitting = segments.filter((segment) => age >= segment.age[0] && age <= segment.age[1]);
+  if (!fitting.length) return;
+  const friend = createPerson(state, STREAM, new Set(residents(state).map((p) => p.look)), { age, segment: pick(state.rng, STREAM, fitting), gender: person.gender });
+  settleIn(state, friend, number);
+  contract.tenantIds.push(friend.id);
+  for (const p of adults) {
+    befriend(p, friend);
+    remember(state, p, `Ở chung phòng với bạn là ${friend.name}.`);
+  }
+  remember(state, friend, `Ở chung phòng với bạn là ${adults.map(({ name }) => name).join(' và ')}.`);
+  cheer(adults, life.mood.invite);
+  addNews(state, property, 'good', `${person.name} ở phòng ${number} rủ bạn là ${friend.name} về ở chung.`);
 }
 
 // ---- Lớn lên và đi làm ----------------------------------------------------
@@ -192,6 +234,7 @@ function haveChild(state: GameState, mother: Person, father: Person, homes: Home
   child.birthWeek = state.week;
   child.parentIds = parents.map((p) => p.id);
   child.status = 'dangO';
+  const crib = hasCrib(state, contract);
   takeSurname(child, parents);
   markBirth(state, child, number);
   state.people[child.id] = child;
@@ -201,7 +244,7 @@ function haveChild(state: GameState, mother: Person, father: Person, homes: Home
   }
   contract.tenantIds.push(child.id);
   cheer(parents, life.mood.birth);
-  addNews(state, property, 'good', `Phòng ${number} có em bé mới sinh: ${child.name}.`);
+  addNews(state, property, 'good', `Phòng ${number} có em bé mới sinh: ${child.name}.${crib ? '' : ' Bố mẹ đang đi mua nôi.'}`);
 }
 
 function leaveHome(state: GameState, person: Person, home: RoomSpot): void {
@@ -216,8 +259,9 @@ function leaveHome(state: GameState, person: Person, home: RoomSpot): void {
 
 // ---- Rời phòng và qua đời -------------------------------------------------
 
-/** Đưa những người này ra khỏi phòng cũ. Người ở lại giữ hợp đồng; chỉ còn trẻ em thì họ hàng đón về và phòng trả lại. */
+/** Đưa những người này ra khỏi phòng cũ, trả lại phòng ngủ riêng. Người ở lại giữ hợp đồng; chỉ còn trẻ em thì họ hàng đón về và phòng trả lại. */
 function leaveRooms(state: GameState, leaving: readonly Person[], homes: Homes): void {
+  for (const person of leaving) person.bedroom = null;
   for (const home of new Set(leaving.flatMap((p) => homes.get(p.id) ?? []))) {
     const contract = home.room.contract!;
     contract.tenantIds = contract.tenantIds.filter((id) => !leaving.some((p) => p.id === id));
@@ -228,6 +272,9 @@ function leaveRooms(state: GameState, leaving: readonly Person[], homes: Homes):
 function keepOrClose(state: GameState, home: RoomSpot, contract: Contract): void {
   const left = tenantsOf(state, contract), grown = left.filter((p) => ageOf(p.birthWeek, state.week) >= ADULT);
   if (grown.length) {
+    // Bố mẹ không còn ở đây thì con đã lớn dùng phòng ngủ chính
+    const { children } = splitHousehold(left);
+    for (const p of left) if (!children.includes(p)) p.bedroom = null;
     // Người lớn tuổi nhất không thể là con của ai trong phòng, nên luôn đứng tên được
     if (!contract.tenantIds.includes(contract.signerId)) contract.signerId = grown.reduce((a, b) => (b.birthWeek < a.birthWeek ? b : a)).id;
     return;
@@ -250,13 +297,13 @@ function passAway(state: GameState, person: Person, home: RoomSpot): void {
 
 // ---- Dọn hồ sơ cũ ---------------------------------------------------------
 
-/** Quên những người đã đi lâu, trừ người trong hai đời gần nhất với ai đó đang ở hoặc đang hỏi phòng. */
+/** Quên những người đã đi lâu, trừ người thân trong hai đời gần nhất và bạn bè của ai đó đang ở hoặc đang hỏi phòng. */
 export function forgetStrangers(state: GameState): void {
   const present = [...residents(state), ...state.properties.flatMap(({ applicants }) => applicants.flatMap(({ people }) => people))];
   const near = new Set(present.map((p) => p.id));
   let edge = present;
   for (let step = 0; step < 2; step++) {
-    const next = edge.flatMap(relativesOf).filter((id) => !near.has(id));
+    const next = edge.flatMap(step ? relativesOf : tiesOf).filter((id) => !near.has(id));
     for (const id of next) near.add(id);
     edge = [...new Set(next)].flatMap((id) => state.people[id] ?? []);
   }
@@ -265,7 +312,8 @@ export function forgetStrangers(state: GameState): void {
   for (const { id } of gone) delete state.people[id];
   const lost = new Set(gone.map((p) => p.id));
   for (const person of Object.values(state.people)) {
-    if (!relativesOf(person).some((id) => lost.has(id))) continue;
+    if (!tiesOf(person).some((id) => lost.has(id))) continue;
+    person.friendIds = person.friendIds.filter((id) => !lost.has(id));
     person.parentIds = person.parentIds.filter((id) => !lost.has(id));
     person.childIds = person.childIds.filter((id) => !lost.has(id));
     if (person.partner && lost.has(person.partner.id)) person.partner = null;

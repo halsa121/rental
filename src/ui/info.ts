@@ -5,11 +5,11 @@ import { isTet, seasonOf, weatherOf } from '../sim/weather';
 import { openPanel } from './dialogs';
 import { el } from './dom';
 import { formatDate, formatMoney } from './format';
-import { currentStep, STEPS, type Guide } from './guide';
+import type { Guide } from './guide';
 import { icon } from './icons';
 import { button, rows } from './parts';
 
-// Bảng mở từ nút i: mọi lời hướng dẫn đều nằm ở đây.
+// Bảng mở từ nút i: cách chơi, công dụng các nút và chỗ bật lại thẻ hướng dẫn từng bước.
 
 /** Nhãn và công dụng của từng nút trên màn hình chính. */
 export const TOOLS = {
@@ -67,17 +67,12 @@ export function openInfo(session: Session, guide: Guide): void {
 }
 
 function nowPage(session: Session, guide: Guide, refresh: () => void): Node[] {
-  const { state, property } = session, at = guide.on ? currentStep(state, property, guide.seen) : -1;
-  const toggle = (on: boolean) => { guide.toggle(on); refresh(); };
+  const { state, property } = session;
   return [
     rows([['Thời gian', formatDate(state.week)], ['Mùa, thời tiết', describeSky(property, state.week)]]),
-    el('h3', {}, 'Từng bước cho người mới'),
-    ...(at < 0
-      ? [el('p', {}, 'Hướng dẫn đang tắt.'), el('div', { className: 'stack' }, button('Bật hướng dẫn', () => toggle(true)))]
-      : [
-          el('ol', { className: 'steps' }, ...STEPS.map((step, i) => el('li', { className: i < at ? 'done' : i === at ? 'here' : '' }, step.title, ...(i === at ? [el('p', {}, step.text(state, property))] : i < at ? [el('span', { className: 'muted' }, ' Đã xong')] : [])))),
-          el('div', { className: 'stack' }, button('Tắt hướng dẫn', () => toggle(false))),
-        ]),
+    el('h3', {}, 'Hướng dẫn từng bước'),
+    el('p', {}, guide.on ? 'Đang bật, thẻ hướng dẫn nằm ở cuối màn hình.' : 'Đang tắt. Bật lại thì thẻ hướng dẫn hiện ở cuối màn hình.'),
+    el('div', { className: 'stack' }, button(guide.on ? 'Tắt hướng dẫn' : 'Bật hướng dẫn', () => { guide.toggle(!guide.on); refresh(); })),
   ];
 }
 

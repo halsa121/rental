@@ -96,5 +96,10 @@ export const ON_THE_MOVE: Record<string, Person> = {
   coAoHong: { gender: 'nu', hairStyle: 'nu_dai_thang', fringe: 'mai_bay', hairColor: 'nau_sang', skin: 'sang', accessories: [], outfit: { top: 'hoodie', topColor: cloth(0xf0b4c0), longSleeve: true, bottom: 'dai', bottomColor: CHARCOAL, shoes: SHOES_WHITE } },
   nuSinhXeDap: { gender: 'nu', hairStyle: 'nu_dai_chu_u', fringe: 'mai_thua', hairColor: 'den', skin: 'vang', accessories: [], worn: [['ba_lo', 0x9a80c4]], outfit: { top: 'ao-dai', topColor: WHITE, longSleeve: true, bottom: 'dai', bottomColor: WHITE, shoes: sandal(0xe0a08a) } },
 };
+/** Thợ dọn nhà, mặc đồng phục cam của đội xe. */
+export const PORTERS: Record<string, Person> = {
+  anhKhuan: { gender: 'nam', hairStyle: 'nam_crew', fringe: 'mai_nam_khong', hairColor: 'den', skin: 'ngam', accessories: [], rise: 2, worn: [['mu_luoi_trai', 0x3f6f9f]], outfit: { top: 'thun', topColor: cloth(0xf08a4b), accent: 0xfff0d0, bottom: 'dai', bottomColor: NAVY, shoes: LEATHER } },
+  chuKhuan: { gender: 'nam', hairStyle: 'gvm_re_chuan', fringe: 'mai_nam_khong', hairColor: 'muoi_tieu', skin: 'vang', accessories: [], rise: 0, worn: [['mu_luoi_trai', 0x3f6f9f]], outfit: { top: 'thun', topColor: cloth(0xf08a4b), accent: 0xfff0d0, bottom: 'dai', bottomColor: CHARCOAL, shoes: LEATHER } },
+};
 /** Những người có dải hình đủ mọi tư thế trong `STRIP_POSES`. */
-export const EVERYONE: Record<string, Person> = { ...SAMPLES, ...NEIGHBOURS, ...TENANTS, ...SELLERS };
+export const EVERYONE: Record<string, Person> = { ...SAMPLES, ...NEIGHBOURS, ...TENANTS, ...SELLERS, ...PORTERS };

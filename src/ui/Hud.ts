@@ -80,7 +80,7 @@ export class Hud {
   private hinted: HintTarget | null = null;
   private event = button('Cần quyết định', () => this.actions.openEvent(), 'panel decide');
   private toasts = el('div', { className: 'toasts', role: 'status' });
-  /** Góc phải dưới thanh trên: việc cần quyết định, hướng dẫn, thông báo xếp chồng nên không che nhau. */
+  /** Góc phải dưới thanh trên: việc cần quyết định và thông báo xếp chồng nên không che nhau. */
   private corner = el('div', { className: 'corner' }, this.event, this.toasts);
   private slot: SlotRef | null = null;
 
@@ -167,18 +167,6 @@ export class Hud {
     this.hinted = target;
     const nodes: Record<HintTarget, HTMLElement> = { ads: this.ads, play: this.speedButtons.get(time.speeds[0]!)!, visitors: this.visitors, ledger: this.ledger, goals: this.goals };
     for (const [name, node] of Object.entries(nodes)) node.classList.toggle('hint', name === target);
-  }
-
-  /** Gắn thẻ hướng dẫn vào góc phải, trên các thông báo. */
-  attachGuide(node: HTMLElement): void {
-    this.toasts.before(node);
-  }
-
-  /** Bước đang làm hiện trên nút i khi thẻ hướng dẫn đã thu gọn. */
-  setGuideMark(text: string | null): void {
-    this.info.setAttribute('aria-label', text ? `Hướng dẫn và cách chơi, đang ở bước ${text}` : 'Hướng dẫn và cách chơi');
-    this.info.querySelector('.badge')?.remove();
-    if (text) this.info.append(el('span', { className: 'badge' }, text));
   }
 
   setZoom(zoom: number): void {

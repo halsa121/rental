@@ -35,7 +35,7 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - Mục tiêu khai báo ở `data/goals.json`; `kind` mới thì thêm cách đo vào `MEASURES` (`sim/goals.ts`) và chữ tiến độ vào `TEXTS` (`ui/goals.ts`). Thưởng ghi dòng `goalReward`, là của chung nên không nằm trong phần của khu trọ nào.
 - Âm thanh tổng hợp bằng Web Audio ở `src/audio` (`score.ts` là nốt nhạc, `synth.ts` là cách tạo tiếng, `Sound.ts` là máy phát), không có file thu sẵn. Tiếng của lệnh khai báo ở `COMMAND_SOUNDS`, của tin tức ở `NEWS_SOUNDS` trong `main.ts`.
 - Thanh trên: nút có hình 12 x 12 ở `ui/icons.ts`, nhãn và công dụng ở `TOOLS` (`ui/info.ts`). Từ 1240px trở xuống dải nút nằm sát đáy; thẻ nổi đặt theo `--top` và `--bottom`, đừng ghi số cứng.
-- Lời hướng dẫn chung nằm hết trong bảng của nút i (`ui/info.ts`), không rải ở menu hay cài đặt.
+- Thẻ hướng dẫn mở đầu (`ui/guide.ts`) nằm thẳng trên màn hình chính, không thu vào nút i. Lời giải thích chung khác thì nằm trong bảng của nút i (`ui/info.ts`), không rải ở menu hay cài đặt.
 - Bước hướng dẫn (`ui/guide.ts`) tính thẳng từ `state`, chỉ lưu những bảng đã mở. Lựa chọn của người chơi như âm lượng nằm ở `storage.ts`, không thuộc ván.
 - Chữ đưa vào DOM qua `ui/dom.ts` (`el`), không ghép chuỗi HTML.
 
@@ -48,6 +48,8 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - `tileSprite` của Phaser 3 làm nhoè hình có cạnh không phải luỹ thừa của 2. Hình lặp thì đặt nhiều tấm cạnh nhau.
 - Hình có 2 điểm ảnh mỗi đơn vị, nên chỉ zoom 1, 2, 4. Ở zoom 1 phải lọc LINEAR, nếu không nét mảnh bị rụng.
 - Đừng xoá cả thư mục `public/assets/` khi `npm run dev` đang chạy: Vite sẽ trả về trang HTML thay cho hình.
+- Đồ của con là miếng hình đặt chồng lên hình phòng (`noi-*`, `phong-con-*`), cắt bằng `patches` ở `art/ve/phong-cap.ts`, có toạ độ `at` và `spots` riêng trong manifest. Hình phòng gốc đổi thì chạy lại `npm run art` là khớp.
+- Cảnh xe chở đồ và thợ khuân ở `src/game/Haulage.ts` chỉ hoãn lúc đồ hiện hình. Đông quá, chờ lâu, bão, ngập, đào đường thì bỏ cảnh và đồ hiện ngay.
 - Kịch bản thử hoạt ảnh thì đọc `khuTro.scene.town.locals`: `walker.pose`, `walker.load`, `plan`.
 - `Phaser.Math.RND` chỉ có sau khi game khởi tạo, nên đọc lúc cần, đừng gán ở đầu file.
 - `src/debug.ts` chỉ được gọi sau `import.meta.env.DEV`.
@@ -57,7 +59,8 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 ## Quyết định đã chốt
 
 - 6 kiểu sàn (9, 6, 4, 3A, 3B, 2 phòng) và 6 hạng phòng (`ratNho` là phòng liền, năm hạng còn lại chia phòng ngủ và phòng khách), số liệu ở `data/floors.json`, giải thích ở `PLAN.md` mục 1. `width` là bề ngang, `units` là hệ số giá.
-- Căn từ 2 phòng ngủ: phòng ngủ phụ để thô, chủ dự án sẽ đưa nội thất sau khi xong PLAN. Đừng tự vẽ trước.
+- Căn từ 2 phòng ngủ: phòng ngủ phụ để thô tới khi khách cho con ở. Con sinh ra nằm nôi trong phòng ngủ chính, từ `ownRoom.from` tuổi (`data/life.json`) thì bố mẹ sắm giường và trang trí một phòng phụ còn trống (`Person.bedroom`, `sim/home.ts`). Chủ trọ không tốn tiền.
+- Bạn bè là `friendIds`, tách khỏi họ hàng (`relativesOf` không gồm bạn, `tiesOf` thì có). Nhóm bạn thuê chung phòng, người ở một mình rủ bạn về ở cùng, hàng xóm kết bạn.
 - Khu trọ tối đa 3 toà (`giua`, `trai`, `phai`), mua lô đất hai bên. Mỗi toà có tầng, cầu thang, thang máy riêng; chung cổng, sân, uy tín, sổ thu chi. Hàm giá nhận `Place` (khu trọ, toà, tầng).
 - Ván mới có 3 phòng Rất Nhỏ (`start` trong `data/floors.json`). Test nào cần ván cũ 2 phòng Nhỏ thì dùng `smallStart()` ở `tests/giup.ts`.
 - Mỗi hạng phòng một mặt bằng giá. Phòng nhỏ dễ bị chê đắt hơn (`pricing.dearness`); giá đắt thì khách từ chối hoặc đang chờ có thể bỏ đi luôn (`acceptance.walkAway`). Muốn biết khách thấy đắt tới đâu thì dùng `feltPrice`, đừng dùng thẳng `costRatio`.

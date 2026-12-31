@@ -74,23 +74,19 @@ export const STEPS: readonly Step[] = [
 /** Bước đang cần làm, -1 là đã xong hết. */
 export const currentStep = (state: GameState, property: Property, seen: ReadonlySet<string>): number => STEPS.findIndex((step) => !step.done(state, property, seen));
 
-/** Thẻ hướng dẫn từng bước cho người mới, thu gọn được vào nút i. Không chặn gì, người chơi làm theo hay không tuỳ ý. */
+/** Thẻ hướng dẫn từng bước cho người mới, luôn mở ngay trên màn hình chính. Không chặn gì, người chơi làm theo hay không tuỳ ý. */
 export class Guide {
   readonly node = el('section', { className: 'guide panel', hidden: true, aria: { label: 'Hướng dẫn', live: 'polite' } });
   private state: GuideState;
   private shown = '';
 
-  constructor(private session: Session, private hint: (target: HintTarget | null, mark: string | null) => void, private finish: () => void) {
+  constructor(private session: Session, private hint: (target: HintTarget | null) => void, private finish: () => void) {
     this.state = loadGuide() ?? { on: false, seen: [] };
     session.onChange(() => this.render());
   }
 
   get on(): boolean {
     return this.state.on;
-  }
-
-  get seen(): ReadonlySet<string> {
-    return new Set(this.state.seen);
   }
 
   /** Bật lại từ đầu, hoặc tắt. */
@@ -110,11 +106,10 @@ export class Guide {
   }
 
   render(): void {
-    const { state, property } = this.session, { on, seen, tucked } = this.state;
+    const { state, property } = this.session, { on, seen } = this.state;
     const at = on ? currentStep(state, property, new Set(seen)) : -1, step = STEPS[at];
-    const mark = `${at + 1}/${STEPS.length}`;
-    this.node.hidden = !step || !!tucked;
-    this.hint(step?.target ?? null, step && tucked ? mark : null);
+    this.node.hidden = !step;
+    this.hint(step?.target ?? null);
     if (!step) {
       this.shown = '';
       if (!on) return;
@@ -126,9 +121,9 @@ export class Guide {
     if (this.shown === text) return;
     this.shown = text;
     this.node.replaceChildren(
-      el('header', {}, el('h2', {}, step.title), el('span', { className: 'muted' }, `Bước ${mark}`)),
+      el('header', {}, el('h2', {}, step.title), el('span', { className: 'muted' }, `Bước ${at + 1}/${STEPS.length}`)),
       el('p', {}, text),
-      button('Thu vào nút i', () => this.save({ ...this.state, tucked: true })),
+      button('Tắt hướng dẫn', () => this.toggle(false)),
     );
   }
 }

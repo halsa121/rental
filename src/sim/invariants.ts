@@ -90,6 +90,8 @@ function tenancyProblems(state: GameState, checkId: (id: number, what: string) =
       if (people.length !== contract.tenantIds.length) problems.push(`Phòng ${number} có người không tồn tại`);
       if (!adults.some((p) => p.id === contract.signerId)) problems.push(`Phòng ${number} không có người đứng tên`);
       if (adults.length > maxAdults(room.size, room.level) || children.length > floors.roomSizes[room.size].maxChildren) problems.push(`Phòng ${number} quá số người`);
+      const rooms = people.flatMap((p) => (p.bedroom === null ? [] : [p.bedroom]));
+      if (new Set(rooms).size !== rooms.length || rooms.some((i) => i < 0 || i >= floors.roomSizes[room.size].spareBedrooms) || adults.some((p) => p.bedroom !== null)) problems.push(`Phòng ${number} chia phòng ngủ riêng sai`);
       if (contract.endWeek < state.week || contract.endWeek <= contract.startWeek) problems.push(`Phòng ${number} sai hạn hợp đồng`);
       if (priceProblem(contract.prices)) problems.push(`Phòng ${number} sai giá hợp đồng`);
       for (const id of contract.tenantIds) {
@@ -114,6 +116,7 @@ function tenancyProblems(state: GameState, checkId: (id: number, what: string) =
     if (Number(key) !== person.id) problems.push(`${person.name} ghi sai mã`);
     if (housed.has(person.id) !== (person.status === 'dangO')) problems.push(`${person.name} ghi là ${person.status} nhưng ${housed.has(person.id) ? 'vẫn' : 'không'} ở trong phòng`);
     if ((person.leftWeek !== null) !== (person.status === 'daChuyenDi' || person.status === 'daMat')) problems.push(`${person.name} sai tuần rời đi`);
+    if (person.bedroom !== null && !housed.has(person.id)) problems.push(`${person.name} đã đi mà vẫn giữ phòng ngủ`);
     const { partner } = person;
     if (partner?.married && housed.has(person.id) && housed.has(partner.id) && housed.get(person.id) !== housed.get(partner.id)) problems.push(`${person.name} không ở cùng phòng với vợ chồng`);
   }
@@ -139,6 +142,7 @@ function familyProblems(people: readonly Person[]): string[] {
     // Bố mẹ luôn sinh trước con đủ lâu, nên không ai là tổ tiên của chính mình
     if (person.parentIds.length > 2 || person.parentIds.some((p) => { const parent = byId.get(p); return !parent?.childIds.includes(id) || person.birthWeek - parent.birthWeek < 15 * WEEKS_PER_YEAR; })) problems.push(`${name} có bố mẹ không khớp`);
     if (person.childIds.some((c) => c === id || !byId.get(c)?.parentIds.includes(id))) problems.push(`${name} có con không khớp`);
+    if (new Set(person.friendIds).size !== person.friendIds.length || person.friendIds.some((f) => f === id || !byId.get(f)?.friendIds.includes(id))) problems.push(`${name} có bạn bè không khớp`);
     problems.push(...lookupProblems(() => { findLook(person.look); person.traitIds.forEach(findTrait); if (person.jobId !== null) findJob(person.jobId); }));
   }
   return problems;

@@ -29,6 +29,13 @@ function hasFamilyNearby(state: GameState, property: Property, contract: Contrac
   return tenantsOf(state, contract).some((p) => (p.partner && near(p.partner.id)) || p.parentIds.some(near) || p.childIds.some(near));
 }
 
+/** Ở chung với bạn thì vui nhất, có bạn ở phòng khác cũng đỡ buồn. */
+function friendFactor(state: GameState, property: Property, contract: Contract, people: readonly Person[]): MoodFactor {
+  if (people.some((p) => p.friendIds.some((id) => contract.tenantIds.includes(id)))) return { label: 'Ở chung với bạn', value: rules.friendTogether };
+  const near = (id: number) => state.people[id]?.status === 'dangO' && (state.properties.length === 1 || roomsOf(property).some(({ room }) => room.contract?.tenantIds.includes(id)));
+  return { label: 'Có bạn trong xóm', value: people.some((p) => p.friendIds.some(near)) ? rules.friendNearby : 0 };
+}
+
 /** Các khoản làm khách vui hay buồn, chung cho cả phòng. */
 export function roomFactors(state: GameState, spot: RoomSpot, contract: Contract): MoodFactor[] {
   const { property, building, floor, room } = spot;
@@ -47,6 +54,7 @@ export function roomFactors(state: GameState, spot: RoomSpot, contract: Contract
     { label: 'Chờ lượt giặt đồ', value: size.hasPrivateLaundry ? 0 : -laundryQueue(property, floor) * rules.laundryQueue },
     { label: 'Leo cầu thang cao', value: hardToClimb(people, state.week) ? -climbFloors(building, floor) * rules.climbPerFloor : 0 },
     { label: 'Có người thân trong xóm', value: hasFamilyNearby(state, property, contract) ? rules.familyNearby : 0 },
+    friendFactor(state, property, contract, people),
     { label: 'Đồ phơi bị ướt', value: wet ? -rules.wetLaundry : 0 },
     ...eventFactors(property, room.id),
     { label: 'Ở đông', value: -Math.min(rules.crowdMax, Math.max(0, extra) * rules.perExtraPerson) },

@@ -1,8 +1,8 @@
-import { ads, economy, findAd, findArea, findLook, findSegment, life, segments, type Gender, type HouseholdKind, type Segment } from '../data';
+import { ads, economy, findAd, findArea, findLook, findSegment, life, maxAdults, segments, type Gender, type HouseholdKind, type Segment } from '../data';
 import { ageOf, dateOf, WEEKS_PER_YEAR } from './clock';
 import { roomBlocker, unsuited } from './contracts';
 import { eventDemand } from './events';
-import { createPerson, sendAway } from './people';
+import { befriend, createPerson, sendAway } from './people';
 import { acceptance, costRatio, feltRatio, listedRatio, walkAwayChance } from './pricing';
 import { chance, pickWeighted, poisson, randomInt } from './rng';
 import { addNews, roomsOf, splitHousehold, takeId, type Applicant, type GameState, type Person, type Prices, type Property, type RoomSpot } from './state';
@@ -132,7 +132,7 @@ function createApplicant(state: GameState, property: Property, segment: Segment,
     const kind = pickWeighted(state.rng, STREAM, Object.entries(segment.households) as [HouseholdKind, number][])!;
     minLevel = pickWeighted(state.rng, STREAM, segment.minLevels.map((weight, level) => [level + 1, weight] as const))!;
     minUnits = pickWeighted(state.rng, STREAM, sizes)!;
-    people = createHousehold(state, property, segment, kind);
+    people = createHousehold(state, property, segment, kind, open.some((room) => maxAdults(room.size, room.level) >= 3));
     if (open.length === 0 || open.some((room) => unsuited(room, { people, minLevel, minUnits }, room.listed) === null)) break;
   }
   const months = Number(pickWeighted(state.rng, STREAM, Object.entries(segment.termMonths))!);
@@ -154,7 +154,8 @@ function createApplicant(state: GameState, property: Property, segment: Segment,
 const ADULTS: Record<HouseholdKind, number> = { single: 1, singleParent: 1, roommates: 2, couple: 2, family: 2 };
 const hasChild = (kind: HouseholdKind): boolean => kind === 'singleParent' || kind === 'family';
 
-function createHousehold(state: GameState, property: Property, segment: Segment, kind: HouseholdKind): Person[] {
+/** `roomy`: đang trống phòng ở được ba người lớn, nhóm bạn có thể đi ba người. */
+function createHousehold(state: GameState, property: Property, segment: Segment, kind: HouseholdKind, roomy: boolean): Person[] {
   const used = new Set([...Object.values(state.people).filter((p) => p.status === 'dangO'), ...property.applicants.flatMap((a) => a.people)].map((p) => p.look));
   const add = (want: Parameters<typeof createPerson>[3]): Person => { const person = createPerson(state, STREAM, used, want); person.income = Math.round((person.income * wage) / 100_000) * 100_000; used.add(person.look); return person; };
   const { area: { wage } } = findArea(property.regionId, property.areaId), [minAge, maxAge] = segment.age;
@@ -175,6 +176,10 @@ function createHousehold(state: GameState, property: Property, segment: Segment,
       second.partner = { id: first.id, married, since };
     }
     people.push(second);
+    if (!together) {
+      if (roomy && chance(state.rng, STREAM, rules.friendTrio)) people.push(add({ age: otherAge, segment, gender }));
+      for (const a of people) for (const b of people) befriend(a, b);
+    }
   }
   if (hasChild(kind)) {
     const youngest = Math.min(...people.map((p) => ageOf(p.birthWeek, state.week)));
@@ -187,9 +192,12 @@ function createHousehold(state: GameState, property: Property, segment: Segment,
   return people;
 }
 
+/** Nhóm bạn cùng thuê, không có con nhỏ đi theo. */
+const areFriends = ([first, ...others]: readonly Person[]): boolean => others.length > 0 && others.every(({ id }) => first!.friendIds.includes(id));
+
 /** "Sinh viên, đi một mình", "Gia đình trẻ, 2 người lớn và 1 trẻ em". */
 export function describeHousehold(applicant: Applicant): string {
   const { adults, children } = splitHousehold(applicant.people);
-  const who = applicant.people.length === 1 ? 'đi một mình' : `${adults.length} người lớn${children.length ? ` và ${children.length} trẻ em` : ''}`;
+  const who = applicant.people.length === 1 ? 'đi một mình' : areFriends(adults) ? `${adults.length} người bạn ở chung` : `${adults.length} người lớn${children.length ? ` và ${children.length} trẻ em` : ''}`;
   return `${findSegment(applicant.segmentId).name}, ${who}`;
 }

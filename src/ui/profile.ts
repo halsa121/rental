@@ -18,6 +18,9 @@ const roomOf = (state: GameState, id: number): string => {
   return spot ? `${spot.number}${state.properties.length > 1 ? `, ${spot.property.name}` : ''}` : '';
 };
 
+/** Những người đang ở cùng phòng, gồm cả chính người đó. */
+const roommatesOf = (state: GameState, id: number): number[] => state.properties.flatMap((property) => roomsOf(property)).find(({ room }) => room.contract?.tenantIds.includes(id))?.room.contract?.tenantIds ?? [];
+
 /** Đang ở đâu, nói ngắn. */
 function whereabouts(state: GameState, person: Person): string {
   switch (person.status) {
@@ -53,6 +56,8 @@ function profile(session: Session, panel: Panel, person: Person, back?: () => vo
     ...children.map((p): [string, Person] => [p.gender === 'nam' ? 'Con trai' : 'Con gái', p]),
     ...siblings.map((p): [string, Person] => [p.birthWeek < person.birthWeek ? (p.gender === 'nam' ? 'Anh' : 'Chị') : 'Em', p]),
   ];
+  const roommates = new Set(roommatesOf(state, person.id));
+  const friends = get(person.friendIds).filter((friend) => friend.status !== 'daMat').sort((a, b) => Number(roommates.has(b.id)) - Number(roommates.has(a.id)));
   const traits = person.traitIds.map((id) => findTrait(id));
   return [
     el('div', { className: 'person' },
@@ -66,11 +71,16 @@ function profile(session: Session, panel: Panel, person: Person, back?: () => vo
     rows([
       ...(person.income > 0 && !gone ? [['Thu nhập', `${formatMoney(person.income)}/tháng`] as const] : []),
       ...traits.map((trait) => ['Tính cách', `${trait.name}, ${trait.note.charAt(0).toLowerCase()}${trait.note.slice(1)}`] as const),
+      ...(person.bedroom === null ? [] : [['Phòng ngủ', 'Có phòng riêng'] as const]),
       ...(partner ? [[partner.married ? 'Cưới từ' : 'Yêu từ', formatDate(partner.since)] as const] : []),
     ]),
     el('h3', {}, 'Gia đình'),
     ...(ties.length ? [el('ul', { className: 'kin' }, ...ties.map(([tie, kin]) => el('li', {}, personButton(state, kin, tie, () => showProfile(session, panel, kin.id, again)))))]
       : [el('p', { className: 'muted' }, 'Không có người thân nào trong xóm.')]),
+    ...(friends.length ? [
+      el('h3', {}, 'Bạn bè'),
+      el('ul', { className: 'kin' }, ...friends.map((friend) => el('li', {}, personButton(state, friend, roommates.has(friend.id) ? 'Bạn cùng phòng' : 'Bạn', () => showProfile(session, panel, friend.id, again))))),
+    ] : []),
     el('h3', {}, 'Tiểu sử'),
     person.history.length
       ? el('ul', { className: 'news' }, ...person.history.toReversed().map(({ week, text }) => el('li', {}, el('span', { className: 'muted' }, formatDate(week)), text)))

@@ -94,7 +94,8 @@ const economySchema = z.strictObject({
     evictDebtMonths: positiveInt,
     payChance: share,
   }),
-  applicants: z.strictObject({ maxWaiting: positiveInt, waitWeeks: range, offers: positiveInt, interestWhenFull: share, sureVisitFrom: z.number().min(0) }),
+  /** `friendTrio`: có phòng cho ba người lớn thì bấy nhiêu phần nhóm bạn tới thuê là ba người. */
+  applicants: z.strictObject({ maxWaiting: positiveInt, waitWeeks: range, offers: positiveInt, interestWhenFull: share, sureVisitFrom: z.number().min(0), friendTrio: share }),
   satisfaction: z.strictObject({
     base: z.number(),
     weeklyShift: share,
@@ -116,6 +117,9 @@ const economySchema = z.strictObject({
     eventRange: range,
     /** Có bố mẹ, con cái, người yêu ở phòng khác trong khu trọ. */
     familyNearby: z.number(),
+    /** Ở chung phòng với bạn, hoặc có bạn ở phòng khác. Chỉ tính một khoản. */
+    friendTogether: z.number(),
+    friendNearby: z.number(),
     complainBelow: z.number(),
     complainEveryWeeks: positiveInt,
     leaveBelow: z.number(),
@@ -190,12 +194,16 @@ const lookSchema = z.strictObject({ id: z.string(), gender: genderSchema, skin: 
 
 /** Vòng đời. `yearly` là xác suất mỗi năm, sim/lifecycle.ts đổi sang tuần. */
 const lifeSchema = z.strictObject({
-  yearly: z.strictObject({ love: share, marry: share, birth: share, changeJob: share, leaveHome: share }),
+  yearly: z.strictObject({ love: share, marry: share, birth: share, changeJob: share, leaveHome: share, makeFriend: share, inviteFriend: share }),
   /** `neighbour`: có người hợp trong xóm thì bấy nhiêu phần là yêu người trong xóm. */
   love: z.strictObject({ age: range, maxGap: positiveInt, neighbour: share }),
   /** `waitWeeks`: cưới xong mà phải tìm phòng thì đợi chủ trọ trả lời bấy nhiêu tuần. */
   marry: z.strictObject({ minAge: positiveInt, afterWeeks: positiveInt, waitWeeks: positiveInt }),
   birth: z.strictObject({ motherAge: range, gapWeeks: positiveInt }),
+  /** Con từ tuổi này ngủ một mình được, bố mẹ dọn một phòng ngủ phụ cho con. Nhỏ hơn thì nằm nôi trong phòng bố mẹ. */
+  ownRoom: z.strictObject({ from: positiveInt }),
+  /** `limit`: mỗi người có tối đa bấy nhiêu bạn. `inviteUntil`: quá tuổi này thì không rủ bạn về ở chung nữa. */
+  friends: z.strictObject({ maxGap: positiveInt, limit: positiveInt, inviteUntil: positiveInt }),
   /** `rentNearby`: phần con cái muốn thuê phòng khác trong khu trọ thay vì đi nơi khác. */
   leaveHome: z.strictObject({ from: positiveInt, latest: positiveInt, rentNearby: share }),
   study: z.strictObject({ from: positiveInt, chance: share, jobId: z.string(), until: positiveInt, graduateSegments: z.array(z.string()).min(1), workSegments: z.array(z.string()).min(1) }),
@@ -204,7 +212,7 @@ const lifeSchema = z.strictObject({
   /** Các mốc [tuổi, xác suất mất trong năm], ở giữa thì nội suy. */
   death: z.array(z.tuple([positiveInt, share])).min(2),
   /** Cộng ngay vào mức hài lòng của người trong nhà. */
-  mood: z.strictObject({ love: z.number(), marry: z.number(), birth: z.number(), grief: z.number() }),
+  mood: z.strictObject({ love: z.number(), marry: z.number(), birth: z.number(), grief: z.number(), ownRoom: z.number(), invite: z.number() }),
   newlywedSegment: z.string(),
   /** Người đã rời đi và không còn liên quan tới ai trong xóm thì sau bấy lâu được xoá khỏi ván. */
   forgetAfterWeeks: positiveInt,
@@ -337,6 +345,8 @@ const floorsSchema = z
         /** Số người lớn tối đa, tăng khi phòng có thêm chỗ ngủ. */
         adultsByLevel: z.array(z.strictObject({ from: positiveInt, max: positiveInt })).min(1),
         maxChildren: z.number().int().nonnegative(),
+        /** Số phòng ngủ phụ, để dành cho con. */
+        spareBedrooms: z.number().int().nonnegative(),
         hasPrivateBathroom: z.literal(true),
         hasPrivateLaundry: z.boolean(),
         levelNames,

@@ -20,7 +20,9 @@ export interface Act {
   then?: () => void;
 }
 /** Món đồ bê theo khi đi. */
-export type Load = 'gio-do' | 'thung-do';
+export type Load = 'gio-do' | 'thung-do' | 'do-nem' | 'do-noi' | 'do-giuong' | 'do-tu' | 'do-quat' | 'do-trang-tri';
+/** Món cao hơn mức này thì ôm lệch sang bên khi đi xuống và ló ra sau lưng khi đi lên. */
+const BULKY = 24;
 
 /** Đơn vị cảnh mỗi giây, khớp với sải chân của 8 khung hình đi ở 10 hình/giây. Lệch số này thì chân bị trượt. */
 const WALK_SPEED = 27;
@@ -62,6 +64,8 @@ export class Walker {
   private pose = '';
   /** Số khung hình của từng tư thế. */
   private poses: ReadonlyMap<string, number> = new Map();
+  /** Đi và làm nhanh gấp mấy lần bình thường. */
+  private rush = 1;
   /** Còn đứng yên bao lâu nữa. */
   waitMs = 0;
 
@@ -201,6 +205,12 @@ export class Walker {
     this.sprite.play({ key: `${this.key}:${next}`, startFrame: anyFrame ? Phaser.Math.Between(0, this.poses.get(next)! - 1) : 0 });
   }
 
+  /** Vội thì chân cũng bước nhanh theo. */
+  hurry(times: number): void {
+    this.rush = times;
+    this.sprite.anims.timeScale = times;
+  }
+
   update(ms: number): void {
     this.move(ms);
     this.dress();
@@ -217,6 +227,7 @@ export class Walker {
   }
 
   private move(ms: number): void {
+    ms *= this.rush;
     const target = this.route[0];
     if (!target) {
       this.waitMs -= ms;
@@ -243,8 +254,9 @@ export class Walker {
     this.shadow?.setVisible(!climbing && !riding);
     if (this.load) {
       // Đi ngang thì đồ ở trước ngực, đi xuống thì ở giữa người, đi lên thì lưng che mất
-      const ahead = this.pose === 'hold' ? (dx < 0 ? -9 : 9) : 0;
-      this.prop.setPosition(this.x + ahead, this.y - 9).setDepth(this.sprite.depth + 0.000001).setVisible(!riding && this.pose !== 'up');
+      const { displayWidth: w, displayHeight: h } = this.prop, bulky = h > BULKY, reach = Math.max(9, w / 2 + 3), up = this.pose === 'up';
+      const ahead = this.pose === 'hold' ? (dx < 0 ? -reach : reach) : bulky && !up ? reach - 2 : 0;
+      this.prop.setPosition(this.x + ahead, this.y - (bulky ? 5 : 9)).setDepth(this.sprite.depth + (up ? -0.000001 : 0.000001)).setVisible(!riding && (bulky || !up));
     }
   }
 

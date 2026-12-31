@@ -8,6 +8,7 @@ import {
   BAY_W, BUILDING_W, BUILDING_X, CURB_Y, DEPTH, ELEVATOR_W, GATE_X, IN_HOUSE, LANE_H, LOT_SIGN_Y, ROOF_H, ROOM_H, SIDE_WALL_W, SLAB_H, SPAN, SPANS, STAIR_W, YARD_BACK, YARD_FRONT,
   alleys, amenityAt, amenitySpots, clampScroll, defaultZoom, depthAt, isShop, laneY, lotAt, lotSigns, nextZoom, refRect, slotAt, slotRect, streetEnds, topOf, worldBounds, yardEnds, type SlotRef,
 } from './layout';
+import { goodsOf, type Goods } from './Haulage';
 import { STALL_FEET, Town } from './Town';
 import { Weather } from './Weather';
 
@@ -148,7 +149,7 @@ export class WorldScene extends Phaser.Scene {
     const { speed, tint } = this.weather.clouds;
     if (!paused) {
       const ms = Math.min(delta, 100);
-      this.town.update(ms);
+      this.town.update(ms, this.session.speed);
       this.weather.update(ms);
       for (const cloud of this.clouds) {
         cloud.x += (cloud.getData('speed') as number) * speed * (ms / 1000);
@@ -260,7 +261,7 @@ export class WorldScene extends Phaser.Scene {
   private createPeople(): void {
     createPeopleAnims(this, this.manifest);
     this.createSellers();
-    this.town = new Town(this, this.manifest, () => this.session.state, () => this.property, (side, level, slot) => this.doorX(side, level, slot), (side, level, slot) => this.roomSpots(side, level, slot), () => this.dark, [STALLS.bread + 40, STALLS.juice + 36, STALLS.tea + 56], this.weather.outdoors);
+    this.town = new Town(this, this.manifest, () => this.session.state, () => this.property, (side, level, slot) => this.doorX(side, level, slot), (side, level, slot) => this.roomSpots(side, level, slot), () => this.dark, [STALLS.bread + 40, STALLS.juice + 36, STALLS.tea + 56], this.weather.outdoors, (side, level, slot, goods) => this.goodsDoor(side, level, slot, goods), () => this.syncProperty());
   }
 
   /** Giữa cửa của một phòng đã xây. */
@@ -281,7 +282,23 @@ export class WorldScene extends Phaser.Scene {
     const room = floor.slots[slot];
     if (!room) return null;
     const { x, w } = slotRect(side, floor, slot);
-    return { x, spots: this.info(this.roomTexture(room, w)).spots ?? [] };
+    return { x, spots: [...this.info(this.roomTexture(room, w)).spots ?? [], ...this.goods(side, level, slot).flatMap((goods) => (this.info(this.goodsTexture(room, goods)).spots ?? []).map((spot) => ({ ...spot, goods: goods.id })))] };
+  }
+
+  /** Đồ của con đang thấy trong một phòng. */
+  private goods(side: Side, level: number, slot: number): Goods[] {
+    const contract = this.floorAt(side, level)?.slots[slot]?.contract;
+    return contract ? this.town.visible({ side, level, slot }, goodsOf(this.session.state, contract)) : [];
+  }
+
+  private goodsTexture({ size, level }: Room, { art }: Goods): string {
+    return levelTexture(this.manifest, `${art}-${size}`, level);
+  }
+
+  /** Lối vào phòng ngủ đặt món đồ, kể cả khi đồ chưa hiện ra. */
+  private goodsDoor(side: Side, level: number, slot: number, id: string): readonly [number, number] | null {
+    const room = this.floorAt(side, level)?.slots[slot], goods = room?.contract && goodsOf(this.session.state, room.contract).find((one) => one.id === id);
+    return room && goods ? this.info(this.goodsTexture(room, goods)).spots?.[0]?.via ?? null : null;
   }
 
   private floorAt(side: Side, level: number) {
@@ -296,8 +313,9 @@ export class WorldScene extends Phaser.Scene {
     const elsewhere = this.shown.state === state && this.shown.propertyId !== property.id, settled = elsewhere || this.shown.state !== state;
     this.shown = { state, propertyId: property.id };
     if (elsewhere) this.selected = null;
+    this.town.watch(settled);
     const key = JSON.stringify([property.id, property.amenities, property.buildings.map(({ side, hasElevator, floors }) =>
-      [side, hasElevator, floors.map((floor) => [floor.level, floor.type, floor.laundryLevel, floor.slots.map((room) => room && [room.size, room.level, room.contract !== null])])])]);
+      [side, hasElevator, floors.map((floor) => [floor.level, floor.type, floor.laundryLevel, floor.slots.map((room, i) => room && [room.size, room.level, room.contract !== null, this.goods(side, floor.level, i).map(({ art }) => art)])])])]);
     if (key !== this.builtKey) {
       this.builtKey = key;
       this.drawProperty(property);
@@ -387,6 +405,10 @@ export class WorldScene extends Phaser.Scene {
       floor.slots.forEach((room, i) => {
         const r = slotRect(side, floor, i);
         put(this.roomTexture(room, r.w), r.x, r.y);
+        if (room) for (const goods of this.goods(side, floor.level, i)) {
+          const art = this.goodsTexture(room, goods), [dx, dy] = this.info(art).at ?? [0, 0];
+          put(art, r.x + dx, r.y + dy, IN_HOUSE.room + 0.001);
+        }
         write('phong', roomNumber(side, floor.level, i), r.x, r.w, lane + LANE_H);
       });
     }

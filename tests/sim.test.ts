@@ -51,16 +51,16 @@ describe('đồng hồ', () => {
   });
 });
 
-/** Ghi ván đang chơi theo cấu trúc cũ. Trước bản 9 chưa có mục tiêu, trước bản 8 chưa có tiện ích, quản lý và sổ theo từng khu, trước bản 7 chưa có thời tiết và sự kiện, trước bản 6 chưa có vòng đời, trước bản 5 tầng và thang máy nằm thẳng trong khu trọ. */
+/** Ghi ván đang chơi theo cấu trúc cũ. Trước bản 10 chưa có bạn bè và phòng riêng của con, trước bản 9 chưa có mục tiêu, trước bản 8 chưa có tiện ích, quản lý và sổ theo từng khu, trước bản 7 chưa có thời tiết và sự kiện, trước bản 6 chưa có vòng đời, trước bản 5 tầng và thang máy nằm thẳng trong khu trọ. */
 const older = (state: GameState, version: number): object => {
   const strip = ({ status: _s, leftWeek: _l, partner, history: _h, ...person }: Person) => ({ ...person, partnerId: partner?.id ?? null });
-  const plain = (person: Person): object => (version < 6 ? strip(person) : person);
+  const plain = ({ friendIds: _f, bedroom: _b, ...person }: Person): object => (version < 6 ? strip(person as Person) : person);
   const { pending, habits, goals: _goals, rng: { weather, ...rng }, ...rest } = state, eventful = version >= 7;
   return {
     ...rest, ...(eventful ? { pending, habits, rng: { ...rng, weather } } : { rng }), version,
     news: state.news.map(({ propertyId: _i, ...news }) => news),
     ledger: state.ledger.map(({ shares: _s, ...month }) => month),
-    people: version < 6 ? residents(state).map(plain) : state.people,
+    people: version < 6 ? residents(state).map(plain) : Object.fromEntries(Object.entries(state.people).map(([id, person]) => [id, plain(person)])),
     properties: state.properties.map(({ buildings, applicants, weather, modifiers, eventWeeks, amenities: _a, manager: _g, ...property }) => ({
       ...property, ...(eventful ? { weather, modifiers, eventWeeks } : {}), applicants: applicants.map((a) => ({ ...a, people: a.people.map(plain) })),
       ...(version < 5 ? { floors: buildings[0]!.floors, hasElevator: buildings[0]!.hasElevator } : { buildings }),
@@ -79,6 +79,9 @@ function forget(state: GameState): GameState {
     p.history = [];
     p.partner = null;
   }
+  // File cũ không ghi bạn bè, chỉ suy ra được từ người ở chung phòng hoặc đi thuê cùng nhau
+  const groups = [...roomsOf(copy.properties[0]!).flatMap(({ room }) => (room.contract ? [room.contract.tenantIds] : [])), ...copy.properties[0]!.applicants.map(({ people }) => people.map(({ id }) => id))];
+  for (const p of [...Object.values(copy.people), ...copy.properties[0]!.applicants.flatMap(({ people }) => people)]) p.friendIds = p.friendIds.filter((id) => groups.some((group) => group.includes(p.id) && group.includes(id)));
   return copy;
 }
 

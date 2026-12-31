@@ -155,7 +155,7 @@ describe('con cái', () => {
   });
 
   it('con lớn lên thì đổi hình, học hoặc đi làm từ 18 tuổi, và ra riêng trước 26 tuổi', () => {
-    const state = start(6), father = person(state, { age: 40 }), kid = person(state, { age: 10, jobId: null, income: 0, look: 'beTrai' });
+    const state = start(1), father = person(state, { age: 40 }), kid = person(state, { age: 10, jobId: null, income: 0, look: 'beTrai' });
     parentOf(kid, father);
     moveIn(state, '701', father, kid);
     until(state, () => kid.status !== 'dangO' || !room(state, '701').room.contract!.tenantIds.includes(kid.id));

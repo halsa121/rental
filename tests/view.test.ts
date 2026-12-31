@@ -144,9 +144,23 @@ describe('hình đã xuất', () => {
 
   it('phòng nào cũng ghi chỗ cửa để người đi vào đúng lối', () => {
     for (const [key, info] of Object.entries(manifest.sprites)) {
-      if (!key.startsWith('phong-')) continue;
+      if (!key.startsWith('phong-') || key.startsWith('phong-con-')) continue;
       expect(info.door, key).toBeGreaterThan(12);
       expect(info.door, key).toBeLessThan(info.w - 12);
+    }
+  });
+
+  it('hạng phòng nào cũng có nôi, phòng ngủ phụ nào cũng có ba kiểu trang trí, nằm gọn trong phòng', () => {
+    for (const [id, { width, spareBedrooms }] of Object.entries(floors.roomSizes)) {
+      const names = ['noi', ...Array.from({ length: spareBedrooms }, (_, i) => [0, 1, 2].map((style) => `phong-con-${i}-${style}`)).flat()];
+      for (const name of names) {
+        const { at, w, h, spots } = manifest.sprites[`${name}-${id}-1`]!, [x, y] = at!;
+        expect(Math.min(x, y), name).toBeGreaterThanOrEqual(0);
+        expect(x + w, name).toBeLessThanOrEqual(width * UNIT_W);
+        expect(y + h, name).toBeLessThanOrEqual(ROOM_H);
+        expect(spots!.map((spot) => spot.do), name).toEqual(name === 'noi' ? ['baby', 'crib'] : ['sleep', 'play']);
+        for (const spot of spots!) expect(spot.via, name).toBeDefined();
+      }
     }
   });
 

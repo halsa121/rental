@@ -48,7 +48,7 @@ Mỗi tầng có dãy phòng rộng 54 ô sàn (ô 16 × 16), ghép từ các ph
 | Phòng Lớn | 3 ngủ 1 khách | 27 | 2, từ cấp 4 (sofa) là 3 | 2 | riêng |
 
 - Phòng nào cũng có nhà vệ sinh khép kín.
-- Căn từ 2 phòng ngủ trở lên: chỉ phòng ngủ chính đủ đồ, các phòng ngủ phụ để thô ở mọi cấp. Nội thất phòng ngủ phụ làm sau khi xong kế hoạch này, theo cập nhật của chủ dự án. Tới lúc đó, số người ở và giá thuê giữ như trước khi chia phòng.
+- Căn từ 2 phòng ngủ trở lên: lúc đầu chỉ phòng ngủ chính đủ đồ, các phòng ngủ phụ để thô ở mọi cấp. Nhà có con dưới 4 tuổi thì kê nôi trong phòng ngủ chính. Con đủ 4 tuổi thì bố mẹ sắm giường, trang trí một phòng ngủ phụ còn trống và con ngủ riêng ở đó. Khách tự mua, chủ trọ không tốn gì. Mỗi lần dọn đến, dọn đi hoặc mua thêm đồ có xe và người khuân tới.
 - Khu giặt phơi chung có 10 cấp riêng. Cấp 1 đến 3 lộ thiên nên trời mưa là ướt đồ, từ cấp 4 có mái che.
 - Tên từng cấp của mỗi hạng phòng và của khu giặt nằm trong `data/floors.json`. Ở đó `width` là bề ngang (1 bằng 6 ô), `units` là hệ số giá; hai số này độc lập.
 
@@ -380,6 +380,7 @@ Xác suất ghi theo năm, đổi sang tuần bằng `1 − (1 − P)^(1/48)`.
 - Hình đổi theo lứa tuổi và giữ màu da: em bé, trẻ em, thiếu niên, người lớn, người già. Số liệu ở `data/life.json`, hình ở `data/looks.json`.
 - Cưới xong thì về phòng của một trong hai nếu đủ chỗ, chọn phòng to hơn. Không đủ thì xin thuê phòng khác trong xóm.
 - Đôi mới cưới cần phòng, và một nửa số con ra riêng: còn phòng trống hợp thì đứng đầu hàng chờ duyệt, hết phòng hoặc bị từ chối thì rời đi.
+- Bạn bè: 2 đến 3 người bạn cùng thuê một phòng. Người ở một mình, dưới 40 tuổi, phòng còn chỗ thì mỗi năm có 40% rủ một người bạn về ở chung. Hàng xóm chênh nhau tối đa 10 tuổi có thể kết bạn, mỗi người tối đa 4 bạn. Ở chung với bạn, có bạn trong xóm thì hài lòng hơn.
 - Yêu, cưới, sinh con làm vui thêm 5, 12, 10 điểm. Có người thân qua đời thì buồn đi 20 điểm.
 - Người ký hợp đồng qua đời: hợp đồng chuyển cho người lớn còn lại trong phòng. Nếu chỉ còn trẻ em, họ hàng đón về và phòng trả lại.
 - Khách hài lòng ở lại lâu, vì chỉ khi đó người chơi mới thấy một gia đình lớn lên.
@@ -486,7 +487,7 @@ Dùng bộ vẽ của repo `halsa121/school`, thu còn 80% để hai người n�
 
 ### 9.3 Phòng
 
-6 hạng × 10 cấp = 60 hình, thêm 10 cấp của khu giặt phơi chung. Các cấp dùng chung bộ đồ đạc trong `art/ve/do-dac.ts` và `art/ve/noi-that.ts`, mỗi cấp thêm hoặc thay vài món theo lộ trình trong tài liệu. Đã vẽ đủ, trừ nội thất các phòng ngủ phụ.
+6 hạng × 10 cấp = 60 hình, thêm 10 cấp của khu giặt phơi chung. Các cấp dùng chung bộ đồ đạc trong `art/ve/do-dac.ts` và `art/ve/noi-that.ts`, mỗi cấp thêm hoặc thay vài món theo lộ trình trong tài liệu. Đã vẽ đủ. Nôi và phòng con (ba kiểu trang trí) là miếng hình đặt chồng lên hình phòng.
 
 Căn chia phòng vẽ ở `art/ve/can-ho.ts`: phòng ngủ là phòng kín có tường trước cắt thấp để nhìn vào, cửa mở ra lối đi ở mép trước, lối đi dẫn tới phòng khách và cửa ra hành lang.
 

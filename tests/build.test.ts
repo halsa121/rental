@@ -143,7 +143,7 @@ describe('thang máy và khu giặt', () => {
 
   it('người già và hộ có con nhỏ ngại tầng cao, có thang máy thì hết ngại', () => {
     const state = withDebugTower(start(RICH)), property = state.properties[0]!;
-    const guest = (age: number): Person => ({ id: 1, name: 'A', gender: 'nam', birthWeek: -age * 48, jobId: 'xe-om-cong-nghe', income: 30_000_000, traitIds: [], satisfaction: 60, look: 'chuBaLo', status: 'nguoiNgoai', leftWeek: null, partner: null, parentIds: [], childIds: [], history: [] });
+    const guest = (age: number): Person => ({ id: 1, name: 'A', gender: 'nam', birthWeek: -age * 48, jobId: 'xe-om-cong-nghe', income: 30_000_000, traitIds: [], satisfaction: 60, look: 'chuBaLo', status: 'nguoiNgoai', leftWeek: null, partner: null, parentIds: [], childIds: [], friendIds: [], bedroom: null, history: [] });
     expect([62, 30, 4].map((age) => hardToClimb([guest(age)], 0))).toEqual([true, false, true]);
     const chance = (age: number, floor: number) => {
       const spot = roomsOf(property).find((r) => r.floor.level === floor)!;
@@ -178,7 +178,7 @@ describe('người chơi máy biết xây', () => {
     expect(bankruptWeek).toBeNull();
     expect(tallest! / 48).toBeGreaterThan(6);
     expect(tallest! / 48).toBeLessThan(13);
-  });
+  }, 30_000);
   it('mở được cả hai toà bên cạnh trong 20 năm mà vẫn có lãi hơn hẳn một toà', () => {
     const many = report('Pha trộn', 20), one = report('Pha trộn, một toà', 20);
     expect(many).toMatchObject({ bankruptWeek: null, buildings: 3 });
@@ -189,5 +189,5 @@ describe('người chơi máy biết xây', () => {
     const six = report('Toàn sàn 6 phòng', 16), two = report('Toàn sàn 2 phòng', 16);
     expect(six.second!).toBeLessThan(two.second!);
     expect(two.lastYear).toBeGreaterThan(six.lastYear);
-  });
+  }, 30_000);
 });

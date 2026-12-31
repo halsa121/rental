@@ -2,7 +2,7 @@ import { economy, findArea, floors, hasSharedLaundry, type FloorType, type Gende
 import { usualPrices } from './pricing';
 import { createRng, type RngState } from './rng';
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 /** Giá một phòng: thuê mỗi tháng, điện mỗi kWh, nước mỗi m³, dịch vụ mỗi người mỗi tháng. */
 export interface Prices {
@@ -182,6 +182,10 @@ export interface Person {
   partner: Partner | null;
   parentIds: number[];
   childIds: number[];
+  /** Bạn bè, ở chung phòng hoặc ở nơi khác. */
+  friendIds: number[];
+  /** Phòng ngủ phụ thứ mấy của căn đang ở là phòng riêng của người này. Chỉ con cái mới có. */
+  bedroom: number | null;
   /** Cũ trước, mới sau. */
   history: LifeEvent[];
 }

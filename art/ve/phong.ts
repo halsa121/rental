@@ -4,6 +4,7 @@ import {
 } from './do-dac';
 import { ledMirror, showerGlass, towelRail, waterHeater } from './noi-that';
 import type { Figure } from './nguoi';
+import { crib } from './phong-con';
 import { finePx, hash2, mixHex, smoothNoise, type Hex, type Px } from './px';
 import { R } from './ramps';
 
@@ -163,8 +164,12 @@ export const sun = (px: Px, x: number, w: number, depth: number): void => { for 
 export const DOOR_W = 24;
 export const DOORS = { smallLevel1: 30, smallLevel5: 38 } as const;
 
+/** Phòng Rất Nhỏ không có phòng ngủ riêng nên nôi kê giữa phòng: mép trái và chân nôi. */
+export const tinyCrib = (level: number): readonly [number, number] => (level === 1 ? [43, 64] : level < 5 ? [28, 70] : [24, 68]);
+export const cribItem = (baby: boolean, level: number): Item[] => { const [x, base] = tinyCrib(level); return baby ? [own(base, (px, y) => crib(px, x, y))] : []; };
+
 /** Phòng Nhỏ cấp 1 (6 × 6 ô): trọ thô sơ cho một người, giặt phơi ở khu chung. */
-export function smallLevel1(guests: Guests = [], sleepers: readonly Figure[] = []): Px {
+export function smallLevel1(guests: Guests = [], sleepers: readonly Figure[] = [], baby = false): Px {
   return compose(96, OLD, DOORS.smallLevel1, { x0: 55, x1: 93, depth: 40, gap: 78, tiled: 30, fresh: false }, (px, empty) => {
     tubeLight(px, 34, 7, 30); windowBars(px, 8, 14, 24, 25); if (!empty) { hooks(px, 33, 24); calendar(px, 70, 18); }
     sun(px, 4, 24, 34);
@@ -173,6 +178,7 @@ export function smallLevel1(guests: Guests = [], sleepers: readonly Figure[] = [
     own(32, (px, y) => floorMattress(px, 5, y, 45, 29, sleepers[0])),
     own(51, (px, y) => boxFan(px, 6, y)),
     own(76, (px, y) => lowTable(px, 6, y)),
+    ...cribItem(baby, 1),
     own(53, (px, y) => laundryBasket(px, 63, y)),
     own(80, (px, y) => suitcase(px, 74, y)),
     own(84, (px, y) => { doormat(px, 32, y + 1, 20, R.flame); slippers(px, 56, y + 1, R.blue[1]); }),
@@ -180,13 +186,14 @@ export function smallLevel1(guests: Guests = [], sleepers: readonly Figure[] = [
 }
 
 /** Phòng Nhỏ cấp 5: gác lửng, đủ chỗ cho hai người ở ghép. */
-export function smallLevel5(guests: Guests = [], sleepers: readonly Figure[] = []): Px {
+export function smallLevel5(guests: Guests = [], sleepers: readonly Figure[] = [], baby = false): Px {
   return compose(96, FRESH, DOORS.smallLevel5, { x0: 55, x1: 93, depth: 40, gap: 78, tiled: 34, fresh: true }, (px, empty) => {
     tubeLight(px, 60, 8, 26); wallFan(px, 85, 20); if (!empty) wallShelf(px, 57, 27, 18); windowBars(px, 20, 5, 26, 18, R.pinkCloth);
     sun(px, 24, 24, 52);
   }, [
     own(28, (px, y) => { px.tintPoly([[3, WALL - 4], [53, WALL - 4], [53, WALL + 34], [3, WALL + 34]], SHADE, 0.13); studyDesk(px, 18, y, 32); }),
     own(40, (px, y) => deskChair(px, 33, y, R.leafCool)),
+    ...cribItem(baby, 5),
     { base: WALL + 41, draw: (px) => loft(px, 3, 53, WALL, 41, 47, sleepers) },
     at(66, (px, y) => ladder(px, 5, y, WALL + 41 - 47)),
     at(54, (px, y) => kitchen(px, 52, y, 24, { sink: true })),
@@ -204,6 +211,6 @@ export function smallLevel5(guests: Guests = [], sleepers: readonly Figure[] = [
  * `turn` là nằm ngang, đầu quay sang trái. `crop` là phần hình còn thấy: nửa bề ngang (đơn vị cảnh) và chiều cao (điểm ảnh).
  * `spare` là chỗ trải chiếu, chỉ dùng khi hết giường.
  */
-export interface Spot { do: 'sleep' | 'baby' | 'cook' | 'desk' | 'study' | 'sofa' | 'wash' | 'hang'; at: readonly [number, number]; via?: readonly [number, number]; turn?: boolean; crop?: readonly [number, number]; spare?: boolean }
+export interface Spot { do: 'sleep' | 'baby' | 'crib' | 'play' | 'cook' | 'desk' | 'study' | 'sofa' | 'wash' | 'hang'; at: readonly [number, number]; via?: readonly [number, number]; turn?: boolean; crop?: readonly [number, number]; spare?: boolean }
 /** Trong tư thế nằm, cằm cách bàn chân bấy nhiêu; cắt hình ngay dưới cằm thì vừa mép chăn của giường. */
 export const CHIN = 20.8, QUILT_CUT = 70;

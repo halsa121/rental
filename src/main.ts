@@ -102,8 +102,8 @@ async function start(): Promise<void> {
     endContract: askEndContract,
   });
   const toast = (message: string) => hud.toast(message);
-  const guide = new Guide(session, (target, mark) => { hud.hint(target); hud.setGuideMark(mark); }, () => hud.toast('Xong phần hướng dẫn. Muốn xem lại thì bấm nút i.', 'good'));
-  hud.attachGuide(guide.node);
+  const guide = new Guide(session, (target) => hud.hint(target), () => hud.toast('Xong phần hướng dẫn. Muốn xem lại thì mở nút i.', 'good'));
+  document.getElementById('ui')!.append(guide.node);
   guide.render();
   session.onCommand((command, result) => {
     const name = result.ok ? (result.refusal ? 'refuse' : COMMAND_SOUNDS[command.type]) : 'error';

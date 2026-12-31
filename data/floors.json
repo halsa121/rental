@@ -8,6 +8,7 @@
       "units": 0.7,
       "adultsByLevel": [{ "from": 1, "max": 1 }, { "from": 5, "max": 2 }],
       "maxChildren": 1,
+      "spareBedrooms": 0,
       "hasPrivateBathroom": true,
       "hasPrivateLaundry": false,
       "levelNames": ["Trọ thô sơ", "Sạch sẽ cơ bản", "Bếp mini và góc học", "Giường sắt, quạt mát", "Gác lửng", "Máy lạnh, nước nóng", "Tủ lạnh, tủ gỗ", "Sàn gỗ ấm cúng", "Tối ưu công năng", "Phòng rất nhỏ cao cấp"]
@@ -18,6 +19,7 @@
       "units": 1,
       "adultsByLevel": [{ "from": 1, "max": 1 }, { "from": 5, "max": 2 }],
       "maxChildren": 1,
+      "spareBedrooms": 0,
       "hasPrivateBathroom": true,
       "hasPrivateLaundry": false,
       "levelNames": ["Một ngủ một khách thô sơ", "Sạch sẽ cơ bản", "Vệ sinh mới, bếp có kệ", "Giường sắt, quạt treo", "Giường đôi, tủ gỗ", "Máy lạnh, nước nóng", "Sàn gỗ, sofa, tủ lạnh", "Tivi, góc cây xanh", "Vệ sinh ốp đá, bếp mới", "Phòng nhỏ cao cấp"]
@@ -28,6 +30,7 @@
       "units": 1.5,
       "adultsByLevel": [{ "from": 1, "max": 1 }, { "from": 4, "max": 2 }],
       "maxChildren": 1,
+      "spareBedrooms": 0,
       "hasPrivateBathroom": true,
       "hasPrivateLaundry": false,
       "levelNames": ["Cơ bản rộng rãi", "Hoàn thiện cơ bản", "Bếp có kệ, góc làm việc", "Giường đôi, tủ gỗ", "Máy lạnh, nước nóng", "Sofa, tủ lạnh", "Sàn gỗ, tivi", "Góc đọc sách", "Vệ sinh ốp đá, bếp mới", "Căn một ngủ cao cấp"]
@@ -38,6 +41,7 @@
       "units": 2,
       "adultsByLevel": [{ "from": 1, "max": 2 }],
       "maxChildren": 1,
+      "spareBedrooms": 1,
       "hasPrivateBathroom": true,
       "hasPrivateLaundry": true,
       "levelNames": ["Hai ngủ cơ bản", "Nội thất gọn sạch", "Bàn làm việc, bếp có kệ", "Tủ lạnh, máy giặt riêng", "Máy lạnh, nước nóng", "Sofa, máy giặt lồng ngang", "Sàn gỗ, tivi, bếp mới", "Đèn ấm, góc cây xanh", "Vệ sinh ốp đá", "Căn hai ngủ cao cấp"]
@@ -48,6 +52,7 @@
       "units": 2.5,
       "adultsByLevel": [{ "from": 1, "max": 2 }, { "from": 5, "max": 3 }],
       "maxChildren": 2,
+      "spareBedrooms": 1,
       "hasPrivateBathroom": true,
       "hasPrivateLaundry": true,
       "levelNames": ["Hai ngủ rộng rãi", "Nội thất gọn sạch", "Tủ lạnh, máy giặt riêng", "Máy lạnh, nước nóng", "Sofa và tivi", "Bếp đủ món", "Sàn gỗ, cửa kính lớn", "Vách nan, đèn ấm", "Vệ sinh ốp đá, đồ thông minh", "Căn hộ hạng sang"]
@@ -58,6 +63,7 @@
       "units": 3,
       "adultsByLevel": [{ "from": 1, "max": 2 }, { "from": 4, "max": 3 }],
       "maxChildren": 2,
+      "spareBedrooms": 2,
       "hasPrivateBathroom": true,
       "hasPrivateLaundry": true,
       "levelNames": ["Ba ngủ cơ bản", "Tủ lạnh, máy giặt riêng", "Máy lạnh, nước nóng", "Sofa và tivi", "Kệ sách lớn", "Bếp đủ món", "Sàn gỗ, vách nan", "Vệ sinh ốp đá", "Căn hộ thông minh", "Penthouse"]
