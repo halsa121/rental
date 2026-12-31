@@ -1,0 +1,22 @@
+[
+  {
+    "id": "nguoi-quen", "name": "Người quen giới thiệu", "note": "Không mất tiền, nhưng hiếm khi có người.",
+    "cost": 0, "weeks": 0, "perWeek": 0.12,
+    "segments": { "sinh-vien": 1, "cong-nhan": 1, "van-phong": 1, "gia-dinh": 1, "tu-do": 1 }
+  },
+  {
+    "id": "to-roi", "name": "Dán tờ rơi", "note": "Dán quanh cổng trường và chợ. Rẻ, chủ yếu là sinh viên và công nhân.",
+    "cost": 300000, "weeks": 2, "perWeek": 0.5,
+    "segments": { "sinh-vien": 1.3, "cong-nhan": 1.2, "van-phong": 0.3, "gia-dinh": 0.5, "tu-do": 0.7 }
+  },
+  {
+    "id": "hoi-nhom", "name": "Đăng hội nhóm mạng", "note": "Nhiều người xem, đông sinh viên và lao động tự do.",
+    "cost": 700000, "weeks": 3, "perWeek": 0.85,
+    "segments": { "sinh-vien": 1.4, "cong-nhan": 0.6, "van-phong": 0.8, "gia-dinh": 0.4, "tu-do": 1.4 }
+  },
+  {
+    "id": "trang-dang-tin", "name": "Trang đăng tin nhà trọ", "note": "Đắt nhất. Nhiều nhân viên văn phòng và gia đình trẻ có thu nhập khá.",
+    "cost": 1500000, "weeks": 4, "perWeek": 1.2,
+    "segments": { "sinh-vien": 0.7, "cong-nhan": 0.5, "van-phong": 1.8, "gia-dinh": 1.7, "tu-do": 1.1 }
+  }
+]

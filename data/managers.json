@@ -1,0 +1,5 @@
+[
+  {"id": "nguoi-quen", "name": "Người quen trông giúp", "note": "Rẻ, nhưng mỗi tuần chỉ dẫn được một nhóm khách và gặp chuyện vẫn gọi hỏi bạn.", "look": "coTapThe", "wage": 3500000, "revenueShare": 0, "perWeek": 1, "charm": 0, "events": false},
+  {"id": "quan-ly", "name": "Quản lý lành nghề", "note": "Tự duyệt khách, đăng tin và xử lý chuyện trong xóm. Khéo nói nên khách dễ gật đầu hơn.", "look": "anhVanPhong", "wage": 8000000, "revenueShare": 0, "perWeek": 4, "charm": 0.03, "events": true},
+  {"id": "cong-ty", "name": "Công ty quản lý nhà", "note": "Lương thấp nhưng lấy phần trăm tiền phòng, nên hợp lúc khu trọ còn nhỏ, khu lớn thì tốn.", "look": "chiVanPhong", "wage": 2500000, "revenueShare": 0.07, "perWeek": 6, "charm": 0.02, "events": true}
+]

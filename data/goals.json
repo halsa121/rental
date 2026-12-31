@@ -1,0 +1,17 @@
+[
+  {"id": "sau-phong", "stage": "dau", "name": "Sáu phòng có người", "note": "Cho thuê cùng lúc 6 phòng.", "reward": 3000000, "kind": "rented", "target": 6},
+  {"id": "lai-10-trieu", "stage": "dau", "name": "Lãi 10 triệu", "note": "Lãi 10 triệu trong một tháng, chưa trừ tiền xây dựng.", "reward": 5000000, "kind": "profit", "target": 10000000},
+  {"id": "hai-tang", "stage": "dau", "name": "Lên tầng", "note": "Xây tầng ở thứ hai.", "reward": 5000000, "kind": "floors", "target": 2},
+  {"id": "thang-may", "stage": "giua", "name": "Khỏi leo thang", "note": "Lắp thang máy cho một toà nhà.", "reward": 10000000, "kind": "elevator", "target": 1},
+  {"id": "cap-10", "stage": "giua", "name": "Phòng cao cấp", "note": "Nâng một phòng lên cấp 10.", "reward": 10000000, "kind": "roomLevel", "target": 10},
+  {"id": "ca-xom-vui", "stage": "giua", "name": "Cả xóm vui vẻ", "note": "Giữ mức hài lòng trung bình trên 80 suốt một năm.", "reward": 20000000, "kind": "happyWeeks", "target": 48, "above": 80},
+  {"id": "tien-ich-dau", "stage": "giua", "name": "Mở hàng", "note": "Mở tiện ích đầu tiên.", "reward": 5000000, "kind": "amenities", "target": 1},
+  {"id": "toa-nha-kin", "stage": "dai", "name": "Toà nhà kín khách", "note": "Một toà đủ 8 tầng ở, ô nào cũng có phòng và có người thuê.", "reward": 50000000, "kind": "fullTower", "target": 8},
+  {"id": "ba-tinh", "stage": "dai", "name": "Đi ba miền", "note": "Có khu trọ ở 3 tỉnh, thành phố.", "reward": 50000000, "kind": "regions", "target": 3},
+  {"id": "10-ty", "stage": "dai", "name": "Mười tỷ", "note": "Tài sản đạt 10 tỷ, gồm tiền mặt và tiền đã bỏ ra xây dựng.", "reward": 100000000, "kind": "wealth", "target": 10000000000},
+  {"id": "tieng-lanh", "stage": "dai", "name": "Tiếng lành đồn xa", "note": "Một khu trọ đạt danh tiếng 95.", "reward": 50000000, "kind": "reputation", "target": 95},
+  {"id": "em-be-dau", "stage": "ky-niem", "name": "Tiếng khóc chào đời", "note": "Đứa trẻ đầu tiên chào đời trong khu trọ.", "reward": 2000000, "kind": "births", "target": 1},
+  {"id": "ve-lai-xom", "stage": "ky-niem", "name": "Lớn lên ở đây", "note": "Em bé sinh ra trong khu trọ lớn lên và tự thuê một phòng.", "reward": 5000000, "kind": "returned", "target": 1},
+  {"id": "ba-the-he", "stage": "ky-niem", "name": "Ba thế hệ", "note": "Ông bà, bố mẹ và con cháu cùng ở trọ một lúc.", "reward": 5000000, "kind": "generations", "target": 3},
+  {"id": "hai-muoi-nam", "stage": "ky-niem", "name": "Khách quen hai mươi năm", "note": "Một khách thuê ở liền 20 năm.", "reward": 5000000, "kind": "stayYears", "target": 20}
+]

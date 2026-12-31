@@ -1,0 +1,66 @@
+[
+  {
+    "id": "sinh-vien", "name": "Sinh viên", "age": [18, 23],
+    "jobs": [
+      { "id": "sinh-vien", "name": "Sinh viên", "income": [4500000, 7000000] },
+      { "id": "sinh-vien-lam-them", "name": "Sinh viên làm thêm", "income": [5500000, 8500000] }
+    ],
+    "households": { "single": 0.72, "roommates": 0.28 },
+    "minLevels": [0.75, 0.2, 0.05],
+    "minUnits": { "0.7": 0.6, "1": 0.3, "2": 0.1 },
+    "termMonths": { "6": 0.6, "12": 0.4 }
+  },
+  {
+    "id": "cong-nhan", "name": "Công nhân", "age": [19, 45],
+    "jobs": [
+      { "id": "cong-nhan-may", "name": "Công nhân may", "income": [7000000, 11000000] },
+      { "id": "tho-dien", "name": "Thợ điện", "income": [9000000, 14000000] },
+      { "id": "phu-ho", "name": "Phụ hồ", "income": [7000000, 11000000] }
+    ],
+    "households": { "single": 0.55, "roommates": 0.15, "couple": 0.15, "singleParent": 0.1, "family": 0.05 },
+    "minLevels": [0.7, 0.25, 0.05],
+    "minUnits": { "0.7": 0.5, "1": 0.3, "1.5": 0.1, "2": 0.1 },
+    "termMonths": { "6": 0.5, "12": 0.5 }
+  },
+  {
+    "id": "van-phong", "name": "Nhân viên văn phòng", "age": [22, 38],
+    "jobs": [
+      { "id": "ke-toan", "name": "Kế toán", "income": [9000000, 16000000] },
+      { "id": "lap-trinh-vien", "name": "Lập trình viên", "income": [14000000, 30000000] },
+      { "id": "nhan-vien-ban-hang", "name": "Nhân viên bán hàng", "income": [8000000, 15000000] },
+      { "id": "giao-vien", "name": "Giáo viên", "income": [9000000, 15000000] },
+      { "id": "quan-ly", "name": "Quản lý dự án", "income": [22000000, 45000000] }
+    ],
+    "households": { "single": 0.52, "roommates": 0.18, "couple": 0.3 },
+    "minLevels": [0.15, 0.22, 0.24, 0.17, 0.1, 0.06, 0.04, 0.02],
+    "minUnits": { "1": 0.3, "1.5": 0.3, "2": 0.2, "2.5": 0.1, "3": 0.1 },
+    "termMonths": { "6": 0.3, "12": 0.7 }
+  },
+  {
+    "id": "gia-dinh", "name": "Gia đình trẻ", "age": [24, 40],
+    "jobs": [
+      { "id": "buon-ban", "name": "Buôn bán nhỏ", "income": [8000000, 16000000] },
+      { "id": "tai-xe", "name": "Tài xế", "income": [10000000, 18000000] },
+      { "id": "y-ta", "name": "Y tá", "income": [9000000, 15000000] },
+      { "id": "ky-su", "name": "Kỹ sư", "income": [16000000, 35000000] },
+      { "id": "chu-cua-hang", "name": "Chủ cửa hàng", "income": [18000000, 40000000] }
+    ],
+    "households": { "couple": 0.25, "singleParent": 0.25, "family": 0.5 },
+    "minLevels": [0.3, 0.25, 0.18, 0.12, 0.07, 0.05, 0.03],
+    "minUnits": { "1": 0.1, "1.5": 0.2, "2": 0.3, "2.5": 0.2, "3": 0.2 },
+    "termMonths": { "6": 0.2, "12": 0.8 }
+  },
+  {
+    "id": "tu-do", "name": "Lao động tự do", "age": [20, 62],
+    "jobs": [
+      { "id": "xe-om-cong-nghe", "name": "Tài xế công nghệ", "income": [7000000, 13000000] },
+      { "id": "tho-cat-toc", "name": "Thợ cắt tóc", "income": [7000000, 14000000] },
+      { "id": "ban-hang-rong", "name": "Bán hàng rong", "income": [5500000, 9000000] },
+      { "id": "hoa-si", "name": "Hoạ sĩ", "income": [6000000, 20000000] }
+    ],
+    "households": { "single": 0.63, "roommates": 0.12, "couple": 0.15, "singleParent": 0.1 },
+    "minLevels": [0.5, 0.3, 0.15, 0.05],
+    "minUnits": { "0.7": 0.4, "1": 0.25, "1.5": 0.2, "2": 0.15 },
+    "termMonths": { "6": 0.7, "12": 0.3 }
+  }
+]

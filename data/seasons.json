@@ -1,0 +1,30 @@
+{
+  "weathers": {
+    "dep": { "name": "Trời đẹp", "electricity": 0.98, "water": 1, "wet": false, "rain": 0, "cloud": 0 },
+    "am-u": { "name": "Trời âm u", "electricity": 1, "water": 1, "wet": false, "rain": 0, "cloud": 0.45 },
+    "nong": { "name": "Nắng nóng", "electricity": 1.12, "water": 1.1, "wet": false, "rain": 0, "cloud": 0 },
+    "mua": { "name": "Mưa", "electricity": 0.97, "water": 1, "wet": true, "rain": 1, "cloud": 0.55 },
+    "mua-to": { "name": "Mưa to", "electricity": 0.97, "water": 1, "wet": true, "rain": 2, "cloud": 0.8 },
+    "bao": { "name": "Bão", "electricity": 1, "water": 1, "wet": true, "rain": 3, "cloud": 1 },
+    "ret": { "name": "Rét đậm", "electricity": 1.12, "water": 0.9, "wet": false, "rain": 0, "cloud": 0.5 },
+    "nom": { "name": "Nồm ẩm", "electricity": 1.05, "water": 1, "wet": true, "rain": 0, "cloud": 0.6 }
+  },
+  "keep": 0.35,
+  "climates": {
+    "bac": [
+      { "id": "xuan", "name": "Mùa xuân", "news": "Vào mùa xuân. Trời hay nồm, đồ phơi lâu khô.", "months": [2, 3, 4], "weathers": { "dep": 0.35, "am-u": 0.3, "mua": 0.15, "nom": 0.2 } },
+      { "id": "ha", "name": "Mùa hạ", "news": "Vào mùa hạ. Khách dùng nhiều điện, thỉnh thoảng có mưa to.", "months": [5, 6, 7, 8], "weathers": { "dep": 0.35, "nong": 0.35, "mua": 0.12, "mua-to": 0.15, "bao": 0.03 } },
+      { "id": "thu", "name": "Mùa thu", "news": "Vào mùa thu. Sinh viên nhập học, dễ tìm khách.", "months": [9, 10, 11], "weathers": { "dep": 0.65, "am-u": 0.2, "mua": 0.1, "mua-to": 0.04, "bao": 0.01 } },
+      { "id": "dong", "name": "Mùa đông", "news": "Vào mùa đông. Có đợt rét đậm.", "months": [12, 1], "weathers": { "dep": 0.3, "am-u": 0.4, "mua": 0.1, "ret": 0.2 } }
+    ],
+    "trung": [
+      { "id": "kho", "name": "Mùa khô", "news": "Vào mùa khô. Nắng nhiều, khách dùng nhiều điện.", "months": [1, 2, 3, 4, 5, 6, 7, 8], "weathers": { "dep": 0.6, "nong": 0.3, "am-u": 0.05, "mua": 0.05 } },
+      { "id": "mua-bao", "name": "Mùa mưa bão", "news": "Vào mùa mưa bão. Coi chừng ngập và dột mái.", "months": [9, 10, 11, 12], "weathers": { "dep": 0.2, "am-u": 0.2, "mua": 0.3, "mua-to": 0.22, "bao": 0.08 } }
+    ],
+    "nam": [
+      { "id": "kho", "name": "Mùa khô", "news": "Vào mùa khô. Nắng nhiều, khách dùng nhiều điện.", "months": [12, 1, 2, 3, 4], "weathers": { "dep": 0.6, "nong": 0.3, "am-u": 0.07, "mua": 0.03 } },
+      { "id": "mua", "name": "Mùa mưa", "news": "Vào mùa mưa. Khu giặt chung chưa lợp mái thì đồ phơi hay bị ướt.", "months": [5, 6, 7, 8, 9, 10, 11], "weathers": { "dep": 0.33, "am-u": 0.15, "mua": 0.32, "mua-to": 0.18, "bao": 0.02 } }
+    ]
+  },
+  "tet": { "weeks": [3, 6] }
+}

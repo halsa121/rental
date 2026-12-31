@@ -1,0 +1,273 @@
+[
+  {
+    "id": "cup-dien", "group": "hu-hong", "title": "Cúp điện", "text": "Cả xóm mất điện từ chiều. Điện lực hẹn khuya mới sửa xong.", "weeklyChance": 0.012, "cooldownWeeks": 16,
+    "choices": [
+      {"label": "Thuê máy phát điện", "result": "Máy phát nổ cả tối, phòng nào cũng sáng đèn.", "effects": [{"type": "cash", "value": -50000, "per": "room"}, {"type": "joy", "scope": "all", "value": 3}]},
+      {"label": "Phát nến và đá lạnh", "result": "Cả xóm thắp nến ngồi hóng mát ngoài hành lang.", "effects": [{"type": "cash", "value": -15000, "per": "room"}, {"type": "joy", "scope": "all", "value": -2}, {"type": "scene", "id": "cup-dien", "weeks": 1}]},
+      {"label": "Chờ có điện lại", "result": "Nửa đêm mới có điện, ai cũng mất ngủ.", "effects": [{"type": "joy", "scope": "all", "value": -8}, {"type": "scene", "id": "cup-dien", "weeks": 1}]}
+    ]
+  },
+  {
+    "id": "hong-ong-nuoc", "group": "hu-hong", "title": "Hỏng ống nước", "text": "Ống nước phòng {phong} vỡ, nước chảy ra tận hành lang.", "weeklyChance": 0.015, "cooldownWeeks": 10, "room": {},
+    "choices": [
+      {"label": "Gọi thợ ngay", "result": "Thợ thay ống mới trong một buổi.", "effects": [{"type": "cash", "value": -0.18, "per": "rent"}]},
+      {"label": "Tự sửa", "effects": [{"type": "gamble", "chance": 0.55, "win": {"text": "Bạn quấn lại ống, nước hết rỉ.", "effects": [{"type": "cash", "value": -0.04, "per": "rent"}]}, "lose": {"text": "Sửa xong ống vỡ to hơn, vẫn phải gọi thợ.", "effects": [{"type": "cash", "value": -0.32, "per": "rent"}, {"type": "joy", "scope": "room", "value": -8}]}}]},
+      {"label": "Để cuối tháng", "result": "Phòng {phong} phải hứng xô suốt mấy tuần.", "effects": [{"type": "mood", "scope": "room", "value": -15, "weeks": 4}, {"type": "mood", "scope": "neighbours", "value": -4, "weeks": 4}]}
+    ]
+  },
+  {
+    "id": "chap-dien", "group": "hu-hong", "title": "Chập điện", "text": "Ổ cắm phòng {phong} toé lửa rồi tắt ngấm. {ten} không dám cắm gì nữa.", "weeklyChance": 0.012, "cooldownWeeks": 14, "room": {},
+    "choices": [
+      {"label": "Thay dây điện cả phòng", "result": "Dây mới, cầu dao mới, không còn lo cháy.", "effects": [{"type": "cash", "value": -0.25, "per": "rent"}, {"type": "joy", "scope": "room", "value": 4}]},
+      {"label": "Chỉ thay ổ cắm", "effects": [{"type": "gamble", "chance": 0.7, "win": {"text": "Ổ cắm mới chạy tốt.", "effects": [{"type": "cash", "value": -0.06, "per": "rent"}]}, "lose": {"text": "Dây cũ chập lần nữa, cháy xém mảng tường.", "effects": [{"type": "cash", "value": -0.45, "per": "rent"}, {"type": "joy", "scope": "room", "value": -12}, {"type": "reputation", "value": -1}]}}]},
+      {"label": "Dặn khách dùng tạm ổ khác", "result": "Phòng {phong} kéo dây nối lằng nhằng khắp phòng.", "effects": [{"type": "mood", "scope": "room", "value": -12, "weeks": 5}]}
+    ]
+  },
+  {
+    "id": "tac-cong", "group": "hu-hong", "title": "Tắc cống", "text": "Cống sau nhà tắc, nước bẩn dâng lên và mùi bay vào từng phòng.", "weeklyChance": 0.012, "cooldownWeeks": 20,
+    "choices": [
+      {"label": "Gọi xe thông cống", "result": "Xe hút sạch trong buổi sáng.", "effects": [{"type": "cash", "value": -30000, "per": "room"}, {"type": "joy", "scope": "all", "value": 1}]},
+      {"label": "Mua bột thông cống", "effects": [{"type": "gamble", "chance": 0.5, "win": {"text": "Bột tan hết rác, nước rút dần.", "effects": [{"type": "cash", "value": -6000, "per": "room"}]}, "lose": {"text": "Không ăn thua, đành gọi xe hút.", "effects": [{"type": "cash", "value": -40000, "per": "room"}, {"type": "joy", "scope": "all", "value": -4}]}}]},
+      {"label": "Đợi tự rút", "result": "Mùi cống ám cả tháng.", "effects": [{"type": "mood", "scope": "all", "value": -8, "weeks": 4}]}
+    ]
+  },
+  {
+    "id": "dot-mai", "group": "hu-hong", "title": "Dột mái tôn", "text": "Mưa thấm qua mái, nhỏ tong tong xuống giường phòng {phong}.", "weeklyChance": 0.05, "cooldownWeeks": 24, "weathers": ["mua", "mua-to", "bao"], "room": {"topFloor": true},
+    "choices": [
+      {"label": "Thay tấm tôn mới", "result": "Mái mới kín mít, mưa to cũng không lo.", "effects": [{"type": "cash", "value": -0.35, "per": "rent"}, {"type": "joy", "scope": "room", "value": 3}]},
+      {"label": "Trét keo chống dột", "effects": [{"type": "gamble", "chance": 0.6, "win": {"text": "Vết nứt đã kín.", "effects": [{"type": "cash", "value": -0.08, "per": "rent"}]}, "lose": {"text": "Keo bong sau hai trận mưa.", "effects": [{"type": "cash", "value": -0.4, "per": "rent"}, {"type": "joy", "scope": "room", "value": -7}]}}]},
+      {"label": "Đưa khách cái xô", "result": "Đêm nào mưa là phòng {phong} thức hứng nước.", "effects": [{"type": "mood", "scope": "room", "value": -14, "weeks": 5}]}
+    ]
+  },
+  {
+    "id": "hong-may-bom", "group": "hu-hong", "title": "Hỏng máy bơm", "text": "Máy bơm {toa} cháy, bồn nước trên mái cạn dần.", "weeklyChance": 0.01, "cooldownWeeks": 30, "building": {},
+    "choices": [
+      {"label": "Mua máy bơm mới", "result": "Nước chảy mạnh trở lại ngay trong ngày.", "effects": [{"type": "cash", "value": -350000, "per": "floor"}]},
+      {"label": "Quấn lại mô tơ", "effects": [{"type": "gamble", "chance": 0.6, "win": {"text": "Máy cũ chạy lại được.", "effects": [{"type": "cash", "value": -120000, "per": "floor"}]}, "lose": {"text": "Chạy hai hôm lại cháy, phải mua máy mới.", "effects": [{"type": "cash", "value": -470000, "per": "floor"}, {"type": "joy", "scope": "building", "value": -5}]}}]},
+      {"label": "Bơm tay từ giếng", "result": "Sáng nào khách cũng xếp hàng xách nước.", "effects": [{"type": "mood", "scope": "building", "value": -12, "weeks": 4}]}
+    ]
+  },
+  {
+    "id": "thang-may-ket", "group": "hu-hong", "title": "Thang máy kẹt", "text": "Thang máy {toa} dừng giữa hai tầng, may là người bên trong đã ra được.", "weeklyChance": 0.012, "cooldownWeeks": 24, "building": {"elevator": true},
+    "choices": [
+      {"label": "Gọi hãng bảo trì", "result": "Hãng thay cáp và chạy thử cả buổi.", "effects": [{"type": "cash", "value": -400000, "per": "floor"}, {"type": "joy", "scope": "building", "value": 2}]},
+      {"label": "Gọi thợ quen", "effects": [{"type": "gamble", "chance": 0.6, "win": {"text": "Thợ chỉnh lại cửa, thang chạy êm.", "effects": [{"type": "cash", "value": -150000, "per": "floor"}]}, "lose": {"text": "Tuần sau thang kẹt tiếp, phải gọi hãng.", "effects": [{"type": "cash", "value": -600000, "per": "floor"}, {"type": "joy", "scope": "building", "value": -6}, {"type": "reputation", "value": -1}]}}]},
+      {"label": "Ngưng thang một tháng", "result": "Người ở tầng cao leo bộ mỏi chân.", "effects": [{"type": "mood", "scope": "high", "value": -12, "weeks": 4}]}
+    ]
+  },
+  {
+    "id": "ngap", "group": "thoi-tiet", "title": "Ngập nước", "text": "Mưa lớn, nước tràn vào sân và nhà xe tới mắt cá chân.", "weeklyChance": 0.3, "cooldownWeeks": 12, "weathers": ["mua-to", "bao"], "minWeek": 4,
+    "choices": [
+      {"label": "Thuê máy bơm hút nước", "result": "Nước rút trước khi trời sáng.", "effects": [{"type": "cash", "value": -45000, "per": "room"}, {"type": "joy", "scope": "all", "value": 2}, {"type": "scene", "id": "ngap", "weeks": 1}]},
+      {"label": "Cùng khách đắp bao cát", "effects": [{"type": "gamble", "chance": 0.6, "win": {"text": "Cả xóm chung tay, xe cộ khô ráo.", "effects": [{"type": "cash", "value": -10000, "per": "room"}, {"type": "joy", "scope": "all", "value": 5}, {"type": "scene", "id": "ngap", "weeks": 1}]}, "lose": {"text": "Nước vẫn tràn vào, vài chiếc xe chết máy.", "effects": [{"type": "cash", "value": -25000, "per": "room"}, {"type": "joy", "scope": "all", "value": -7}, {"type": "scene", "id": "ngap", "weeks": 2}]}}]},
+      {"label": "Chờ nước rút", "result": "Khách lội bì bõm mấy ngày, xe nào cũng ướt.", "effects": [{"type": "joy", "scope": "all", "value": -9}, {"type": "reputation", "value": -1}, {"type": "scene", "id": "ngap", "weeks": 2}]}
+    ]
+  },
+  {
+    "id": "bao", "group": "thoi-tiet", "title": "Bão về", "text": "Đài báo bão đổ bộ đêm nay. Mái tôn đã bắt đầu rung.", "weeklyChance": 0.6, "cooldownWeeks": 8, "weathers": ["bao"], "minWeek": 4,
+    "choices": [
+      {"label": "Chằng mái, gia cố cửa", "result": "Bão qua, khu trọ không mất một tấm tôn.", "effects": [{"type": "cash", "value": -60000, "per": "room"}, {"type": "joy", "scope": "all", "value": 4}]},
+      {"label": "Dặn khách đóng kín cửa", "effects": [{"type": "gamble", "chance": 0.55, "win": {"text": "May mắn, bão lệch hướng.", "effects": []}, "lose": {"text": "Gió giật bay mấy tấm tôn, vỡ cửa kính.", "effects": [{"type": "cash", "value": -140000, "per": "room"}, {"type": "joy", "scope": "all", "value": -8}]}}]},
+      {"label": "Mời khách xuống nhà xe trú", "result": "Cả xóm trải chiếu ngồi kể chuyện tới sáng, trên mái mất vài tấm tôn.", "effects": [{"type": "cash", "value": -90000, "per": "room"}, {"type": "joy", "scope": "all", "value": 7}]}
+    ]
+  },
+  {
+    "id": "nang-nong", "group": "thoi-tiet", "title": "Nắng nóng", "text": "Trời nóng hầm hập, phòng nào cũng mở toang cửa mà vẫn không ngủ được.", "weeklyChance": 0.12, "cooldownWeeks": 20, "weathers": ["nong"],
+    "choices": [
+      {"label": "Mua quạt công nghiệp đặt hành lang", "result": "Gió thổi mát cả dãy.", "effects": [{"type": "cash", "value": -30000, "per": "room"}, {"type": "mood", "scope": "all", "value": 4, "weeks": 4}]},
+      {"label": "Nấu nồi trà đá miễn phí", "result": "Bình trà đá đầu nhà lúc nào cũng có người ghé.", "effects": [{"type": "cash", "value": -5000, "per": "person"}, {"type": "joy", "scope": "all", "value": 3}]},
+      {"label": "Khuyên khách chịu khó", "result": "Khách than nóng suốt tuần.", "effects": [{"type": "joy", "scope": "all", "value": -6}]}
+    ]
+  },
+  {
+    "id": "ret-dam", "group": "thoi-tiet", "title": "Rét đậm", "text": "Nhiệt độ xuống dưới 10 độ, gió lùa qua khe cửa buốt tay.", "weeklyChance": 0.2, "cooldownWeeks": 20, "weathers": ["ret"],
+    "choices": [
+      {"label": "Tặng mỗi người một cái chăn", "result": "Khách ấm cả người lẫn lòng.", "effects": [{"type": "cash", "value": -60000, "per": "person"}, {"type": "mood", "scope": "all", "value": 6, "weeks": 4}]},
+      {"label": "Dán kín khe cửa", "result": "Gió hết lùa, phòng đỡ lạnh.", "effects": [{"type": "cash", "value": -15000, "per": "room"}, {"type": "joy", "scope": "all", "value": 2}]},
+      {"label": "Nhắc khách mặc ấm", "result": "Mấy phòng thay nhau ốm.", "effects": [{"type": "joy", "scope": "all", "value": -7}]}
+    ]
+  },
+  {
+    "id": "nom-am", "group": "thoi-tiet", "title": "Nồm ẩm", "text": "Sàn nhà đổ mồ hôi, quần áo phơi cả tuần không khô.", "weeklyChance": 0.2, "cooldownWeeks": 20, "weathers": ["nom"],
+    "choices": [
+      {"label": "Mua máy sấy dùng chung", "result": "Quần áo khô thơm, ai cũng khen.", "effects": [{"type": "cash", "value": -50000, "per": "room"}, {"type": "mood", "scope": "all", "value": 4, "weeks": 6}]},
+      {"label": "Rải giấy báo, lau sàn mỗi ngày", "result": "Sàn đỡ trơn, quần áo vẫn hơi ẩm.", "effects": [{"type": "cash", "value": -6000, "per": "room"}, {"type": "joy", "scope": "all", "value": -1}]},
+      {"label": "Đợi hết nồm", "result": "Có người trượt chân ngoài hành lang.", "effects": [{"type": "joy", "scope": "all", "value": -7}, {"type": "reputation", "value": -1}]}
+    ]
+  },
+  {
+    "id": "tre-tien", "group": "khach-thue", "title": "Trễ tiền nhà", "text": "{ten} phòng {phong} còn nợ tiền nhà và xin khất thêm ít hôm.", "weeklyChance": 0.2, "cooldownWeeks": 16, "room": {"debt": true},
+    "choices": [
+      {"label": "Cho khất tới tháng sau", "result": "{ten} cảm ơn rối rít.", "effects": [{"type": "joy", "scope": "room", "value": 6}]},
+      {"label": "Thu trước một nửa", "result": "Phòng {phong} trả được một nửa số nợ.", "effects": [{"type": "collectDebt", "share": 0.5}]},
+      {"label": "Sang tận phòng đòi", "effects": [{"type": "gamble", "chance": 0.6, "win": {"text": "{ten} xoay được tiền, trả hết nợ.", "effects": [{"type": "collectDebt", "share": 1}, {"type": "joy", "scope": "room", "value": -4}]}, "lose": {"text": "Cãi nhau một trận mà vẫn không có tiền.", "effects": [{"type": "joy", "scope": "room", "value": -12}, {"type": "joy", "scope": "neighbours", "value": -2}]}}]}
+    ]
+  },
+  {
+    "id": "on-ao", "group": "khach-thue", "title": "Ồn ào ban đêm", "text": "Phòng {phong} hát karaoke tới nửa đêm, cả tầng mất ngủ.", "weeklyChance": 0.025, "cooldownWeeks": 12, "room": {"maxAge": 40, "minNeighbours": 1},
+    "choices": [
+      {"label": "Sang nhắc nhẹ", "effects": [{"type": "gamble", "chance": 0.65, "win": {"text": "Phòng {phong} xin lỗi và vặn nhỏ loa.", "effects": [{"type": "joy", "scope": "neighbours", "value": 3}]}, "lose": {"text": "Tối hôm sau lại ồn như cũ.", "effects": [{"type": "mood", "scope": "neighbours", "value": -5, "weeks": 3}]}}]},
+      {"label": "Phạt theo nội quy", "result": "Phòng {phong} nộp phạt, mặt không vui.", "effects": [{"type": "cash", "value": 150000}, {"type": "joy", "scope": "room", "value": -10}, {"type": "joy", "scope": "neighbours", "value": 3}]},
+      {"label": "Mặc kệ", "result": "Cả tầng bực mình.", "effects": [{"type": "mood", "scope": "neighbours", "value": -7, "weeks": 4}]}
+    ]
+  },
+  {
+    "id": "cai-nhau", "group": "khach-thue", "title": "Cãi nhau", "text": "Hai người ở phòng {phong} cãi nhau to tiếng chuyện rửa bát, hàng xóm kéo ra xem.", "weeklyChance": 0.02, "cooldownWeeks": 14, "room": {"minAdults": 2},
+    "choices": [
+      {"label": "Đứng ra hoà giải", "effects": [{"type": "gamble", "chance": 0.65, "win": {"text": "Hai người bắt tay, rủ nhau đi ăn chè.", "effects": [{"type": "joy", "scope": "room", "value": 6}]}, "lose": {"text": "Càng khuyên càng cãi hăng.", "effects": [{"type": "joy", "scope": "room", "value": -8}, {"type": "joy", "scope": "neighbours", "value": -2}]}}]},
+      {"label": "Treo bảng phân công việc nhà", "result": "Có bảng rồi thì đỡ cãi hẳn.", "effects": [{"type": "cash", "value": -50000}, {"type": "joy", "scope": "room", "value": 2}]},
+      {"label": "Không xen vào", "result": "Họ giận nhau cả tuần.", "effects": [{"type": "joy", "scope": "room", "value": -9}, {"type": "joy", "scope": "neighbours", "value": -3}]}
+    ]
+  },
+  {
+    "id": "mat-viec", "group": "khach-thue", "title": "Mất việc", "text": "{ten} phòng {phong} vừa bị cho nghỉ việc, lo không đủ tiền nhà.", "weeklyChance": 0.012, "cooldownWeeks": 24, "room": {"person": "worker"}, "memory": "Bị mất việc.",
+    "choices": [
+      {"label": "Bớt nửa tháng tiền nhà", "result": "{ten} nhớ ơn bạn lắm.", "effects": [{"type": "cash", "value": -0.5, "per": "rent"}, {"type": "income", "factor": 0.7}, {"type": "joy", "scope": "room", "value": 12}, {"type": "reputation", "value": 1}]},
+      {"label": "Giới thiệu chỗ làm quen", "effects": [{"type": "gamble", "chance": 0.55, "win": {"text": "{ten} được nhận ngay.", "effects": [{"type": "newJob"}, {"type": "joy", "scope": "room", "value": 10}]}, "lose": {"text": "Chỗ đó không tuyển, {ten} phải làm tạm việc lương thấp.", "effects": [{"type": "income", "factor": 0.7}, {"type": "joy", "scope": "room", "value": 1}]}}]},
+      {"label": "Chuyện riêng của khách", "result": "{ten} tìm được việc lương thấp hơn.", "effects": [{"type": "income", "factor": 0.7}, {"type": "joy", "scope": "room", "value": -8}]}
+    ]
+  },
+  {
+    "id": "thu-cung", "group": "khach-thue", "title": "Nuôi thú cưng", "text": "{ten} phòng {phong} nhặt được một chú chó con và xin nuôi trong phòng.", "weeklyChance": 0.012, "cooldownWeeks": 36, "room": {},
+    "choices": [
+      {"label": "Cho nuôi", "result": "Phòng {phong} có thêm một thành viên bốn chân.", "effects": [{"type": "mood", "scope": "room", "value": 8, "weeks": 24}, {"type": "mood", "scope": "neighbours", "value": -3, "weeks": 6}]},
+      {"label": "Cho nuôi, thu phí vệ sinh", "result": "{ten} đồng ý đóng phí.", "effects": [{"type": "cash", "value": 200000}, {"type": "mood", "scope": "room", "value": 4, "weeks": 24}, {"type": "mood", "scope": "neighbours", "value": -2, "weeks": 6}]},
+      {"label": "Không cho", "result": "{ten} buồn bã gửi chó về quê.", "effects": [{"type": "joy", "scope": "room", "value": -9}]}
+    ]
+  },
+  {
+    "id": "o-ghep", "group": "khach-thue", "title": "Xin ở ghép", "text": "{ten} phòng {phong} muốn rủ thêm một người bạn về ở chung cho đỡ tiền nhà.", "weeklyChance": 0.02, "cooldownWeeks": 16, "room": {"freeAdult": true, "single": true, "weeksLeft": 8},
+    "choices": [
+      {"label": "Đồng ý", "result": "Phòng {phong} đón thêm người.", "effects": [{"type": "addTenant"}, {"type": "joy", "scope": "room", "value": 6}]},
+      {"label": "Đồng ý, tăng tiền nhà 10%", "result": "Hai người chia nhau nên vẫn chịu được.", "effects": [{"type": "addTenant"}, {"type": "rentChange", "share": 0.1}, {"type": "joy", "scope": "room", "value": -2}]},
+      {"label": "Từ chối", "result": "{ten} hơi hụt hẫng.", "effects": [{"type": "joy", "scope": "room", "value": -6}]}
+    ]
+  },
+  {
+    "id": "mat-chia-khoa", "group": "khach-thue", "title": "Mất chìa khoá", "text": "{ten} đứng ngoài cửa phòng {phong} lúc nửa đêm vì làm rơi chìa khoá.", "weeklyChance": 0.018, "cooldownWeeks": 12, "room": {},
+    "choices": [
+      {"label": "Thay ổ khoá mới", "result": "Ổ khoá mới, {ten} yên tâm ngủ.", "effects": [{"type": "cash", "value": -180000}, {"type": "joy", "scope": "room", "value": 4}]},
+      {"label": "Bắt khách tự trả tiền thay", "result": "{ten} trả tiền mà ấm ức.", "effects": [{"type": "joy", "scope": "room", "value": -5}]},
+      {"label": "Đưa chìa dự phòng", "effects": [{"type": "gamble", "chance": 0.8, "win": {"text": "Không có chuyện gì xảy ra.", "effects": [{"type": "joy", "scope": "room", "value": 1}]}, "lose": {"text": "Kẻ gian nhặt được chìa, vào phòng lấy mất đồ.", "effects": [{"type": "joy", "scope": "room", "value": -16}, {"type": "joy", "scope": "neighbours", "value": -4}, {"type": "reputation", "value": -2}]}}]}
+    ]
+  },
+  {
+    "id": "tra-phong-som", "group": "khach-thue", "title": "Xin trả phòng sớm", "text": "{ten} phòng {phong} phải chuyển đi nơi khác, xin trả phòng trước hạn.", "weeklyChance": 0.012, "cooldownWeeks": 16, "room": {"weeksLeft": 8, "debt": false},
+    "choices": [
+      {"label": "Đồng ý, trả lại tiền cọc", "result": "Khách phòng {phong} chào cả xóm rồi dọn đi.", "effects": [{"type": "leave", "refund": true}, {"type": "reputation", "value": 1}]},
+      {"label": "Đồng ý, giữ tiền cọc", "result": "Khách phòng {phong} dọn đi, không quên kể lại cho người quen.", "effects": [{"type": "leave", "refund": false}, {"type": "reputation", "value": -2}]},
+      {"label": "Thuyết phục ở lại", "effects": [{"type": "gamble", "chance": 0.4, "win": {"text": "{ten} đổi ý, ở lại tới hết hạn.", "effects": [{"type": "joy", "scope": "room", "value": 6}]}, "lose": {"text": "Không giữ được, khách dọn đi và nhận lại cọc.", "effects": [{"type": "leave", "refund": true}]}}]}
+    ]
+  },
+  {
+    "id": "do-dai-hoc", "group": "khach-thue", "title": "Đỗ đại học", "text": "{ten} phòng {phong} vừa nhận giấy báo đỗ đại học, cả nhà mừng rơi nước mắt.", "weeklyChance": 0.6, "cooldownWeeks": 12, "room": {"person": "freshman"},
+    "choices": [
+      {"label": "Tặng một chiếc xe đạp", "result": "{ten} ngày nào cũng đạp xe đi học.", "effects": [{"type": "cash", "value": -900000}, {"type": "mood", "scope": "room", "value": 8, "weeks": 12}, {"type": "reputation", "value": 1}]},
+      {"label": "Nấu nồi chè mời cả xóm", "result": "Cả xóm ăn chè chúc mừng.", "effects": [{"type": "cash", "value": -8000, "per": "person"}, {"type": "joy", "scope": "room", "value": 6}, {"type": "joy", "scope": "all", "value": 2}]},
+      {"label": "Chúc mừng gia đình", "result": "Nhà {ten} vui vẻ cảm ơn.", "effects": [{"type": "joy", "scope": "room", "value": 3}]}
+    ]
+  },
+  {
+    "id": "mat-xe", "group": "an-ninh", "title": "Mất xe", "text": "Sáng ra, chỗ để xe của {ten} phòng {phong} trống trơn.", "weeklyChance": 0.008, "cooldownWeeks": 30, "room": {}, "unless": {"amenity": "bai-xe", "level": 2},
+    "choices": [
+      {"label": "Đền một phần tiền xe", "result": "{ten} nguôi ngoai phần nào.", "effects": [{"type": "cash", "value": -0.8, "per": "rent"}, {"type": "joy", "scope": "room", "value": 2}]},
+      {"label": "Lắp camera và khoá cổng", "result": "Camera quay cả ngày lẫn đêm.", "effects": [{"type": "cash", "value": -900000, "per": "building"}, {"type": "joy", "scope": "room", "value": -6}, {"type": "mood", "scope": "all", "value": 4, "weeks": 12}, {"type": "reputation", "value": 1}]},
+      {"label": "Báo công an rồi chờ", "effects": [{"type": "gamble", "chance": 0.3, "win": {"text": "Công an tìm lại được xe.", "effects": [{"type": "joy", "scope": "room", "value": 10}]}, "lose": {"text": "Không có tin tức gì.", "effects": [{"type": "joy", "scope": "room", "value": -15}, {"type": "joy", "scope": "all", "value": -4}, {"type": "reputation", "value": -2}]}}]}
+    ]
+  },
+  {
+    "id": "nguoi-la", "group": "an-ninh", "title": "Người lạ vào xóm", "text": "Mấy đêm nay có người lạ đi vòng quanh nhà xe, nhìn ngó từng chiếc khoá.", "weeklyChance": 0.012, "cooldownWeeks": 24,
+    "choices": [
+      {"label": "Thuê bảo vệ trực đêm", "result": "Có người trực, kẻ lạ không quay lại.", "effects": [{"type": "cash", "value": -300000, "per": "building"}, {"type": "joy", "scope": "all", "value": 3}]},
+      {"label": "Nhờ bác trông xóm để ý", "effects": [{"type": "gamble", "chance": 0.7, "win": {"text": "Bác quát một tiếng, người lạ chạy mất.", "effects": [{"type": "joy", "scope": "all", "value": 2}]}, "lose": {"text": "Bác ngủ quên, sáng ra mất mấy cái mũ bảo hiểm.", "effects": [{"type": "joy", "scope": "all", "value": -5}]}}]},
+      {"label": "Bỏ qua", "effects": [{"type": "gamble", "chance": 0.45, "win": {"text": "Người lạ chỉ là khách tìm nhà.", "effects": []}, "lose": {"text": "Kẻ gian lấy mất bình xăng, gương xe.", "effects": [{"type": "joy", "scope": "all", "value": -7}, {"type": "reputation", "value": -2}]}}]}
+    ]
+  },
+  {
+    "id": "trom-do-phoi", "group": "an-ninh", "title": "Trộm đồ phơi", "text": "Quần áo phơi ở khu giặt chung biến mất, {ten} phòng {phong} mất bộ đồ mới mua.", "weeklyChance": 0.012, "cooldownWeeks": 24, "room": {"sharedLaundry": true},
+    "choices": [
+      {"label": "Lắp lưới và khoá khu giặt", "result": "Từ nay phơi đồ không phải canh.", "effects": [{"type": "cash", "value": -90000, "per": "floor"}, {"type": "mood", "scope": "floor", "value": 4, "weeks": 8}]},
+      {"label": "Đền tiền quần áo", "result": "{ten} mua lại được bộ khác.", "effects": [{"type": "cash", "value": -250000}, {"type": "joy", "scope": "room", "value": 3}]},
+      {"label": "Dán giấy nhắc nhở", "result": "Tờ giấy dán được hai hôm thì bay mất.", "effects": [{"type": "joy", "scope": "room", "value": -8}, {"type": "joy", "scope": "neighbours", "value": -4}]}
+    ]
+  },
+  {
+    "id": "pccc", "group": "chinh-quyen", "title": "Kiểm tra phòng cháy", "text": "Đoàn kiểm tra phòng cháy chữa cháy tới xem bình chữa cháy và lối thoát hiểm.", "weeklyChance": 0.012, "cooldownWeeks": 48, "minWeek": 16,
+    "choices": [
+      {"label": "Mua đủ bình, còi báo cháy", "result": "Đoàn khen khu trọ làm tốt.", "effects": [{"type": "cash", "value": -80000, "per": "room"}, {"type": "joy", "scope": "all", "value": 2}, {"type": "reputation", "value": 2}]},
+      {"label": "Mượn bình của hàng xóm", "effects": [{"type": "gamble", "chance": 0.5, "win": {"text": "Đoàn xem qua rồi đi.", "effects": [{"type": "joy", "scope": "all", "value": -1}]}, "lose": {"text": "Đoàn phát hiện, lập biên bản phạt.", "effects": [{"type": "cash", "value": -170000, "per": "room"}, {"type": "reputation", "value": -3}]}}]},
+      {"label": "Xin hẹn khắc phục", "result": "Được hẹn thêm, nhưng khách nghe vậy cũng lo.", "effects": [{"type": "cash", "value": -30000, "per": "room"}, {"type": "mood", "scope": "all", "value": -4, "weeks": 6}]}
+    ]
+  },
+  {
+    "id": "tam-tru", "group": "chinh-quyen", "title": "Kiểm tra tạm trú", "text": "Công an phường tới kiểm tra sổ tạm trú của khách.", "weeklyChance": 0.012, "cooldownWeeks": 40, "minWeek": 12,
+    "choices": [
+      {"label": "Đi khai báo cho cả xóm", "result": "Giấy tờ đầy đủ, khách khỏi lo.", "effects": [{"type": "cash", "value": -15000, "per": "person"}, {"type": "joy", "scope": "all", "value": 2}]},
+      {"label": "Nhắc khách tự đi khai", "effects": [{"type": "gamble", "chance": 0.55, "win": {"text": "Ai cũng khai đủ.", "effects": []}, "lose": {"text": "Vài người quên, chủ trọ bị phạt.", "effects": [{"type": "cash", "value": -45000, "per": "person"}, {"type": "reputation", "value": -1}]}}]},
+      {"label": "Nhận lỗi và xin bổ sung sau", "result": "Khách phải nghỉ làm đi khai gấp.", "effects": [{"type": "joy", "scope": "all", "value": -5}]}
+    ]
+  },
+  {
+    "id": "gia-dien", "group": "chinh-quyen", "title": "Kiểm tra giá điện", "text": "Có người phản ánh khu trọ thu tiền điện cao, đoàn kiểm tra xuống tận nơi.", "weeklyChance": 0.05, "cooldownWeeks": 24, "electricityAbove": 3800,
+    "choices": [
+      {"label": "Hạ giá điện về mức phổ biến", "result": "Giá điện về đúng mức, khách phấn khởi.", "effects": [{"type": "capElectricity", "value": 3800}, {"type": "joy", "scope": "all", "value": 4}, {"type": "reputation", "value": 1}]},
+      {"label": "Nộp phạt, giữ giá cũ", "result": "Nộp phạt xong, khách vẫn xì xào.", "effects": [{"type": "cash", "value": -250000, "per": "room"}, {"type": "joy", "scope": "all", "value": -5}, {"type": "reputation", "value": -4}]}
+    ]
+  },
+  {
+    "id": "lam-duong", "group": "chinh-quyen", "title": "Làm đường trước cổng", "text": "Phường đào đường đặt cống mới, bụi bay mù mịt trước cổng khu trọ.", "weeklyChance": 0.006, "cooldownWeeks": 96, "minWeek": 16,
+    "choices": [
+      {"label": "Góp tiền cho thợ làm nhanh", "result": "Hai tuần là xong, đường mới phẳng lì.", "effects": [{"type": "cash", "value": -60000, "per": "room"}, {"type": "demand", "factor": 0.8, "weeks": 2}, {"type": "scene", "id": "lam-duong", "weeks": 2}, {"type": "reputation", "value": 1}]},
+      {"label": "Che bạt, tưới nước chống bụi", "result": "Đỡ bụi hơn, nhưng xe vẫn khó ra vào.", "effects": [{"type": "cash", "value": -15000, "per": "room"}, {"type": "demand", "factor": 0.75, "weeks": 5}, {"type": "mood", "scope": "all", "value": -2, "weeks": 5}, {"type": "scene", "id": "lam-duong", "weeks": 5}]},
+      {"label": "Chờ làm xong", "result": "Cả tháng trời bụi bặm, khách tới xem phòng cũng ngại.", "effects": [{"type": "demand", "factor": 0.6, "weeks": 6}, {"type": "mood", "scope": "all", "value": -6, "weeks": 6}, {"type": "scene", "id": "lam-duong", "weeks": 6}]}
+    ]
+  },
+  {
+    "id": "lien-hoan", "group": "xom-tro", "title": "Liên hoan cuối năm", "text": "Sắp hết năm, khách bàn nhau làm một bữa liên hoan ở sân.", "weeklyChance": 0.4, "cooldownWeeks": 40, "weeksOfYear": [44,48], "minPeople": 3,
+    "choices": [
+      {"label": "Bao cả xóm ăn lẩu", "result": "Lẩu, karaoke, bốc thăm trúng thưởng. Vui tới khuya.", "effects": [{"type": "cash", "value": -60000, "per": "person"}, {"type": "mood", "scope": "all", "value": 7, "weeks": 8}, {"type": "reputation", "value": 1}]},
+      {"label": "Góp thêm nước ngọt, bánh kẹo", "result": "Mỗi phòng một món, bữa tiệc đầm ấm.", "effects": [{"type": "cash", "value": -15000, "per": "person"}, {"type": "mood", "scope": "all", "value": 3, "weeks": 6}]},
+      {"label": "Để khách tự lo", "result": "Bữa tiệc nhỏ xíu, thiếu chủ trọ.", "effects": [{"type": "joy", "scope": "all", "value": -2}]}
+    ]
+  },
+  {
+    "id": "ve-que", "group": "xom-tro", "title": "Về quê ăn Tết", "text": "Khách lục tục gói đồ về quê ăn Tết, ghé chào bạn trước khi đi.", "weeklyChance": 0.6, "cooldownWeeks": 40, "weeksOfYear": [3,5],
+    "choices": [
+      {"label": "Lì xì và gửi quà về quê", "result": "Ai cũng hẹn ra Tết quay lại xóm.", "effects": [{"type": "cash", "value": -50000, "per": "person"}, {"type": "mood", "scope": "all", "value": 6, "weeks": 8}, {"type": "reputation", "value": 1}]},
+      {"label": "Trông phòng, tưới cây giúp", "result": "Khách yên tâm đi chơi Tết.", "effects": [{"type": "joy", "scope": "all", "value": 3}]},
+      {"label": "Chỉ dặn khoá cửa cẩn thận", "result": "Khách gật đầu rồi đi.", "effects": [{"type": "joy", "scope": "all", "value": -4}]}
+    ]
+  },
+  {
+    "id": "meo-hoang", "group": "xom-tro", "title": "Mèo hoang vào xóm", "text": "Một chú mèo mướp gầy nhom cứ quanh quẩn ở sân, kêu meo meo đòi ăn.", "weeklyChance": 0.012, "cooldownWeeks": 48,
+    "choices": [
+      {"label": "Nuôi mèo chung cả xóm", "result": "Mèo béo lên trông thấy, chuột cũng ít hẳn.", "effects": [{"type": "cash", "value": -300000}, {"type": "mood", "scope": "all", "value": 3, "weeks": 24}, {"type": "scene", "id": "meo", "weeks": 48}]},
+      {"label": "Tìm người nhận nuôi", "result": "Một cô gần chợ đón mèo về.", "effects": [{"type": "joy", "scope": "all", "value": 1}]},
+      {"label": "Đuổi mèo đi", "result": "Mấy đứa trẻ trong xóm buồn thiu.", "effects": [{"type": "joy", "scope": "all", "value": -4}]}
+    ]
+  },
+  {
+    "id": "hang-rong", "group": "xom-tro", "title": "Xe hàng rong", "text": "Cô bán xôi xin đỗ xe trước cổng khu trọ mỗi sáng.", "weeklyChance": 0.015, "cooldownWeeks": 40,
+    "choices": [
+      {"label": "Cho đỗ miễn phí", "result": "Sáng nào khách cũng có xôi nóng.", "effects": [{"type": "mood", "scope": "all", "value": 3, "weeks": 12}]},
+      {"label": "Cho đỗ, thu tiền chỗ", "result": "Cô bán xôi đóng tiền cả quý.", "effects": [{"type": "cash", "value": 450000}, {"type": "joy", "scope": "all", "value": 1}]},
+      {"label": "Không cho đỗ", "result": "Khách tiếc hùi hụi.", "effects": [{"type": "joy", "scope": "all", "value": -2}]}
+    ]
+  },
+  {
+    "id": "dam-cuoi", "group": "xom-tro", "title": "Đám cưới trong xóm", "text": "{ten} phòng {phong} vừa cưới, muốn mượn sân làm vài mâm cỗ.", "weeklyChance": 0.5, "cooldownWeeks": 16, "room": {"person": "newlywed"},
+    "choices": [
+      {"label": "Cho mượn sân, mừng phong bì", "result": "Rạp cưới dựng giữa sân, cả xóm nâng ly.", "effects": [{"type": "cash", "value": -500000}, {"type": "joy", "scope": "room", "value": 12}, {"type": "mood", "scope": "all", "value": 3, "weeks": 4}]},
+      {"label": "Cho mượn sân", "result": "Đám cưới nhỏ mà ấm cúng.", "effects": [{"type": "joy", "scope": "room", "value": 7}]},
+      {"label": "Không cho làm trong sân", "result": "Cô dâu chú rể đành thuê quán.", "effects": [{"type": "joy", "scope": "room", "value": -10}, {"type": "joy", "scope": "all", "value": -2}]}
+    ]
+  },
+  {
+    "id": "bong-da", "group": "xom-tro", "title": "Chung kết bóng đá", "text": "Đêm nay đội tuyển đá chung kết, khách xin tụ tập ở sân xem và cổ vũ.", "weeklyChance": 0.08, "cooldownWeeks": 40, "months": [6,7,12],
+    "choices": [
+      {"label": "Thuê màn chiếu ra sân", "result": "Cả xóm hò hét khản giọng, bàn thắng phút cuối!", "effects": [{"type": "cash", "value": -250000}, {"type": "mood", "scope": "all", "value": 5, "weeks": 3}]},
+      {"label": "Cho xem tới 11 giờ", "effects": [{"type": "gamble", "chance": 0.6, "win": {"text": "Đội nhà thắng, ai về phòng nấy đúng giờ.", "effects": [{"type": "joy", "scope": "all", "value": 4}]}, "lose": {"text": "Trận đấu đá hiệp phụ, ồn tới 1 giờ sáng.", "effects": [{"type": "joy", "scope": "all", "value": -3}]}}]},
+      {"label": "Cấm tụ tập ồn ào", "result": "Khách rủ nhau ra quán, về kể tội chủ trọ.", "effects": [{"type": "joy", "scope": "all", "value": -5}]}
+    ]
+  }
+]

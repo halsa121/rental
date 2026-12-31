@@ -1,0 +1,11 @@
+{
+  "family": ["Nguyễn", "Nguyễn", "Nguyễn", "Trần", "Trần", "Lê", "Lê", "Phạm", "Hoàng", "Huỳnh", "Phan", "Vũ", "Võ", "Đặng", "Bùi", "Đỗ", "Hồ", "Ngô", "Dương", "Lý"],
+  "nam": {
+    "middle": ["Văn", "Minh", "Quốc", "Hữu", "Đức", "Thanh", "Gia", "Hoàng", "Công", "Tuấn"],
+    "given": ["Hùng", "Nam", "Khoa", "Phúc", "Tài", "Long", "Đạt", "Bảo", "Tùng", "Quân", "Hiếu", "Sơn", "Thịnh", "Kiên", "Lộc", "Trung", "Việt", "Khánh", "Dũng", "Phong"]
+  },
+  "nu": {
+    "middle": ["Thị", "Ngọc", "Thu", "Thanh", "Minh", "Kim", "Bích", "Phương", "Diệu", "Mỹ"],
+    "given": ["Lan", "Hoa", "Hương", "Trang", "Linh", "Mai", "Ngân", "Thảo", "Vy", "Hà", "Yến", "Nhung", "Trâm", "Oanh", "Như", "Quỳnh", "Châu", "Duyên", "Hạnh", "Tuyết"]
+  }
+}

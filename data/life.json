@@ -1,0 +1,16 @@
+{
+  "yearly": { "love": 0.25, "marry": 0.3, "birth": 0.25, "changeJob": 0.12, "leaveHome": 0.25, "makeFriend": 0.25, "inviteFriend": 0.4 },
+  "love": { "age": [18, 45], "maxGap": 10, "neighbour": 0.7 },
+  "marry": { "minAge": 20, "afterWeeks": 48, "waitWeeks": 8 },
+  "birth": { "motherAge": [20, 42], "gapWeeks": 48 },
+  "ownRoom": { "from": 4 },
+  "friends": { "maxGap": 10, "limit": 4, "inviteUntil": 40 },
+  "leaveHome": { "from": 18, "latest": 25, "rentNearby": 0.5 },
+  "study": { "from": 18, "chance": 0.6, "jobId": "sinh-vien", "until": 22, "graduateSegments": ["van-phong", "gia-dinh"], "workSegments": ["cong-nhan", "tu-do"] },
+  "work": { "incomeChange": [-0.15, 0.3], "maxIncome": 60000000 },
+  "retire": { "from": 65, "incomeShare": 0.7, "job": { "id": "nghi-huu", "name": "Nghỉ hưu" } },
+  "death": [[60, 0.01], [70, 0.025], [80, 0.07], [90, 0.18], [100, 0.5]],
+  "mood": { "love": 5, "marry": 12, "birth": 10, "grief": -20, "ownRoom": 6, "invite": 4 },
+  "newlywedSegment": "gia-dinh",
+  "forgetAfterWeeks": 480
+}
