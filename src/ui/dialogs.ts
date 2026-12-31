@@ -85,20 +85,21 @@ export function askText(title: string, label: string, value: string, action: str
   const error = el('p', { className: 'error', id: 'text-error', role: 'alert' });
   const input = el('input', { type: 'text', id: 'text-input', value, autocomplete: 'off', aria: { describedby: 'text-error' } });
   input.addEventListener('input', () => { error.textContent = ''; });
-  const form = el('form', {},
+  // Không dùng <form>: trang nhúng trong khung bị giới hạn có thể chặn gửi form
+  const content = el('div', {},
     el('label', { htmlFor: 'text-input' }, label), input, error,
     el('div', { className: 'row' },
       el('button', { type: 'button', onclick: () => dialog.close() }, 'Bỏ qua'),
-      el('button', { type: 'submit', className: 'primary' }, action),
+      el('button', { type: 'button', className: 'primary', onclick: () => send() }, action),
     ),
   );
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
+  input.addEventListener('keydown', (event) => { if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); send(); } });
+  const send = () => {
     const reason = submit(input.value);
     if (reason === null) dialog.close();
     else { error.textContent = reason; input.focus(); }
-  });
-  const dialog = open(title, form);
+  };
+  const dialog = open(title, content);
   input.select();
 }
 
