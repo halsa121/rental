@@ -7349,93 +7349,93 @@
   },
   "tien-ich-tap-hoa-1": {
    "file": "tien-ich-tap-hoa-1.png",
-   "w": 243,
-   "h": 166,
+   "w": 259,
+   "h": 252,
    "shop": {
     "seller": [
-     199,
-     126
+     207,
+     180
     ]
    }
   },
   "tien-ich-tap-hoa-2": {
    "file": "tien-ich-tap-hoa-2.png",
-   "w": 243,
-   "h": 166,
+   "w": 259,
+   "h": 252,
    "shop": {
     "seller": [
-     206,
-     126
+     214,
+     180
     ]
    }
   },
   "tien-ich-tap-hoa-3": {
    "file": "tien-ich-tap-hoa-3.png",
-   "w": 243,
-   "h": 166,
+   "w": 259,
+   "h": 252,
    "shop": {
     "seller": [
-     143,
-     126
+     151,
+     180
     ]
    }
   },
   "tien-ich-giat-ui-1": {
    "file": "tien-ich-giat-ui-1.png",
-   "w": 121,
-   "h": 166,
+   "w": 137,
+   "h": 252,
    "shop": {
     "seller": [
-     72,
-     130
+     80,
+     184
     ]
    }
   },
   "tien-ich-giat-ui-2": {
    "file": "tien-ich-giat-ui-2.png",
-   "w": 121,
-   "h": 166,
+   "w": 137,
+   "h": 252,
    "shop": {
     "seller": [
-     72,
-     130
+     80,
+     184
     ]
    }
   },
   "tien-ich-giat-ui-3": {
    "file": "tien-ich-giat-ui-3.png",
-   "w": 121,
-   "h": 166,
+   "w": 137,
+   "h": 252,
    "shop": {
     "seller": [
-     74,
-     130
+     82,
+     184
     ]
    }
   },
   "tien-ich-quan-an-1": {
    "file": "tien-ich-quan-an-1.png",
-   "w": 243,
-   "h": 166,
+   "w": 259,
+   "h": 252,
    "shop": {
     "seller": [
-     146,
-     94
+     154,
+     148
     ],
     "seats": [
      [
-      54,
-      132,
+      62,
+      186,
       1
      ],
      [
-      160,
-      134,
+      168,
+      188,
       1
      ],
      [
-      204,
-      134,
+      212,
+      188,
       -1
      ]
     ]
@@ -7443,32 +7443,32 @@
   },
   "tien-ich-quan-an-2": {
    "file": "tien-ich-quan-an-2.png",
-   "w": 243,
-   "h": 166,
+   "w": 259,
+   "h": 252,
    "shop": {
     "seller": [
-     146,
-     94
+     154,
+     148
     ],
     "seats": [
      [
-      46,
-      130,
+      54,
+      184,
       1
      ],
      [
-      164,
-      120,
+      172,
+      174,
       1
      ],
      [
-      216,
-      120,
+      224,
+      174,
       -1
      ],
      [
-      152,
-      158,
+      160,
+      212,
       1
      ]
     ]
@@ -7476,32 +7476,32 @@
   },
   "tien-ich-quan-an-3": {
    "file": "tien-ich-quan-an-3.png",
-   "w": 243,
-   "h": 166,
+   "w": 259,
+   "h": 252,
    "shop": {
     "seller": [
-     146,
-     94
+     154,
+     148
     ],
     "seats": [
      [
-      51,
-      132,
+      59,
+      186,
       1
      ],
      [
-      165,
-      122,
+      173,
+      176,
       1
      ],
      [
-      215,
-      122,
+      223,
+      176,
       -1
      ],
      [
-      153,
-      160,
+      161,
+      214,
       1
      ]
     ]
@@ -7557,6 +7557,21 @@
    "w": 86,
    "h": 104,
    "shop": {}
+  },
+  "tien-ich-quan-an-0": {
+   "file": "tien-ich-quan-an-0.png",
+   "w": 259,
+   "h": 252
+  },
+  "tien-ich-tap-hoa-0": {
+   "file": "tien-ich-tap-hoa-0.png",
+   "w": 259,
+   "h": 252
+  },
+  "tien-ich-giat-ui-0": {
+   "file": "tien-ich-giat-ui-0.png",
+   "w": 137,
+   "h": 252
   },
   "o-do": {
    "file": "o-do.png",

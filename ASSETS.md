@@ -20,7 +20,8 @@ Nguồn vẽ nằm trong `art/ve/`, viết bằng code. `npm run art` xuất ra 
 | Mái | 972 × 146 |
 | Thang máy | một đốt 48 × 208, tầng trệt 48 × 166, phòng máy trên nóc 56 × 44 |
 | Dải đất, đường | 256 × 128 |
-| Tiện ích một nhịp cột / hai nhịp | 121 / 243, cao 166 |
+| Quán ăn, tạp hoá / giặt ủi | rộng 259 / 137, cao 252 (mái 54, trong nhà 166, hiên 32) |
+| Bãi xe | 243 × 166 |
 | Sân chơi | 86 × 104 |
 
 ## Các file nguồn
@@ -53,7 +54,7 @@ Mỗi hình phòng có thêm bản trống `phong-trong-<hạng>-<cấp>`, vẽ 
 
 ## Tiện ích
 
-Tên hình là `tien-ich-<mã>-<cấp>`, mã lấy từ `data/amenities.json`. Chỗ đặt ở `AMENITY_SPOTS` trong `src/game/layout.ts`. Quán hai nhịp có cột nhà đứng chắn giữa (x từ 114 đến 129), nên biển hiệu và đồ đạc phải nằm gọn một bên. Chỗ người bán đứng và ghế khách khai báo ở `shopSpots`, xuất ra `shop` trong manifest. Người bán của từng quán chọn ở `SHOPKEEPERS` trong `WorldScene.ts`.
+Tên hình là `tien-ich-<mã>-<cấp>`, mã lấy từ `data/amenities.json`; cấp 0 là mặt bằng chưa mở quán. Chỗ đặt ở `amenitySpots` trong `src/game/layout.ts`. Quán vẽ hai phần: bên trong (`eatery`, `grocery`, `laundromat`), rồi `shopHouse` ghép thêm mái, biển, mái hiên và hiên trước. Mái hiên che 14 đơn vị trên cùng của tường, nên đèn và điều hoà phải treo thấp hơn. Chỗ người bán đứng và ghế khách khai báo ở `shopSpots`, xuất ra `shop` trong manifest. Người bán của từng quán chọn ở `SHOPKEEPERS` trong `WorldScene.ts`.
 
 ## Nhân vật
 

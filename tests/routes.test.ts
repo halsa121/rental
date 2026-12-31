@@ -15,6 +15,8 @@ const doors: Doors = (side, level, slot) => {
 const places: Place[] = [
   { at: 'street', x: -200, y: 41 },
   { at: 'yard', x: 700 },
+  { at: 'shop', x: -150, y: 14 },
+  { at: 'shop', x: -400, y: 10 },
   ...property.buildings.flatMap(({ side, floors }) => floors.map((floor) => ({ side, floor }))).flatMap(({ side, floor }): Place[] => [
     { at: 'lane', side, level: floor.level, x: stairX(side) + 440 },
     ...floor.slots.flatMap((room, slot): Place[] => (room && slot % 3 === 0 ? [{ at: 'room', side, level: floor.level, slot, dx: 7 }] : [])),

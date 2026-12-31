@@ -328,7 +328,7 @@ Kết quả `npm run sim -- --khu-vuc --years 3 --runs 30`, đặt đúng giá t
 
 ### 5.10 Tiện ích và người quản lý
 
-Mỗi khu trọ xây được 5 tiện ích, mỗi thứ 3 cấp, số liệu ở `data/amenities.json`. Bốn thứ nằm ở tầng trệt toà A, sân chơi ở sân bên phải.
+Mỗi khu trọ xây được 5 tiện ích, mỗi thứ 3 cấp, số liệu ở `data/amenities.json`. Quán ăn, tạp hoá, giặt ủi là ba căn nhà riêng ngoài hàng rào, bên trái cổng, có lối vào từ vỉa hè. Tầng trệt chỉ để xe và giữ xe. Sân chơi ở trong sân. Mua lô đất bên trái thì dãy quán dời ra sau toà mới.
 
 `Thu mỗi tháng = số người ở × mức mua + khách ngoài × hệ số nơi ở gần × nhu cầu khu vực`
 
@@ -469,7 +469,7 @@ Phòng chưa có khách dùng bản riêng: bỏ đồ khách mang tới, chỉ 
 
 ### 9.4 Tiện ích
 
-5 loại × 3 cấp = 15 hình, vẽ ở `art/ve/tien-ich.ts`. Quán nằm trong các nhịp cột của gian để xe nên người đi ngang qua trước mặt; xe để ở nhịp đó thì dời đi. Bãi xe là hình trong suốt đặt đè lên. Có người bán, khách ngồi ăn, người trong xóm ghé vào, trẻ con ra sân chơi.
+5 loại × 3 cấp = 15 hình, vẽ ở `art/ve/tien-ich.ts`. Mỗi quán là một căn nhà một tầng nhìn vào được bên trong: cấp 1 mái tôn, cấp 2 mái ngói và mái hiên sọc, cấp 3 mặt tiền xây có biển đèn. Chưa mở thì là mặt bằng trống có biển, bấm vào để mở. Bãi xe là hình trong suốt đặt đè lên gian để xe, cấp càng cao càng nhiều xe gửi. Có người bán, khách ngồi ăn, người trong xóm ghé vào, trẻ con ra sân chơi.
 
 ### 9.5 Đổi hình không sửa logic
 

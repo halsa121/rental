@@ -5,7 +5,7 @@ import { withDebugTower } from '../src/debug';
 import type { Manifest } from '../src/game/assets';
 import { daylightAt } from '../src/game/daylight';
 import {
-  AMENITY_SPOTS, BAY_W, BUILDING_W, BUILDING_X, clampScroll, defaultZoom, ELEVATOR_W, FLOOR_DEPTH, LANE_H, laneY, lotAt, lotSigns, nextZoom, refRect, ROOF_H, ROOM_H, SLAB_H, slotAt, slotRect, STAIR_W, UNIT_W, worldBounds,
+  amenitySpots, BAY_W, BUILDING_W, BUILDING_X, clampScroll, defaultZoom, ELEVATOR_W, FLOOR_DEPTH, LANE_H, laneY, lotAt, lotSigns, nextZoom, refRect, ROOF_H, ROOM_H, SLAB_H, slotAt, slotRect, STAIR_W, UNIT_W, worldBounds, yardEnds,
 } from '../src/game/layout';
 import { formatDate, formatMoney } from '../src/ui/format';
 import { findProblems } from '../src/sim/invariants';
@@ -110,17 +110,26 @@ describe('hình đã xuất', () => {
     expect(manifest.sprites['mai']?.h).toBe(ROOF_H);
   });
 
-  it('tiện ích nào cũng có chỗ riêng, đủ hình các cấp, người trong quán đứng gọn trong hình', () => {
-    const spots = Object.values(AMENITY_SPOTS);
-    expect(Object.keys(AMENITY_SPOTS).sort()).toEqual(amenities.map(({ id }) => id).sort());
-    spots.forEach((a, i) => spots.slice(i + 1).forEach((b) => expect(a.x + a.w <= b.x || b.x + b.w <= a.x, `${a.x} đè ${b.x}`).toBe(true)));
-    for (const { id, place, levels } of amenities) levels.forEach((_, i) => {
-      const spot = AMENITY_SPOTS[id]!, name = `tien-ich-${id}-${i + 1}`, { seller, seats = [] } = manifest.sprites[name]?.shop ?? {};
-      expect(size(name), name).toEqual([spot.w, spot.h]);
-      expect(spot.x + spot.w <= BUILDING_X.giua + BUILDING_W, name).toBe(place === 'tret');
-      expect(seller !== undefined, name).toBe(place === 'tret');
-      for (const [x, y] of [...(seller ? [seller] : []), ...seats]) expect(x > 8 && x < spot.w - 8 && y > 70 && y < spot.h, `${name}: ${x}, ${y}`).toBe(true);
-    });
+  it('tiện ích nào cũng có chỗ riêng, đủ hình các cấp; hàng quán ở ngoài hàng rào, tầng trệt chỉ có bãi xe', () => {
+    const { buildings } = withDebugTower(newGame({ seed: 1, regionId: 'tp-hcm', areaId: 'lang-dai-hoc-thu-duc' }), 3).properties[0]!;
+    for (const property of [{ buildings }, { buildings: buildings.slice(0, 1) }]) {
+      const all = amenitySpots(property), spots = Object.values(all), yard = yardEnds(property), garage = BUILDING_X.giua + BAY_W;
+      expect(Object.keys(all).sort()).toEqual(amenities.map(({ id }) => id).sort());
+      spots.forEach((a, i) => spots.slice(i + 1).forEach((b) => expect(a.x + a.w <= b.x || b.x + b.w <= a.x, `${a.x} đè ${b.x}`).toBe(true)));
+      for (const { id, place, levels } of amenities) {
+        const spot = all[id]!, outside = spot.x + spot.w <= yard.left;
+        expect(outside ? 'ngoai' : spot.x >= garage && spot.x + spot.w <= BUILDING_X.giua + BUILDING_W ? 'tret' : 'san', id).toBe(place);
+        if (outside) expect(size(`tien-ich-${id}-0`), id).toEqual([spot.w, spot.h]);
+        else expect(spot.x >= yard.left && spot.x + spot.w <= yard.right, id).toBe(true);
+        levels.forEach((_, i) => {
+          const name = `tien-ich-${id}-${i + 1}`, { seller, seats = [] } = manifest.sprites[name]?.shop ?? {};
+          expect(size(name), name).toEqual([spot.w, spot.h]);
+          expect(seller !== undefined, name).toBe(place !== 'san');
+          // Chân người phải ở trên sàn trong nhà
+          for (const [x, y] of [...(seller ? [seller] : []), ...seats]) expect(x > 14 && x < spot.w - 14 && spot.y + y > -96 && spot.y + y < 0, `${name}: ${x}, ${y}`).toBe(true);
+        });
+      }
+    }
   });
 
   it('phòng nào cũng ghi chỗ cửa để người đi vào đúng lối', () => {

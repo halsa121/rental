@@ -64,5 +64,5 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - Ba tỉnh/thành đầu: Hà Nội, Đà Nẵng, TP.HCM. Giai đoạn 1-5 cố định ở Làng đại học Thủ Đức.
 - Ưu tiên máy tính. Điện thoại không được vỡ giao diện nhưng chưa tối ưu.
 - Mỗi khu vực mở được một khu trọ, khu sau đắt hơn 60%. Tiền và sổ dùng chung; khách, danh tiếng, thời tiết, tiện ích, quản lý thì riêng.
-- 5 tiện ích, 3 cấp: bốn thứ ở tầng trệt toà A, sân chơi ở sân bên phải. Quản lý ký theo giá niêm yết, việc đã giao thì game không dừng lại hỏi.
+- 5 tiện ích, 3 cấp. Quán ăn, tạp hoá, giặt ủi là nhà riêng ngoài hàng rào bên trái cổng; tầng trệt chỉ để xe và giữ xe, không đặt quán; sân chơi trong sân. Quản lý ký theo giá niêm yết, việc đã giao thì game không dừng lại hỏi.
 - PNG tự xuất từ `art/ve/`. Không dùng pixelart.studio nữa.

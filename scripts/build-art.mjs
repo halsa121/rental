@@ -81,8 +81,9 @@ function exportAll() { return withArt(async (load) => {
   save('xe-nuoc-mia', canh.juiceCart());
   save('quan-tra-da', rong.teaStall(), { seats: rong.TEA_SEATS });
 
-  // Tiện ích: tien-ich-<mã>-<cấp>
+  // Tiện ích: tien-ich-<mã>-<cấp>, cấp 0 là mặt bằng chưa mở quán
   for (const [id, paint] of Object.entries(tienIch.AMENITIES)) for (const level of [1, 2, 3]) save(`tien-ich-${id}-${level}`, paint(level), { shop: tienIch.shopSpots(id, level) });
+  for (const [id, paint] of Object.entries(tienIch.PLOTS)) save(`tien-ich-${id}-0`, paint());
 
   // Thời tiết, Tết, sự kiện
   for (const [dye, ramp] of [['do', R.red], ['xanh', R.blue], ['vang', R.gold]]) save(`o-${dye}`, troi.umbrella(ramp));

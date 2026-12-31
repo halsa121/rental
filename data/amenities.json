@@ -2,8 +2,8 @@
   {
     "id": "tap-hoa",
     "name": "Tạp hoá",
-    "place": "tret",
-    "note": "Khách mua mì gói, nước ngọt, thẻ điện thoại ngay dưới nhà. Gần chợ hay siêu thị thì ít người ngoài ghé.",
+    "place": "ngoai",
+    "note": "Khách mua mì gói, nước ngọt, thẻ điện thoại ngay cạnh cổng. Gần chợ hay siêu thị thì ít người ngoài ghé.",
     "audience": "all",
     "near": {
       "cho": 0.8,
@@ -18,7 +18,7 @@
   {
     "id": "giat-ui",
     "name": "Giặt ủi",
-    "place": "tret",
+    "place": "ngoai",
     "note": "Phòng giặt ở khu chung bớt phải chờ. Từ cấp 2 có máy sấy nên mưa cũng không sợ ướt đồ.",
     "audience": "sharedLaundry",
     "near": {
@@ -34,7 +34,7 @@
   {
     "id": "quan-an",
     "name": "Quán ăn",
-    "place": "tret",
+    "place": "ngoai",
     "note": "Nấu cơm cho cả xóm. Gần trường hay khu công nghiệp thì đông người ngoài tới ăn.",
     "audience": "all",
     "near": {

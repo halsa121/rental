@@ -6,7 +6,7 @@ import { isTet, seasonOf, weatherOf } from '../sim/weather';
 import type { Manifest } from './assets';
 import type { Daylight } from './daylight';
 import { daylightAt, mix } from './daylight';
-import { BAY_W, BUILDING_W, BUILDING_X, COLUMN_W, DEPTH, GATE_WAY, GATE_X, IN_HOUSE, ROAD_BOTTOM, ROOM_H, ROOMS_W, SPAN, SPANS, YARD_BACK, YARD_FRONT, slotRect, yardEnds } from './layout';
+import { BAY_W, BUILDING_W, BUILDING_X, COLUMN_W, DEPTH, GATE_WAY, GATE_X, IN_HOUSE, ROAD_BOTTOM, ROOM_H, ROOMS_W, SPAN, SPANS, YARD_BACK, YARD_FRONT, slotRect, streetEnds, yardEnds } from './layout';
 import { Walker } from './Walker';
 
 /** Điều người ngoài trời cần biết để che ô hay lội nước. */
@@ -174,6 +174,8 @@ export class Weather {
     pool(-3072, YARD_FRONT, 7168, ROAD_BOTTOM - YARD_FRONT, DEPTH.land + 0.4);
     pool(left, YARD_BACK, right - left, YARD_FRONT - YARD_BACK, DEPTH.land + 0.4);
     for (const { side } of property.buildings) pool(BUILDING_X[side] + BAY_W, -46, ROOMS_W, 46, DEPTH.ground + IN_HOUSE.room + 0.01);
+    const { left: street } = streetEnds(property);
+    pool(street, -20, left - street - 10, YARD_FRONT + 20, DEPTH.land + 0.71);
     this.waves = this.sheet('song', -3072, 0, 7168, ROAD_BOTTOM, DEPTH.land + 0.5);
     this.parts.push(this.waves);
   }
@@ -185,7 +187,7 @@ export class Weather {
     this.stand('chau-quat', GATE_X + 180, YARD_FRONT - 8, 3);
     for (const { side } of property.buildings) {
       const x = BUILDING_X[side] + BAY_W;
-      // Đặt và treo ngay trước cột nhà, để không che biển và khách của hàng quán
+      // Đặt và treo ngay trước cột nhà, để không che xe
       const column = (i: number) => x + COLUMN_W / 2 + i * SPAN;
       this.stand('chau-quat', column(2), 10, 3);
       this.stand(flower, column(5), 10, 3);

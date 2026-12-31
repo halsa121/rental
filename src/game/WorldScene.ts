@@ -5,14 +5,14 @@ import { BUILDING_NAMES, roomNumber, type Building, type GameState, type Propert
 import { createPeopleAnims, createPixelText, levelTexture, personKey, pixelTextWidth, preloadAll, stripOf, type Manifest, type Spot } from './assets';
 import { mix } from './daylight';
 import {
-  AMENITY_SPOTS, BAY_W, BUILDING_W, BUILDING_X, CURB_Y, DEPTH, ELEVATOR_W, GATE_X, IN_HOUSE, LANE_H, LOT_SIGN_Y, ROOF_H, ROOM_H, SLAB_H, SPAN, SPANS, STAIR_W, YARD_BACK, YARD_FRONT,
-  amenityAt, clampScroll, defaultZoom, depthAt, laneY, lotAt, lotSigns, nextZoom, refRect, slotAt, slotRect, topOf, worldBounds, yardEnds, type SlotRef,
+  BAY_W, BUILDING_W, BUILDING_X, CURB_Y, DEPTH, ELEVATOR_W, GATE_X, IN_HOUSE, LANE_H, LOT_SIGN_Y, ROOF_H, ROOM_H, SLAB_H, SPAN, SPANS, STAIR_W, YARD_BACK, YARD_FRONT,
+  amenityAt, amenitySpots, clampScroll, defaultZoom, depthAt, isShop, laneY, lotAt, lotSigns, nextZoom, refRect, slotAt, slotRect, topOf, worldBounds, yardEnds, type SlotRef,
 } from './layout';
 import { STALL_FEET, Town } from './Town';
 import { Weather } from './Weather';
 
 /** Mép trái các xe hàng trên vỉa hè. */
-const STALLS = { bread: -92, juice: 268, tea: 1052 };
+const STALLS = { bread: 660, juice: 268, tea: 1052 };
 /** Xe để trong nhà xe của từng toà: loại xe và ô để. Ô chẵn bị cột nhà che. */
 const BIKES: Record<Side, readonly (readonly [string, number])[]> = {
   giua: [['do', 1], ['kem', 3], ['den', 5], ['xanh', 9]],
@@ -21,8 +21,10 @@ const BIKES: Record<Side, readonly (readonly [string, number])[]> = {
 };
 /** Nhà xe có 7 đèn, khớp với hình tang-tret. */
 const GARAGE_LAMPS = 7;
-/** Bãi xe từng cấp có thêm mấy xe gửi: loại xe, ô để, chân xe. */
-const PARKED = [['do', 9, -30], ['xanh', 11, -30], ['den', 9, -62], ['kem', 10, -62], ['do', 11, -62]] as const;
+/** Xe người ngoài gửi, đầy dần theo cấp bãi xe: loại xe, ô để, chân xe. */
+const PARKED = [['do', 7, -30], ['kem', 0, -62], ['xanh', 2, -62], ['den', 9, -62], ['do', 4, -62], ['kem', 6, -62], ['xanh', 8, -62], ['den', 10, -62], ['do', 1, -62], ['kem', 11, -62], ['den', 3, -62], ['xanh', 7, -62]] as const;
+/** Từng cấp bãi xe có mấy xe gửi. */
+const PARKED_AT = [0, 3, 7, 12];
 /** Người trông quán. */
 const SHOPKEEPERS: Record<string, string> = { 'quan-an': 'coBaVang', 'tap-hoa': 'coHangXen', 'giat-ui': 'chiCongNhan', 'bai-xe': 'anhXeOm' };
 /** Khách ăn quán, ngồi theo thứ tự ghế. */
@@ -41,7 +43,7 @@ export interface WorldEvents {
   onPerson(id: number): void;
   /** Bấm vào biển trên lô đất trống. */
   onLot(side: Side): void;
-  /** Bấm vào tiện ích, hoặc chỗ dành cho tiện ích ở tầng trệt toà A. */
+  /** Bấm vào hàng quán, mặt bằng trống, bãi xe hoặc sân chơi. */
   onAmenity(): void;
 }
 
@@ -58,8 +60,6 @@ export class WorldScene extends Phaser.Scene {
   private signArea = { x: 0, y: 0, w: 0, h: 0 };
   private sky!: Phaser.GameObjects.Graphics;
   private night!: Phaser.GameObjects.Rectangle;
-  /** Đèn đường và đèn nhà xe, sáng dần khi trời tối. */
-  private lamps: Phaser.GameObjects.Image[] = [];
   private garageLamps: Phaser.GameObjects.Image[] = [];
   private clouds: Phaser.GameObjects.Image[] = [];
   private weather!: Weather;
@@ -210,8 +210,6 @@ export class WorldScene extends Phaser.Scene {
     stand('bon-hoa', 196, YARD_BACK + 12);
     stand('bon-hoa', 268, YARD_BACK + 12);
     stand('xe-dap', 268, -46, 4);
-    const pole = this.info('cot-dien'), poleFoot = YARD_FRONT + 26;
-    for (const [x, key] of [[-800, 'cot-dien'], [-560, 'cot-dien'], [-320, 'cot-dien-cuoi']] as const) stand(key, x, poleFoot, 3);
     stand('xe-banh-mi', STALLS.bread, STALL_FEET, 4);
     stand('xe-nuoc-mia', STALLS.juice, STALL_FEET, 4);
     stand('quan-tra-da', STALLS.tea, STALL_FEET, 3);
@@ -223,8 +221,6 @@ export class WorldScene extends Phaser.Scene {
 
     this.night = this.add.rectangle(left, -4600, right - left, 4900, 0xffffff).setOrigin(0, 0).setDepth(DEPTH.night);
     this.night.setBlendMode(Phaser.BlendModes.MULTIPLY);
-    const bulb = pole.lamp;
-    if (bulb) for (const x of [-560, -320]) this.lamps.push(this.lamp(x + bulb[0], poleFoot - pole.h + 3 + bulb[1], pole.h - bulb[1]));
   }
 
   private lamp(x: number, y: number, h: number): Phaser.GameObjects.Image {
@@ -314,6 +310,7 @@ export class WorldScene extends Phaser.Scene {
     this.garageLamps = [];
     this.drawYard(property);
     for (const building of property.buildings) this.drawBuilding(property, building);
+    this.drawAmenities(property);
     this.applyFilter();
   }
 
@@ -326,6 +323,8 @@ export class WorldScene extends Phaser.Scene {
       // Hàng rào chạy hết mặt tiền khu trọ, chỉ chừa cổng
       ...this.tile('hang-rao', left, GATE_X, front - fence.h, DEPTH.ground + front),
       ...this.tile('hang-rao', GATE_X + gate.w, right, front - fence.h, DEPTH.ground + front),
+      // Đường dây điện chạy sau lưng dãy quán
+      ...([[-910, 'cot-dien'], [-670, 'cot-dien'], [-430, 'cot-dien-cuoi']] as const).map(([x, key]) => this.stand(key, left + x, YARD_BACK + 10, 3).setDepth(DEPTH.land + 0.3)),
       this.stand('cay-phuong', right - 150, -44, 8),
       ...property.buildings.filter(({ side }) => side === 'phai' || (side === 'giua' && !property.amenities['san-choi'])).map(({ side }) => this.stand('bon-hoa', BUILDING_X[side] + BUILDING_W + 14, 8)),
       ...lotSigns(property).map(({ x }) => this.stand('bien-dat', x, LOT_SIGN_Y, 3)),
@@ -352,13 +351,8 @@ export class WorldScene extends Phaser.Scene {
     for (let i = 0; i <= SPANS; i++) put('cot-nha', rooms + i * SPAN, -ROOM_H, IN_HOUSE.rail);
     for (let i = 0; i < GARAGE_LAMPS; i++) this.garageLamps.push(this.lamp(rooms + 85 + i * 116, -ROOM_H + 11, 120));
     const bike = (dye: string, slot: number, foot: number) => this.built.push(this.stand(`xe-may-${dye}`, rooms + 119 + slot * 58, foot, 4).setDepth(DEPTH.ground + IN_HOUSE.people + foot * 1e-5));
-    /** Ô để xe đã nhường chỗ cho quán. */
-    const taken = (slot: number) => side === 'giua' && Object.keys(property.amenities).some((id) => { const { x, w } = AMENITY_SPOTS[id]!, at = rooms + 119 + slot * 58; return at + 24 > x && at + 24 < x + w; });
-    for (const [dye, slot] of BIKES[side]) if (!taken(slot)) bike(dye, slot, -30);
-    if (side === 'giua') {
-      this.drawAmenities(property);
-      for (const [dye, slot, foot] of PARKED.slice(0, [0, 2, 4, 5][property.amenities['bai-xe'] ?? 0])) bike(dye, slot, foot);
-    }
+    for (const [dye, slot] of BIKES[side]) bike(dye, slot, -30);
+    if (side === 'giua') for (const [dye, slot, foot] of PARKED.slice(0, PARKED_AT[property.amenities['bai-xe'] ?? 0])) bike(dye, slot, foot);
     if (property.buildings.length > 1) write('toa', BUILDING_NAMES[side].name, x0 + STAIR_W, BAY_W - STAIR_W, -ROOM_H - SLAB_H);
     for (const floor of floors) {
       const lane = laneY(floor.level);
@@ -385,16 +379,21 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  /** Quán xá ở tầng trệt toà A và sân chơi, kèm người trông và khách ngồi. */
-  private drawAmenities({ amenities }: Property): void {
+  /** Dãy quán ngoài hàng rào, bãi xe và sân chơi, kèm người trông và khách ngồi. Chưa mở quán thì hiện mặt bằng trống. */
+  private drawAmenities(property: Property): void {
+    const { amenities } = property;
     const people = (name: string, pose: string, x: number, y: number, left: boolean) => {
       const { key, strip } = stripOf(this.manifest, name);
       this.built.push(this.add.sprite(x, y, key).setOrigin(strip.anchor[0] / strip.frameW, strip.anchor[1] / strip.frameH)
         .setScale(1 / this.manifest.density).setFlipX(left).setDepth(depthAt(x, y)).play(`${personKey(name)}:${pose}`));
     };
-    for (const [id, level] of Object.entries(amenities)) {
-      const { x, y, h } = AMENITY_SPOTS[id]!, key = `tien-ich-${id}-${level}`, { shop = {} } = this.info(key), indoors = y === -ROOM_H;
-      this.built.push(this.place(key, x, y, DEPTH.ground + (indoors ? IN_HOUSE.room + 0.005 : y + h - 4)));
+    for (const [id, { x, y, w, h }] of Object.entries(amenitySpots(property))) {
+      const level = amenities[id] ?? 0, outside = isShop(id);
+      if (!level && !outside) continue;
+      const key = `tien-ich-${id}-${level}`, { shop = {} } = this.info(key);
+      // Quán nằm trên mặt đất, trước lớp mưa phía sau và dưới mọi người
+      this.built.push(this.place(key, x, y, outside ? DEPTH.land + 0.7 : DEPTH.ground + (id === 'bai-xe' ? IN_HOUSE.room + 0.005 : y + h - 4)));
+      if (level && outside) for (let k = w > 200 ? 0.27 : 0.5; k < 1; k += 0.46) this.garageLamps.push(this.lamp(x + w * k, -ROOM_H + 11, 120));
       const keeper = SHOPKEEPERS[id];
       if (keeper && shop.seller) people(keeper, 'idle', x + shop.seller[0], y + shop.seller[1], true);
       shop.seats?.forEach(([dx, dy, facing], i) => people(DINERS[i % DINERS.length]!, 'sit', x + dx, y + dy, facing < 0));
@@ -412,7 +411,7 @@ export class WorldScene extends Phaser.Scene {
     const light = this.weather.light((week + this.session.weekProgress) / time.weeksPerMonth, ms);
     this.dark = light.lamp > NIGHT;
     this.night.setFillStyle(light.tint);
-    for (const lamp of [...this.lamps, ...this.garageLamps]) lamp.setAlpha(light.lamp);
+    for (const lamp of this.garageLamps) lamp.setAlpha(light.lamp);
     const signature = light.skyTop * 0x1000000 + light.skyBottom;
     if (signature === this.lastSkyTint) return;
     this.lastSkyTint = signature;
@@ -525,7 +524,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Đưa một tiện ích vào giữa khung nhìn. */
   showAmenity(id: string): void {
-    const { x, y, w, h } = AMENITY_SPOTS[id]!;
+    const { x, y, w, h } = amenitySpots(this.property)[id]!;
     this.center = { x: x + w / 2, y: y + h / 2 };
     this.applyCamera();
   }

@@ -114,16 +114,30 @@ export const COLUMN_W = 14, SPANS = 7, SPAN = (ROOMS_W - COLUMN_W) / SPANS;
 const spans = (from: number, count: number): Rect => ({ x: BUILDING_X.giua + BAY_W + Math.round(from * SPAN) + COLUMN_W / 2, y: -ROOM_H, w: Math.round(count * SPAN), h: ROOM_H });
 /** Chân sân chơi, ngay sau lối đi trong sân. */
 const PLAY_FOOT = 7;
-/** Chỗ của từng tiện ích: tầng trệt toà A, và khoảng sân bên phải toà này. Quán ăn gần cổng nhất. */
-export const AMENITY_SPOTS: Readonly<Record<string, Rect>> = {
-  'quan-an': spans(0, 2),
-  'tap-hoa': spans(2, 2),
-  'giat-ui': spans(4, 1),
-  'bai-xe': spans(5, 2),
-  'san-choi': { x: BUILDING_X.giua + BUILDING_W + 10, y: PLAY_FOOT - 104, w: 86, h: 104 },
-};
-/** Bấm vào chỗ của tiện ích, dù đã xây hay chưa. Sân chơi chưa xây thì là sân trống. */
-export const amenityAt = ({ amenities }: Property, x: number, y: number): boolean => Object.entries(AMENITY_SPOTS).some(([id, r]) => (amenities[id] || r.y === -ROOM_H) && inside(r, x, y));
+/** Nhà của một quán: mái và biển cao 54 trên trần, hiên sâu 32 tới sát vỉa hè. */
+const HOUSE = { y: -ROOM_H - 54, h: 54 + ROOM_H + YARD_FRONT };
+/** Dãy hàng quán ngoài hàng rào, từ cổng ra xa: bề ngang từng căn, và cách nhau bao nhiêu. */
+const SHOPS = [['quan-an', 259], ['tap-hoa', 259], ['giat-ui', 137]] as const, SHOP_GAP = 6, FENCE_GAP = 14;
+/** Cả dãy quán dài bấy nhiêu, tính từ hàng rào. */
+export const SHOPS_W = FENCE_GAP + SHOPS.reduce((sum, [, w]) => sum + w + SHOP_GAP, 0);
+/** Quán nằm ngoài khu trọ, có lối vào từ vỉa hè. */
+export const isShop = (id: string): boolean => SHOPS.some(([shop]) => shop === id);
+
+/** Chỗ của từng tiện ích. Hàng quán ở ngoài hàng rào bên trái cổng, bãi xe ở tầng trệt toà A, sân chơi trong sân. */
+export function amenitySpots(property: Pick<Property, 'buildings'>): Record<string, Rect> {
+  const spots: Record<string, Rect> = {
+    'bai-xe': spans(5, 2),
+    'san-choi': { x: BUILDING_X.giua + BUILDING_W + 10, y: PLAY_FOOT - 104, w: 86, h: 104 },
+  };
+  let x = yardEnds(property).left - FENCE_GAP;
+  for (const [id, w] of SHOPS) { spots[id] = { ...HOUSE, x: x - w, w }; x -= w + SHOP_GAP; }
+  return spots;
+}
+/** Bấm vào quán hoặc mặt bằng trống, vào tầng trệt toà A, hoặc sân chơi đã xây. */
+export function amenityAt(property: Property, x: number, y: number): boolean {
+  if (inside({ ...spans(0, SPANS), x: BUILDING_X.giua + BAY_W }, x, y)) return true;
+  return Object.entries(amenitySpots(property)).some(([id, r]) => (isShop(id) || property.amenities[id]) && inside(r, x, y));
+}
 
 /** Trần của tầng ở trên cùng khi toà có `count` tầng ở, cũng là đáy mái. */
 export const topOf = (count: number): number => laneY(count + 1) - ROOM_H;
@@ -134,15 +148,21 @@ export function yardEnds({ buildings }: { buildings: readonly Pick<Building, 'si
   return { left: has('trai') ? BUILDING_X.trai - ELEVATOR_W - 40 : 0, right: BUILDING_X[has('phai') ? 'phai' : 'giua'] + BUILDING_W + 144 };
 }
 
-/** Phần đất ngoài hàng rào còn nhìn thấy, đủ chỗ cho biển đất trống. */
+/** Hai đầu phần phố còn đi lại được: hàng rào bên phải, và đầu dãy quán bên trái. */
+export function streetEnds(property: Pick<Property, 'buildings'>): { left: number; right: number } {
+  const { left, right } = yardEnds(property);
+  return { left: left - SHOPS_W, right };
+}
+
+/** Phần đất ngoài hàng rào và dãy quán còn nhìn thấy, đủ chỗ cho biển đất trống. */
 const LOT_VIEW = 230;
 const SIGN_W = 78, SIGN_H = 54;
 /** Chân biển đất trống. */
 export const LOT_SIGN_Y = -34;
-/** Biển trên những lô chưa mua, đứng sát ngoài hàng rào. */
+/** Biển trên những lô chưa mua, đứng ngoài hàng rào. Bên trái thì sau dãy quán, lệch ra khỏi cột điện. */
 export function lotSigns(property: Property): (Rect & { side: Side })[] {
-  const { left, right } = yardEnds(property), box = { y: LOT_SIGN_Y - SIGN_H + 3, w: SIGN_W, h: SIGN_H };
-  return SIDES.filter((side) => !property.buildings.some((building) => building.side === side)).map((side) => ({ side, ...box, x: side === 'trai' ? left - 46 - SIGN_W : right + 46 }));
+  const { left, right } = streetEnds(property), box = { y: LOT_SIGN_Y - SIGN_H + 3, w: SIGN_W, h: SIGN_H };
+  return SIDES.filter((side) => !property.buildings.some((building) => building.side === side)).map((side) => ({ side, ...box, x: side === 'trai' ? left - 82 - SIGN_W : right + 46 }));
 }
 export const lotAt = (property: Property, x: number, y: number): Side | null => lotSigns(property).find((r) => inside(r, x, y))?.side ?? null;
 
@@ -150,7 +170,7 @@ export const bayName = (type: FloorType): string => (hasSharedLaundry(type) ? fl
 
 /** Vùng camera được phép nhìn tới. */
 export function worldBounds(property: Property): Rect {
-  const top = topOf(Math.max(...property.buildings.map((building) => building.floors.length))) - ROOF_H - 40, { left, right } = yardEnds(property);
+  const top = topOf(Math.max(...property.buildings.map((building) => building.floors.length))) - ROOF_H - 40, { left, right } = streetEnds(property);
   return { x: left - LOT_VIEW, y: top, w: right - left + 2 * LOT_VIEW, h: ROAD_BOTTOM - top };
 }
 

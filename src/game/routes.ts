@@ -5,6 +5,7 @@ import { GATE_WAY, LANE_FEET, laneY, liftX, STAIR_FOOT, STAIR_TOP, stairX, YARD_
 export type Place =
   | { at: 'street'; x: number; y: number }
   | { at: 'yard'; x: number }
+  | /** Dưới hiên một quán ngoài hàng rào. */ { at: 'shop'; x: number; y: number }
   | { at: 'lane'; side: Side; level: number; x: number }
   | { at: 'room'; side: Side; level: number; slot: number | 'bay'; dx: number; /** Chỗ làm việc ở sâu trong phòng. */ spot?: Inner };
 
@@ -36,6 +37,7 @@ const GATE_STREET_Y = YARD_FRONT + 9;
 /** Các mốc từ một chỗ ra tới vỉa hè. Khu trọ chỉ có một cổng, mỗi toà chỉ dùng cầu thang hoặc thang máy, nên đường ra là duy nhất. */
 function wayOut(place: Place, doors: Doors, lifts: Lifts): Waypoint[] | null {
   if (place.at === 'street') return [{ x: place.x, y: place.y, zone: 'street' }];
+  if (place.at === 'shop') return [{ x: place.x, y: place.y, zone: `shop:${place.x}` }, { x: place.x, y: GATE_STREET_Y, zone: 'street' }];
   const out: Waypoint[] = [];
   if (place.at === 'yard') out.push({ x: place.x, y: YARD_FEET, zone: 'yard' });
   else {

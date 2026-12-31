@@ -127,7 +127,7 @@ function elevatorBox(property: Property, building: Building, cash: number, run: 
 function lotBox(property: Property, side: Side, landRent: number, cash: number, run: () => void): Node[] {
   const { name, where } = BUILDING_NAMES[side];
   return [
-    el('p', {}, `Lô đất ${where} còn trống. Mở ${lower(name)} thì có ngay tầng trệt để xe, sân nối liền và chung cổng với khu trọ, rồi xây tầng ở như toà đầu.`),
+    el('p', {}, `Lô đất ${where} còn trống. Mở ${lower(name)} thì có ngay tầng trệt để xe, sân nối liền và chung cổng với khu trọ, rồi xây tầng ở như toà đầu.${side === 'trai' ? ' Dãy hàng quán dời ra bên trái toà mới, không mất gì.' : ''}`),
     rows([['Tiền thuê đất thêm', `${formatMoney(landRent)}/tháng`], ['Xây tầng ở đầu tiên', `Từ ${formatMoney(Math.min(...floorTypeList.map((type) => floorCost(property, { side, floors: [], hasElevator: false }, type))))}`]]),
     payButton(`Mở ${lower(name)}`, lotCost(property), cash, run, 'primary'),
   ];
@@ -166,7 +166,7 @@ export function openBuild(session: Session, build: Build, tab: Side | 'tien-ich'
       const owned = property.buildings.some((b) => b.side === id);
       return pick(id, owned ? BUILDING_NAMES[id].name : `Đất ${BUILDING_NAMES[id].where}`);
     }), pick('tien-ich', 'Tiện ích'));
-    if (tab === 'tien-ich') return [tabs, rows([['Tiền đang có', formatMoney(cash)]]), ...amenities.map(({ id }) => amenityBox(session, id, cash, () => done({ type: 'buildAmenity', propertyId, amenityId: id }, false)))];
+    if (tab === 'tien-ich') return [tabs, rows([['Tiền đang có', formatMoney(cash)]]), el('p', { className: 'muted' }, 'Hàng quán nằm ngoài hàng rào, bên trái cổng. Tầng trệt chỉ để xe.'), ...amenities.map(({ id }) => amenityBox(session, id, cash, () => done({ type: 'buildAmenity', propertyId, amenityId: id }, false)))];
     if (!building) return [tabs, rows([['Tiền đang có', formatMoney(cash)]]), ...lotBox(property, side, area.landRent, cash, () => done({ type: 'buyLot', propertyId, side }, false))];
     const level = building.floors.length + 2;
     return [

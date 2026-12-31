@@ -374,11 +374,11 @@ export type NearbyId = z.infer<typeof nearbySchema>;
 const provinceSchema = z.strictObject({ id: z.string(), name: z.string(), city: z.boolean(), area: climateSchema, at: z.tuple([positiveInt, positiveInt]) });
 export type Province = z.infer<typeof provinceSchema>;
 
-/** Tiện ích xây trong khu trọ. `place`: `tret` là tầng trệt toà A, `san` là ngoài sân. */
+/** Tiện ích của khu trọ. `place`: `ngoai` là dãy quán ngoài hàng rào, `tret` là tầng trệt toà A, `san` là trong sân. */
 const amenitySchema = z.strictObject({
   id: z.string(),
   name: z.string(),
-  place: z.enum(['tret', 'san']),
+  place: z.enum(['ngoai', 'tret', 'san']),
   note: z.string(),
   /** Ai vui nhờ tiện ích này: mọi phòng, phòng có trẻ em, hay phòng giặt ở khu chung. */
   audience: z.enum(['all', 'children', 'sharedLaundry']),

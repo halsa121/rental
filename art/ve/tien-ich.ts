@@ -6,10 +6,11 @@ import { finePx, hash2, mixHex, roundCorners, smoothNoise, type Hex, type Px, ty
 import { R } from './ramps';
 
 /**
- * Tiện ích ở tầng trệt toà A và sân chơi, mỗi thứ ba cấp. Mỗi quán chiếm một hoặc hai nhịp cột của gian để xe,
- * bề ngang phải khớp `AMENITY_SPOTS` ở `src/game/layout.ts` (có test).
+ * Hàng quán ngoài hàng rào, bãi xe ở tầng trệt toà A và sân chơi trong sân, mỗi thứ ba cấp.
+ * Cỡ hình phải khớp `amenitySpots` ở `src/game/layout.ts` (có test).
  */
-/* Quán hai nhịp có cột nhà đứng chắn ở x từ 114 đến 129, nên biển và đồ đạc phải nằm gọn một bên. */
+/** Quanh phần trong nhà của một quán còn có: mái thò hai bên, mái và biển ở trên, hiên ở trước. */
+export const EAVES = 8, TOP = 54, PORCH = 32;
 export const ONE_BAY = 121, TWO_BAYS = 243, PLAY_W = 86, PLAY_H = 104;
 export type Level = 1 | 2 | 3;
 /** Chỗ người bán đứng và khách ngồi, tính từ góc trên trái hình. */
@@ -84,7 +85,7 @@ export function grocery(level: Level): Px {
   if (level === 1) {
     shell(px, w, SHACK); tubeLight(px, 104, 7, 38);
     rack(px, 14, back, 46, 56, 1); rack(px, 64, back, 34, 43, 2, R.woodPale);
-    board(px, 134, 10, 70, 20, 'TẠP HOÁ', R.gold, 0x9c2f22);
+
     snackStrings(px, 136, 36, 8); px.rect(133, 34.4, 70, 1, IRON[3]);
     // Thùng đá xốp và kết nước ngọt
     shadow(px, 217, back + 6, 16, 2.6, 0.4); block(px, 203, back + 6, 28, 11, 17, [0xe6f0f2, 0xd2e2e6, 0xb7cfd6, 0x8daab3, 0x64808a]); caption(px, 'ĐÁ', 207, back - 7, 20, 9, 0x3a6ea8, 1);
@@ -93,20 +94,20 @@ export function grocery(level: Level): Px {
     waterJug(px, 92, WALL + 60);
   } else if (level === 2) {
     shell(px, w, look(five(R.wallPeach), 'gach-men', five(R.wallMint)));
-    for (const x of [30, 176]) tubeLight(px, x, 5, 40);
+    for (const x of [30, 176]) tubeLight(px, x, 14, 40);
     for (const [i, x] of [11, 62].entries()) rack(px, x, back, 49, 58, 3 + i, R.woodPale);
     cooler(px, 132, back + 2, 32, 60, 4); cooler(px, 167, back + 2, 32, 60, 5, R.blue); cooler(px, 202, back + 2, 32, 60, 6, R.leafCool);
-    board(px, 16, 5, 90, 21, 'TẠP HOÁ', R.red, 0xfff1c9);
+
     counter(px, 134, WALL + 58, 62, R.woodPale, true);
     crate(px, 20, WALL + 46, R.gold, 9); crate(px, 42, WALL + 46, R.leafCool, 10); crate(px, 31, WALL + 66, R.flame, 11);
     rack(px, 72, WALL + 62, 40, 30, 12, R.metal);
     trashBin(px, 214, WALL + 62);
   } else {
     shell(px, w, look(five(R.wallWhite), 'gach-men', five(R.leafCool)));
-    ledPanel(px, 160, 3, 46);
+    ledPanel(px, 98, 14, 46);
     for (const [i, x] of [9, 44, 79].entries()) rack(px, x, back, 34, 60, 21 + i, R.wallWhite, 12);
     for (const [i, x] of [131, 166, 201].entries()) cooler(px, x, back + 2, 34, 62, 24 + i, R.leafCool);
-    board(px, 11, 5, 101, 22, 'SIÊU THỊ MINI', R.leafCool, 0xfffbe6);
+
     // Hai dãy kệ giữa lối đi
     rack(px, 14, WALL + 50, 44, 28, 31, R.metal); rack(px, 65, WALL + 50, 44, 28, 32, R.metal);
     counter(px, 154, WALL + 60, 66, R.leafCool, true);
@@ -157,22 +158,22 @@ export function eatery(level: Level): Px {
   if (level === 1) {
     shell(px, w, SHACK); tubeLight(px, 30, 7, 38); tubeLight(px, 176, 7, 38);
     stove(px, 14, back, 2); foodCase(px, 64, back + 4, 46, R.wood);
-    board(px, 134, 10, 100, 20, 'CƠM BÌNH DÂN', R.flame, 0xfff1c9);
+
     calendar(px, 204, 36); wallFan(px, 146, 38); waterJug(px, 224, WALL + 24); basin(px, 24, WALL + 52, R.red, true); basin(px, 34, WALL + 72, R.blue, false);
     for (const [x, y] of tables) { stool(px, x - 22, y, R.red); stool(px, x + 22, y, R.blue); lowTable(px, x - 14, y, 28, 14); }
   } else if (level === 2) {
     shell(px, w, look(five(R.wallYellow), 'gach-men', five(R.wallMint)));
-    tubeLight(px, 160, 5, 40);
+    tubeLight(px, 160, 16, 40);
     stove(px, 12, back, 2); foodCase(px, 63, back + 4, 48, R.woodPale); fridge(px, 212, back, 20, 48);
-    board(px, 22, 6, 80, 22, 'QUÁN ĂN', R.red, 0xfff1c9);
+
     menu(px, 170, 26, 34, 36); wallFan(px, 144, 34); trashBin(px, 24, WALL + 44); basin(px, 30, WALL + 80, R.blue, true);
     for (const [x, y] of tables) { stool(px, x - 26, y, R.red); stool(px, x + 26, y, R.red); diningTable(px, x - 17, y, 34, 15); }
   } else {
     shell(px, w, look(CREAM, 'san-go', five(R.wood)));
-    stringLights(px, 12, 8, w - 24); pendant(px, 76, 3, 26);
+    stringLights(px, 12, 17, w - 24); pendant(px, 76, 3, 32);
     stove(px, 12, back, 2); foodCase(px, 62, back + 4, 49, WALNUT); fridge(px, 214, back, 20, 52);
-    board(px, 132, 5, 102, 22, 'QUÁN GIA ĐÌNH', WALNUT, 0xffe9b0);
-    menu(px, 174, 30, 34, 32); picture(px, 142, 37, 20, 15); airCon(px, 12, 7, 28); hangingPlant(px, 102, 6); tallPlant(px, 20, WALL + 90, 0.9); plant(px, 226, WALL + 88, 1, 0xf9b6c4);
+
+    menu(px, 174, 30, 34, 32); picture(px, 142, 37, 20, 15); airCon(px, 12, 18, 28); hangingPlant(px, 102, 14); tallPlant(px, 20, WALL + 90, 0.9); plant(px, 226, WALL + 88, 1, 0xf9b6c4);
     for (const [x, y] of tables) { sideChair(px, x - 31, y, 1, R.flame, WALNUT); sideChair(px, x + 20, y, -1, R.flame, WALNUT); diningTable(px, x - 18, y, 36, 16); }
   }
   openFrame(px, w);
@@ -189,17 +190,17 @@ export function laundromat(level: Level): Px {
   const w = ONE_BAY, px = finePx(w, ROOM_H), back = WALL + 18;
   if (level === 1) {
     shell(px, w, SHACK); tubeLight(px, 40, 5, 38);
-    board(px, 26, 14, 70, 18, 'GIẶT ỦI', R.blue, 0xfffbe6);
+
     for (const x of [16, 40, 64]) washer(px, x, back, 'top', { w: 21, coin: true });
     basin(px, 98, back + 4, R.red, true); basin(px, 88, WALL + 48, R.blue, false); foldTable(px, 20, WALL + 62, 34);
   } else if (level === 2) {
     shell(px, w, look(five(R.wallBlue), 'gach-men'));
-    tubeLight(px, 40, 4, 38); board(px, 22, 9, 78, 19, 'GIẶT SẤY', R.blue, 0xfffbe6);
+    tubeLight(px, 40, 14, 38);
     for (const [i, x] of [11, 35, 59, 83].entries()) washer(px, x, back, 'front', { w: 22, dryer: i > 1, coin: true });
     foldTable(px, 16, WALL + 62, 40); basin(px, 96, WALL + 52, R.gold, false); plant(px, 104, WALL + 78, 0.8);
   } else {
     shell(px, w, look(CREAM, 'gach-men', five(R.blue)));
-    ledPanel(px, 34, 3, 54); board(px, 10, 8, 102, 19, 'GIẶT LẤY LIỀN', R.navy, 0xffe9b0);
+    ledPanel(px, 20, 14, 50);
     for (const [i, x] of [10, 32, 54].entries()) washer(px, x, back, 'front', { w: 20.5, dryer: i > 0, c: CREAM, meter: true });
     garments(px, 78, 34, 4);
     counter(px, 14, WALL + 62, 52, R.blue, true); foldTable(px, 78, WALL + 58, 32); plant(px, 108, WALL + 84, 0.9, 0xfbd98a);
@@ -266,13 +267,81 @@ export function playground(level: Level): Px {
   return px;
 }
 
-/** Người bán và ghế khách của từng tiện ích, để cảnh đặt người vào. */
+// ───── Nhà riêng của từng quán ─────
+
+type Shop = 'quan-an' | 'tap-hoa' | 'giat-ui';
+interface Front { inside: (level: Level) => Px; w: number; plot: string; signs: readonly [string, Ramp, Hex][] }
+const FRONTS: Record<Shop, Front> = {
+  'quan-an': { inside: eatery, w: TWO_BAYS, plot: 'QUÁN ĂN', signs: [['CƠM BÌNH DÂN', R.flame, 0xfff1c9], ['QUÁN ĂN', R.red, 0xfff1c9], ['QUÁN GIA ĐÌNH', WALNUT, 0xffe9b0]] },
+  'tap-hoa': { inside: grocery, w: TWO_BAYS, plot: 'TẠP HOÁ', signs: [['TẠP HOÁ', R.gold, 0x9c2f22], ['TẠP HOÁ', R.red, 0xfff1c9], ['SIÊU THỊ MINI', R.leafCool, 0xfffbe6]] },
+  'giat-ui': { inside: laundromat, w: ONE_BAY, plot: 'GIẶT ỦI', signs: [['GIẶT ỦI', R.blue, 0xfffbe6], ['GIẶT SẤY', R.blue, 0xfffbe6], ['GIẶT LẤY LIỀN', R.navy, 0xffe9b0]] },
+};
+
+/** Mái hiên vải sọc, mép lượn. */
+function awning(px: Px, x: number, y: number, w: number, c: Ramp): void {
+  const stripe = 11, n = Math.round(w / stripe), s = w / n;
+  px.tintRect(x + 4, y + 13, w - 8, 5, SHADE, 0.18);
+  for (let i = 0; i < n; i++) { const a = x + i * s, k = i % 2 ? [0xfff6e0, 0xf6e6c4, 0xdcc59c] as const : [c[0], c[1], c[2]] as const; px.part(line(c), (p) => { p.rect(a, y, s, 9, (_, j) => (j < y + 1.4 ? k[0] : k[1]) as Hex); p.ellipse(a + s / 2, y + 9, s / 2, 4, (_, j) => (j > y + 11 ? k[2] : k[1]) as Hex); }); }
+}
+
+/** Căn nhà một tầng: phần trong nhà, thêm mái, biển hiệu và hiên. Cấp 1 mái tôn, cấp 2 mái ngói, cấp 3 mặt tiền xây. */
+function shopHouse(id: Shop, level: Level): Px {
+  const { inside, w, signs } = FRONTS[id], W = w + 2 * EAVES, foot = TOP + ROOM_H, px = finePx(W, foot + PORCH), [text, back, ink] = signs[level - 1]!;
+  // Hiên
+  const pave = level === 1 ? [0xcdc6b8, 0xbbb3a5, 0xa79f92] as const : level === 2 ? [0xf0dcbb, 0xe3c9a0, 0xcbad82] as const : [0xe8b590, 0xd99c76, 0xbd7f5c] as const, tile = level === 1 ? 40 : 16;
+  px.part(mixHex(pave[2], SHADE, 0.5), (p) => p.rect(3, foot - 1, W - 6, PORCH, (x, y) => { const v = y - foot; return mixHex(v < 2.4 ? pave[0] : ((x % tile) + tile) % tile < 0.6 || (level > 1 && v % 10 < 0.6) ? pave[2] : smoothNoise(x / 13, y / 7, 5) > 0.55 ? pave[0] : pave[1], SHADE, v > 2.4 && v < 6 ? 0.12 : 0); }));
+  // Tường hai bên rồi tới phần trong nhà
+  for (const x of [4, W - 8]) px.part(line(CREAM), (p) => p.rect(x, TOP, 4, ROOM_H, (i) => (level === 1 ? (i < x + 1.4 ? 0xe5dcc8 : 0xcfc4ae) : i < x + 1.4 ? 0xfff3dc : 0xecd6b2) as Hex));
+  px.blit(inside(level), EAVES, TOP);
+  px.tintRect(EAVES + 2, TOP + 2, w - 4, 5, SHADE, 0.2);
+  // Mái
+  if (level === 1) {
+    const tin = R.metal, edge = TOP + 3;
+    px.part(line(tin), (p) => p.polyFine([[9, 16], [W - 9, 16], [W, edge], [0, edge]], (x, y) => { const m = ((x % 7) + 7) % 7; return (y > edge - 3 ? tin[3] : smoothNoise(x / 9, y / 13, 12) > 0.68 ? (m < 1.4 ? 0xc98a5e : 0xb0714a) : m < 1.4 ? tin[0] : m > 5.4 ? tin[2] : tin[1]) as Hex; }));
+  } else if (level === 2) {
+    const red = R.roofTile, edge = TOP - 4;
+    px.part(line(red), (p) => p.polyFine([[12, 12], [W - 12, 12], [W, edge], [0, edge]], (x, y) => { const row = Math.floor((y - 12) / 6), u = (((x + (row % 2) * 4) % 8) + 8) % 8, v = (y - 12) - row * 6; return (y > edge - 2.6 ? red[3] : v > 5 || u < 0.7 ? red[2] : v < 1.4 ? red[0] : red[1]) as Hex; }));
+    px.part(line(red), (p) => p.slab(9, 9, W - 18, 5, 2, (_, j) => (j < 10.6 ? red[0] : red[2]) as Hex, undefined, 1, true));
+  } else {
+    px.part(line(CREAM), (p) => { p.rect(4, 8, W - 8, TOP - 8, (x, y) => (y > TOP - 3 ? CREAM[3] : x < 6 ? CREAM[0] : smoothNoise(x / 15, y / 9, 7) > 0.6 ? CREAM[0] : CREAM[1]) as Hex); p.slab(1, 4, W - 2, 6, 1.2, (_, j) => (j < 5.6 ? 0xfffaf0 : CREAM[2]) as Hex, undefined, 1, true); });
+  }
+  if (level > 1) awning(px, 3, TOP - 5, W - 6, back);
+  // Biển hiệu trước mái
+  const sw = Math.min(W - 14, level === 3 ? W - 26 : Math.max(118, text.length * 15 + 22)), sx = (W - sw) / 2, sy = level === 3 ? 12 : 9, sh = 34;
+  if (level === 1) for (const x of [sx + 10, sx + sw - 12]) px.part(line(R.metal), (p) => p.rect(x, sy + sh - 2, 2, 8, R.metal[2]));
+  px.part(line(back), (p) => p.slab(sx, sy, sw, sh, 2, (i, j) => (j < sy + 1.6 || i < sx + 1.6 ? back[0] : j > sy + sh - 2 || i > sx + sw - 1.6 ? back[3] : back[1]) as Hex, undefined, 1, true));
+  caption(px, text, sx + 5, sy + 2, sw - 10, sh - 4, ink, 2);
+  if (level === 3) for (let x = sx + 5; x < sx + sw - 3; x += 12) for (const y of [sy + 2.4, sy + sh - 3]) px.ellipse(x, y, 1.1, 1.1, 0xfff0a8);
+  // Chậu cây hai bên hiên
+  if (level > 1) for (const [x, bloom] of [[15, 0xf9b6c4], [W - 15, level === 3 ? 0xfbd98a : 0xf28a6a]] as const) plant(px, x, foot + 20, level === 3 ? 1 : 0.85, bloom);
+  return px;
+}
+
+/** Mặt bằng còn trống: nền đất dọn sẵn, cọc căng dây và biển bấm để mở quán. */
+function shopPlot(id: Shop): Px {
+  const { w, plot } = FRONTS[id], W = w + 2 * EAVES, foot = TOP + ROOM_H, px = finePx(W, foot + PORCH), back = foot - 78, base = foot - 22, cx = W / 2;
+  px.part(0xa98a5e, (p) => p.slab(6, back, W - 12, foot + 24 - back, 6, (x, y) => (smoothNoise(x / 15, y / 8, 4) > 0.62 ? 0xe3c795 : smoothNoise(x / 6, y / 4, 11) > 0.7 ? 0xc4a470 : 0xd6b783) as Hex, undefined, 1, true));
+  for (const y of [back + 5, foot + 20]) { px.curve([[12, y - 11], [cx, y - 7], [W - 12, y - 11]], 0xe9e2cf, 0.8); for (const x of [12, W - 12]) { shadow(px, x, y, 4, 1.4, 0.3); px.part(line(R.wood), (p) => p.rect(x - 1.4, y - 15, 2.8, 15, (i) => (i < x ? R.wood[0] : R.wood[2]) as Hex)); } }
+  for (const x of [cx - 32, cx + 32]) { shadow(px, x, base, 6, 2, 0.4); px.part(line(R.woodDark), (p) => p.rect(x - 2, base - 46, 4, 46, (i) => (i < x - 0.8 ? R.wood[0] : R.wood[2]) as Hex)); }
+  px.part(line(R.woodDark), (p) => p.slab(cx - 47, base - 56, 94, 40, 1.6, (i, j) => (i < cx - 45 || j < base - 54 ? R.wood[0] : j > base - 18 || i > cx + 45 ? R.wood[3] : R.wood[1]) as Hex, undefined, 1, true));
+  px.part(R.wood[4], (p) => p.slab(cx - 44, base - 53, 88, 34, 1, (_, j) => (j < base - 51.6 ? PAPER : 0xfbf0d6), undefined, 1, true));
+  caption(px, 'MẶT BẰNG', cx - 42, base - 52, 84, 10, 0x5a4334, 0.5);
+  caption(px, plot, cx - 42, base - 43, 84, 14, 0xb8382c, 1);
+  caption(px, 'BẤM ĐỂ MỞ', cx - 42, base - 29, 84, 9, 0x5a4334, 0.5);
+  return px;
+}
+
+/** Người bán và ghế khách của từng tiện ích, tính từ góc trên trái hình, để cảnh đặt người vào. */
 export function shopSpots(id: string, level: Level): ShopSpots {
-  if (id === 'quan-an') { const out = level === 1 ? 22 : level === 2 ? 26 : 25; return { seller: [146, WALL + 24], seats: TABLES[level].flatMap(([x, y], i) => [[x - out, y + 2, 1] as const, ...(i === 1 ? [[x + out, y + 2, -1] as const] : [])]) }; }
-  if (id === 'tap-hoa') return { seller: [level === 1 ? 199 : level === 2 ? 206 : 143, WALL + 56] };
-  if (id === 'giat-ui') return { seller: [level === 3 ? 74 : 72, WALL + 60] };
+  const out = level === 1 ? 22 : level === 2 ? 26 : 25, at = (x: number, y: number) => [x + EAVES, y + TOP] as const;
+  if (id === 'quan-an') return { seller: at(146, WALL + 24), seats: TABLES[level].flatMap(([x, y], i) => [[...at(x - out, y + 2), 1] as const, ...(i === 1 ? [[...at(x + out, y + 2), -1] as const] : [])]) };
+  if (id === 'tap-hoa') return { seller: at(level === 1 ? 199 : level === 2 ? 206 : 143, WALL + 56) };
+  if (id === 'giat-ui') return { seller: at(level === 3 ? 74 : 72, WALL + 60) };
   if (id === 'bai-xe') return { seller: [level === 1 ? 190 : 176, WALL + 66] };
   return {};
 }
 
-export const AMENITIES: Record<string, (level: Level) => Px> = { 'tap-hoa': grocery, 'giat-ui': laundromat, 'quan-an': eatery, 'bai-xe': parking, 'san-choi': playground };
+const shop = (id: Shop) => (level: Level) => shopHouse(id, level);
+export const AMENITIES: Record<string, (level: Level) => Px> = { 'tap-hoa': shop('tap-hoa'), 'giat-ui': shop('giat-ui'), 'quan-an': shop('quan-an'), 'bai-xe': parking, 'san-choi': playground };
+/** Mặt bằng chưa mở quán, xuất thành cấp 0. */
+export const PLOTS: Record<string, () => Px> = Object.fromEntries((Object.keys(FRONTS) as Shop[]).map((id) => [id, () => shopPlot(id)]));

@@ -11,7 +11,7 @@ npm run dev
 
 Rồi mở địa chỉ hiện ra, thường là http://localhost:5173.
 
-Bắt đầu: bấm **Quảng cáo** để đăng tin, bấm `x1` cho thời gian chạy, rồi mở **Khách hỏi** khi có người tới. Có tiền thì bấm vào ô trống để xây phòng, bấm vào phòng để nâng cấp, hoặc mở **Xây dựng** để thêm tầng. Bấm biển **Đất trống** ở hai đầu khu trọ để mở toà mới. Bấm vào tầng trệt để mở quán xá. Nút **Khu trọ** có bảng tổng hợp, thuê quản lý và mở khu trọ ở nơi khác.
+Bắt đầu: bấm **Quảng cáo** để đăng tin, bấm `x1` cho thời gian chạy, rồi mở **Khách hỏi** khi có người tới. Có tiền thì bấm vào ô trống để xây phòng, bấm vào phòng để nâng cấp, hoặc mở **Xây dựng** để thêm tầng. Bấm biển **Đất trống** ở hai đầu khu trọ để mở toà mới. Bấm mặt bằng trống bên trái cổng để mở quán ăn, tạp hoá, tiệm giặt; bấm vào tầng trệt để mở bãi giữ xe. Nút **Khu trọ** có bảng tổng hợp, thuê quản lý và mở khu trọ ở nơi khác.
 
 | Thao tác | Cách làm |
 |---|---|
