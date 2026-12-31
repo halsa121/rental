@@ -54,7 +54,7 @@ Mỗi hình phòng có thêm bản trống `phong-trong-<hạng>-<cấp>`, vẽ 
 
 ## Tiện ích
 
-Tên hình là `tien-ich-<mã>-<cấp>`, mã lấy từ `data/amenities.json`; cấp 0 là mặt bằng chưa mở quán. Chỗ đặt ở `amenitySpots` trong `src/game/layout.ts`. Quán vẽ hai phần: bên trong (`eatery`, `grocery`, `laundromat`), rồi `shopHouse` ghép thêm mái, biển, mái hiên và hiên trước. Mái hiên che 14 đơn vị trên cùng của tường, nên đèn và điều hoà phải treo thấp hơn. Chỗ người bán đứng và ghế khách khai báo ở `shopSpots`, xuất ra `shop` trong manifest. Người bán của từng quán chọn ở `SHOPKEEPERS` trong `WorldScene.ts`.
+Tên hình là `tien-ich-<mã>-<cấp>`, mã lấy từ `data/amenities.json`; cấp 0 là mặt bằng chưa mở quán. Chỗ đặt ở `amenitySpots` trong `src/game/layout.ts`. Quán vẽ hai phần: bên trong (`eatery`, `grocery`, `laundromat`), rồi `shopHouse` ghép thêm mái, biển, mái hiên và hiên trước. Giữa các quán là hẻm (`hem-<tên>`, 44 × 192, hàm `alley`), hai bên lấn 8 đơn vị dưới mái nhà bên cạnh để không hở mép. Hai đầu sân và đầu dãy quán có tường hông (`tuong-hong`, 14 × 192). Chỗ đặt hẻm ở `alleys` trong `layout.ts`, test kiểm tra không còn khe hở. Mái hiên che 14 đơn vị trên cùng của tường, nên đèn và điều hoà phải treo thấp hơn. Chỗ người bán đứng và ghế khách khai báo ở `shopSpots`, xuất ra `shop` trong manifest. Người bán của từng quán chọn ở `SHOPKEEPERS` trong `WorldScene.ts`.
 
 ## Nhân vật
 

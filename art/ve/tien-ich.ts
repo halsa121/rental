@@ -2,7 +2,7 @@ import { IRON, PAPER, PLASTIC, SHADE, basin, block, calendar, diningTable, lift,
 import { caption } from './glyphs';
 import { CREAM, WALNUT, airCon, foldTable, fridge, hangingPlant, ledPanel, pendant, picture, plant, sideChair, stringLights, tallPlant, trashBin, washer } from './noi-that';
 import { ROOM_H, WALL, openFrame, shell, type Look } from './phong';
-import { finePx, hash2, mixHex, roundCorners, smoothNoise, type Hex, type Px, type Ramp } from './px';
+import { clump, finePx, hash2, mixHex, roundCorners, smoothNoise, type Hex, type Px, type Ramp } from './px';
 import { R } from './ramps';
 
 /**
@@ -328,6 +328,49 @@ function shopPlot(id: Shop): Px {
   caption(px, 'MẶT BẰNG', cx - 42, base - 52, 84, 10, 0x5a4334, 0.5);
   caption(px, plot, cx - 42, base - 43, 84, 14, 0xb8382c, 1);
   caption(px, 'BẤM ĐỂ MỞ', cx - 42, base - 29, 84, 9, 0x5a4334, 0.5);
+  return px;
+}
+
+/** Hẻm giữa hai quán, và chỗ giáp tường hông khu trọ. Cao từ đỉnh tường sau tới mép vỉa hè. Hai mép nằm khuất dưới mái hai nhà. */
+export const ALLEY_W = 44, ALLEY_H = 192;
+export type Alley = 'rao' | 'giua' | 'giat' | 'cuoi';
+export const ALLEYS: readonly Alley[] = ['rao', 'giua', 'giat', 'cuoi'];
+export function alley(kind: Alley): Px {
+  const px = finePx(ALLEY_W, ALLEY_H), back = 64, w = ALLEY_W, mid = w / 2, drain = 27, open = kind === 'rao' || kind === 'cuoi';
+  // Nền xi măng cũ, rãnh nước nép về một bên, đồ đạc để bên kia
+  px.rect(0, back, w, ALLEY_H - back, (x, y) => {
+    const v = y - back, side = Math.min(x, w - x), slab = v % 24 < 0.6;
+    if (v > 126) return 0x8d8578;
+    const moss = smoothNoise(x / 4, y / 6, 17) + (side < 13 ? 0.16 : 0) > 0.78;
+    return mixHex(moss ? 0x9fae7c : slab ? 0x9d9486 : smoothNoise(x / 7, y / 9, 23) > 0.56 ? 0xcfc7b8 : 0xc0b7a7, SHADE, v < 5 ? 0.26 : side < 11 ? 0.2 : side < 14 ? 0.1 : 0);
+  });
+  px.rect(drain - 2.5, back + 6, 5, ALLEY_H - back - 8, (x, y) => (x < drain - 2 || x > drain + 1.9 ? 0x8d8578 : y % 4 < 1.6 ? 0x5f5a55 : 0x857d72));
+  // Cỏ mọc ở chân tường
+  for (let i = 0; i < 9; i++) { const x = i % 2 ? 11 + hash2(i, 4) * 3 : w - 14 + hash2(i, 5) * 3, y = back + 12 + i * 13; for (const d of [-1.4, 0, 1.4]) px.line(x, y, x + d, y - 3 - hash2(i, 7) * 2, (d ? R.leafCool[2] : R.leafCool[0]) as Hex, 0.6); }
+  // Giàn hoa giấy vắt từ đầu tường xuống
+  const vines = (x: number, bloom: Ramp, seed: number) => {
+    shadow(px, x, 31, 12, 3, 0.2);
+    clump(px, [[x - 7, 9, 9, 7], [x + 1, 7, 9, 7], [x + 8, 10, 8, 7], [x - 4, 15, 8, 7], [x + 4, 16, 8, 7], [x - 6, 22, 6, 7], [x + 1, 24, 6, 7]], R.leafCool, seed, { accent: bloom, accentRate: 0.34 });
+  };
+  if (kind === 'rao') {
+    vines(19, R.pinkCloth, 3);
+    for (const [i, y] of [back + 26, back + 52, back + 78, back + 106].entries()) plant(px, i % 2 ? 17 : 15, y, 0.85, [0xf9b6c4, 0xfbd98a, 0xf28a6a, 0xf3f4ee][i]);
+  } else if (kind === 'giua') {
+    vines(23, R.gold, 8);
+    // Bình ga, két nước ngọt, thùng rác
+    for (const [y, c] of [[back + 26, R.blue], [back + 36, R.red]] as const) { shadow(px, 15, y, 6, 1.8, 0.4); px.part(line(c), (p) => { p.slab(10.4, y - 14, 9.2, 14, 3, (i) => (i < 12.6 ? c[0] : i > 17.4 ? c[2] : c[1]) as Hex, undefined, 1, true); p.slab(12.6, y - 18, 4.8, 4.4, 1, R.metal[1]); }); }
+    crate(px, 9.5, back + 72, R.gold, 41); crate(px, 10, back + 64, R.red, 42);
+    trashBin(px, 15, back + 102, R.leafCool);
+  } else if (kind === 'giat') {
+    // Dây phơi khăn của tiệm giặt
+    px.curve([[7, 40], [mid, 45], [w - 7, 40]], 0x6f7f87, 0.6);
+    for (const [x, c, h] of [[11, R.wallWhite, 17], [19.5, R.blue, 14], [28, R.pinkCloth, 18]] as const) px.part(line(c), (p) => p.rect(x, 43.5, 6.4, h, (i, j) => (j > 41 + h ? c[2] : i < x + 1.4 ? c[0] : c[1]) as Hex));
+    basin(px, 16, back + 30, R.red, true); basin(px, 16.5, back + 48, R.blue, false); waterJug(px, 14.5, back + 76); plant(px, 16, back + 106, 0.85, 0xf9b6c4);
+  } else {
+    vines(18, R.flame, 5); crate(px, 7, back + 50, R.woodPale, 44); plant(px, 13, back + 78, 0.9); plant(px, 15, back + 106, 0.85, 0xfbd98a);
+  }
+  // Bóng của hai nhà hắt xuống
+  if (!open) px.tintRect(0, back, w, 10, SHADE, 0.12);
   return px;
 }
 

@@ -469,7 +469,7 @@ Phòng chưa có khách dùng bản riêng: bỏ đồ khách mang tới, chỉ 
 
 ### 9.4 Tiện ích
 
-5 loại × 3 cấp = 15 hình, vẽ ở `art/ve/tien-ich.ts`. Mỗi quán là một căn nhà một tầng nhìn vào được bên trong: cấp 1 mái tôn, cấp 2 mái ngói và mái hiên sọc, cấp 3 mặt tiền xây có biển đèn. Chưa mở thì là mặt bằng trống có biển, bấm vào để mở. Bãi xe là hình trong suốt đặt đè lên gian để xe, cấp càng cao càng nhiều xe gửi. Có người bán, khách ngồi ăn, người trong xóm ghé vào, trẻ con ra sân chơi.
+5 loại × 3 cấp = 15 hình, vẽ ở `art/ve/tien-ich.ts`. Mỗi quán là một căn nhà một tầng nhìn vào được bên trong: cấp 1 mái tôn, cấp 2 mái ngói và mái hiên sọc, cấp 3 mặt tiền xây có biển đèn. Chưa mở thì là mặt bằng trống có biển, bấm vào để mở. Giữa các quán là hẻm nhỏ có giàn hoa, chậu cây, đồ của quán; tường hông ngăn dãy quán với sân khu trọ. Bãi xe là hình trong suốt đặt đè lên gian để xe, cấp càng cao càng nhiều xe gửi. Có người bán, khách ngồi ăn, người trong xóm ghé vào, trẻ con ra sân chơi.
 
 ### 9.5 Đổi hình không sửa logic
 

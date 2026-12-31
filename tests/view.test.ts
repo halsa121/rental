@@ -5,7 +5,7 @@ import { withDebugTower } from '../src/debug';
 import type { Manifest } from '../src/game/assets';
 import { daylightAt } from '../src/game/daylight';
 import {
-  amenitySpots, BAY_W, BUILDING_W, BUILDING_X, clampScroll, defaultZoom, ELEVATOR_W, FLOOR_DEPTH, LANE_H, laneY, lotAt, lotSigns, nextZoom, refRect, ROOF_H, ROOM_H, SLAB_H, slotAt, slotRect, STAIR_W, UNIT_W, worldBounds, yardEnds,
+  ALLEY_W, alleys, amenitySpots, BAY_W, BUILDING_W, BUILDING_X, clampScroll, defaultZoom, ELEVATOR_W, FLOOR_DEPTH, LANE_H, laneY, lotAt, lotSigns, nextZoom, refRect, ROOF_H, ROOM_H, SIDE_WALL_W, SLAB_H, slotAt, slotRect, STAIR_W, streetEnds, UNIT_W, worldBounds, yardEnds,
 } from '../src/game/layout';
 import { formatDate, formatMoney } from '../src/ui/format';
 import { findProblems } from '../src/sim/invariants';
@@ -130,6 +130,16 @@ describe('hình đã xuất', () => {
         });
       }
     }
+  });
+
+  it('hẻm lấp kín mọi khe giữa các quán và tường hông', () => {
+    const property = newGame({ seed: 1, regionId: 'tp-hcm', areaId: 'lang-dai-hoc-thu-duc' }).properties[0]!, { left: far } = streetEnds(property), { left } = yardEnds(property);
+    expect(size('tuong-hong')[0]).toBe(SIDE_WALL_W);
+    const parts = [...alleys(property).map(({ key, x }) => ({ x, w: size(key)[0]! })), ...Object.values(amenitySpots(property)).filter(({ x }) => x < left)].sort((a, b) => a.x - b.x);
+    let end = far;
+    for (const { x, w } of parts) { expect(x, `hở trước ${x}`).toBeLessThanOrEqual(end); end = Math.max(end, x + w); }
+    expect(end).toBeGreaterThanOrEqual(left);
+    for (const { key } of alleys(property)) expect(size(key)[0], key).toBe(ALLEY_W);
   });
 
   it('phòng nào cũng ghi chỗ cửa để người đi vào đúng lối', () => {

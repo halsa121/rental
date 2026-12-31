@@ -5,8 +5,8 @@ import { BUILDING_NAMES, roomNumber, type Building, type GameState, type Propert
 import { createPeopleAnims, createPixelText, levelTexture, personKey, pixelTextWidth, preloadAll, stripOf, type Manifest, type Spot } from './assets';
 import { mix } from './daylight';
 import {
-  BAY_W, BUILDING_W, BUILDING_X, CURB_Y, DEPTH, ELEVATOR_W, GATE_X, IN_HOUSE, LANE_H, LOT_SIGN_Y, ROOF_H, ROOM_H, SLAB_H, SPAN, SPANS, STAIR_W, YARD_BACK, YARD_FRONT,
-  amenityAt, amenitySpots, clampScroll, defaultZoom, depthAt, isShop, laneY, lotAt, lotSigns, nextZoom, refRect, slotAt, slotRect, topOf, worldBounds, yardEnds, type SlotRef,
+  BAY_W, BUILDING_W, BUILDING_X, CURB_Y, DEPTH, ELEVATOR_W, GATE_X, IN_HOUSE, LANE_H, LOT_SIGN_Y, ROOF_H, ROOM_H, SIDE_WALL_W, SLAB_H, SPAN, SPANS, STAIR_W, YARD_BACK, YARD_FRONT,
+  alleys, amenityAt, amenitySpots, clampScroll, defaultZoom, depthAt, isShop, laneY, lotAt, lotSigns, nextZoom, refRect, slotAt, slotRect, streetEnds, topOf, worldBounds, yardEnds, type SlotRef,
 } from './layout';
 import { STALL_FEET, Town } from './Town';
 import { Weather } from './Weather';
@@ -60,7 +60,8 @@ export class WorldScene extends Phaser.Scene {
   private signArea = { x: 0, y: 0, w: 0, h: 0 };
   private sky!: Phaser.GameObjects.Graphics;
   private night!: Phaser.GameObjects.Rectangle;
-  private garageLamps: Phaser.GameObjects.Image[] = [];
+  /** Đèn đường, đèn nhà xe và đèn quán, sáng dần khi trời tối. */
+  private lamps: Phaser.GameObjects.Image[] = [];
   private clouds: Phaser.GameObjects.Image[] = [];
   private weather!: Weather;
   private town!: Town;
@@ -304,10 +305,10 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private drawProperty(property: Property): void {
-    for (const part of [...this.built, ...this.garageLamps]) part.destroy();
+    for (const part of [...this.built, ...this.lamps]) part.destroy();
     this.built = [];
     this.labels = [];
-    this.garageLamps = [];
+    this.lamps = [];
     this.drawYard(property);
     for (const building of property.buildings) this.drawBuilding(property, building);
     this.drawAmenities(property);
@@ -316,16 +317,25 @@ export class WorldScene extends Phaser.Scene {
 
   /** Sân, tường rào và cây ở hai đầu, dài ngắn theo số lô đất đã mua. */
   private drawYard(property: Property): void {
-    const { left, right } = yardEnds(property), front = YARD_FRONT - 1, wall = this.info('tuong-rao'), fence = this.info('hang-rao'), gate = this.info('cong');
+    const pole = this.info('cot-dien'), poleFoot = YARD_BACK + 10, poles: number[] = [];
+    for (let x = yardEnds(property).left - 458; x + 240 > worldBounds(property).x; x -= 240) poles.push(x);
+    const bulb = pole.lamp;
+    // Đèn của cột đứng sau quán bị mái che, chỉ cột ngoài dãy quán mới rọi xuống đường
+    if (bulb) for (const x of poles.filter((x) => x < streetEnds(property).left)) this.lamps.push(this.lamp(x + bulb[0], poleFoot - pole.h + 3 + bulb[1], YARD_FRONT - poleFoot + pole.h - bulb[1]));
+    const { left, right } = yardEnds(property), { left: far } = streetEnds(property), front = YARD_FRONT - 1, wall = this.info('tuong-rao'), fence = this.info('hang-rao'), gate = this.info('cong');
     this.built.push(
       ...this.tile('san', left, right, YARD_BACK, DEPTH.land),
       ...this.tile('tuong-rao', left, right, YARD_BACK - wall.h, DEPTH.land),
+      // Dãy quán: tường sau liền với khu trọ, hẻm giữa các căn, tường hông ngăn với sân
+      ...this.tile('tuong-rao', far, left, YARD_BACK - wall.h, DEPTH.land + 0.33),
+      ...alleys(property).map(({ key, x }) => this.place(key, x, YARD_BACK - wall.h, DEPTH.land + 0.35)),
+      ...[far - SIDE_WALL_W + 1, left - SIDE_WALL_W + 1, right - 1].map((x) => this.place('tuong-hong', x, YARD_BACK - wall.h, DEPTH.land + 0.8)),
       // Hàng rào chạy hết mặt tiền khu trọ, chỉ chừa cổng
       ...this.tile('hang-rao', left, GATE_X, front - fence.h, DEPTH.ground + front),
       ...this.tile('hang-rao', GATE_X + gate.w, right, front - fence.h, DEPTH.ground + front),
-      // Đường dây điện chạy sau lưng dãy quán
-      ...([[-910, 'cot-dien'], [-670, 'cot-dien'], [-430, 'cot-dien-cuoi']] as const).map(([x, key]) => this.stand(key, left + x, YARD_BACK + 10, 3).setDepth(DEPTH.land + 0.3)),
-      this.stand('cay-phuong', right - 150, -44, 8),
+      // Đường dây điện chạy sau lưng dãy quán, kéo ra hết tầm nhìn
+      ...poles.map((x, i) => this.stand(i ? 'cot-dien' : 'cot-dien-cuoi', x, poleFoot, 3).setDepth(DEPTH.land + 0.3)),
+      this.stand('cay-phuong', right - 164, -44, 8),
       ...property.buildings.filter(({ side }) => side === 'phai' || (side === 'giua' && !property.amenities['san-choi'])).map(({ side }) => this.stand('bon-hoa', BUILDING_X[side] + BUILDING_W + 14, 8)),
       ...lotSigns(property).map(({ x }) => this.stand('bien-dat', x, LOT_SIGN_Y, 3)),
     );
@@ -349,7 +359,7 @@ export class WorldScene extends Phaser.Scene {
     put('dau-tang-tret', x0, -ROOM_H);
     put('tang-tret', rooms, -ROOM_H);
     for (let i = 0; i <= SPANS; i++) put('cot-nha', rooms + i * SPAN, -ROOM_H, IN_HOUSE.rail);
-    for (let i = 0; i < GARAGE_LAMPS; i++) this.garageLamps.push(this.lamp(rooms + 85 + i * 116, -ROOM_H + 11, 120));
+    for (let i = 0; i < GARAGE_LAMPS; i++) this.lamps.push(this.lamp(rooms + 85 + i * 116, -ROOM_H + 11, 120));
     const bike = (dye: string, slot: number, foot: number) => this.built.push(this.stand(`xe-may-${dye}`, rooms + 119 + slot * 58, foot, 4).setDepth(DEPTH.ground + IN_HOUSE.people + foot * 1e-5));
     for (const [dye, slot] of BIKES[side]) bike(dye, slot, -30);
     if (side === 'giua') for (const [dye, slot, foot] of PARKED.slice(0, PARKED_AT[property.amenities['bai-xe'] ?? 0])) bike(dye, slot, foot);
@@ -393,7 +403,7 @@ export class WorldScene extends Phaser.Scene {
       const key = `tien-ich-${id}-${level}`, { shop = {} } = this.info(key);
       // Quán nằm trên mặt đất, trước lớp mưa phía sau và dưới mọi người
       this.built.push(this.place(key, x, y, outside ? DEPTH.land + 0.7 : DEPTH.ground + (id === 'bai-xe' ? IN_HOUSE.room + 0.005 : y + h - 4)));
-      if (level && outside) for (let k = w > 200 ? 0.27 : 0.5; k < 1; k += 0.46) this.garageLamps.push(this.lamp(x + w * k, -ROOM_H + 11, 120));
+      if (level && outside) for (let k = w > 200 ? 0.27 : 0.5; k < 1; k += 0.46) this.lamps.push(this.lamp(x + w * k, -ROOM_H + 11, 120));
       const keeper = SHOPKEEPERS[id];
       if (keeper && shop.seller) people(keeper, 'idle', x + shop.seller[0], y + shop.seller[1], true);
       shop.seats?.forEach(([dx, dy, facing], i) => people(DINERS[i % DINERS.length]!, 'sit', x + dx, y + dy, facing < 0));
@@ -411,7 +421,7 @@ export class WorldScene extends Phaser.Scene {
     const light = this.weather.light((week + this.session.weekProgress) / time.weeksPerMonth, ms);
     this.dark = light.lamp > NIGHT;
     this.night.setFillStyle(light.tint);
-    for (const lamp of this.garageLamps) lamp.setAlpha(light.lamp);
+    for (const lamp of this.lamps) lamp.setAlpha(light.lamp);
     const signature = light.skyTop * 0x1000000 + light.skyBottom;
     if (signature === this.lastSkyTint) return;
     this.lastSkyTint = signature;

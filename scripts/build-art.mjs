@@ -68,6 +68,7 @@ function exportAll() { return withArt(async (load) => {
   save('may', canh.cloud());
   save('tuong-rao', canh.backWall());
   save('hang-rao', canh.fence());
+  save('tuong-hong', canh.sideWall());
   save('cong', canh.gate(), { sign: canh.GATE_SIGN });
   save('cot-dien', canh.pole(), { lamp: canh.POLE_LAMP });
   save('cot-dien-cuoi', canh.pole(true), { lamp: canh.POLE_LAMP });
@@ -84,6 +85,8 @@ function exportAll() { return withArt(async (load) => {
   // Tiện ích: tien-ich-<mã>-<cấp>, cấp 0 là mặt bằng chưa mở quán
   for (const [id, paint] of Object.entries(tienIch.AMENITIES)) for (const level of [1, 2, 3]) save(`tien-ich-${id}-${level}`, paint(level), { shop: tienIch.shopSpots(id, level) });
   for (const [id, paint] of Object.entries(tienIch.PLOTS)) save(`tien-ich-${id}-0`, paint());
+
+  for (const kind of tienIch.ALLEYS) save(`hem-${kind}`, tienIch.alley(kind));
 
   // Thời tiết, Tết, sự kiện
   for (const [dye, ramp] of [['do', R.red], ['xanh', R.blue], ['vang', R.gold]]) save(`o-${dye}`, troi.umbrella(ramp));

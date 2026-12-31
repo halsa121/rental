@@ -116,10 +116,15 @@ const spans = (from: number, count: number): Rect => ({ x: BUILDING_X.giua + BAY
 const PLAY_FOOT = 7;
 /** Nhà của một quán: mái và biển cao 54 trên trần, hiên sâu 32 tới sát vỉa hè. */
 const HOUSE = { y: -ROOM_H - 54, h: 54 + ROOM_H + YARD_FRONT };
-/** Dãy hàng quán ngoài hàng rào, từ cổng ra xa: bề ngang từng căn, và cách nhau bao nhiêu. */
-const SHOPS = [['quan-an', 259], ['tap-hoa', 259], ['giat-ui', 137]] as const, SHOP_GAP = 6, FENCE_GAP = 14;
+/** Dãy hàng quán ngoài hàng rào, từ cổng ra xa: bề ngang từng căn, hẻm giữa hai căn, và khoảng giáp tường hông ở hai đầu dãy. */
+const SHOPS = [['quan-an', 259], ['tap-hoa', 259], ['giat-ui', 137]] as const, SHOP_GAP = 28, END_GAP = 36;
+/** Hình hẻm rộng hơn khe hở để hai mép khuất dưới mái nhà bên cạnh. */
+export const ALLEY_W = 44;
+const EAVES = (ALLEY_W - SHOP_GAP) / 2;
+/** Tường hông ở đầu sân và đầu dãy quán. */
+export const SIDE_WALL_W = 14;
 /** Cả dãy quán dài bấy nhiêu, tính từ hàng rào. */
-export const SHOPS_W = FENCE_GAP + SHOPS.reduce((sum, [, w]) => sum + w + SHOP_GAP, 0);
+export const SHOPS_W = 2 * END_GAP + SHOPS.reduce((sum, [, w]) => sum + w, 0) + (SHOPS.length - 1) * SHOP_GAP;
 /** Quán nằm ngoài khu trọ, có lối vào từ vỉa hè. */
 export const isShop = (id: string): boolean => SHOPS.some(([shop]) => shop === id);
 
@@ -129,9 +134,16 @@ export function amenitySpots(property: Pick<Property, 'buildings'>): Record<stri
     'bai-xe': spans(5, 2),
     'san-choi': { x: BUILDING_X.giua + BUILDING_W + 10, y: PLAY_FOOT - 104, w: 86, h: 104 },
   };
-  let x = yardEnds(property).left - FENCE_GAP;
+  let x = yardEnds(property).left - END_GAP;
   for (const [id, w] of SHOPS) { spots[id] = { ...HOUSE, x: x - w, w }; x -= w + SHOP_GAP; }
   return spots;
+}
+/** Mép trái của các hẻm quanh dãy quán, từ hàng rào ra xa. */
+export function alleys(property: Pick<Property, 'buildings'>): { key: string; x: number }[] {
+  const spots = amenitySpots(property), ids = SHOPS.map(([id]) => id);
+  const right = (id: string) => spots[id]!.x + spots[id]!.w - EAVES;
+  const { left } = streetEnds(property);
+  return [{ key: 'hem-rao', x: right(ids[0]!) }, { key: 'hem-giua', x: right(ids[1]!) }, { key: 'hem-giat', x: right(ids[2]!) }, { key: 'hem-cuoi', x: left }];
 }
 /** Bấm vào quán hoặc mặt bằng trống, vào tầng trệt toà A, hoặc sân chơi đã xây. */
 export function amenityAt(property: Property, x: number, y: number): boolean {

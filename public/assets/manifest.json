@@ -7254,6 +7254,11 @@
    "w": 64,
    "h": 32
   },
+  "tuong-hong": {
+   "file": "tuong-hong.png",
+   "w": 14,
+   "h": 192
+  },
   "cong": {
    "file": "cong.png",
    "w": 176,
@@ -7572,6 +7577,26 @@
    "file": "tien-ich-giat-ui-0.png",
    "w": 137,
    "h": 252
+  },
+  "hem-rao": {
+   "file": "hem-rao.png",
+   "w": 44,
+   "h": 192
+  },
+  "hem-giua": {
+   "file": "hem-giua.png",
+   "w": 44,
+   "h": 192
+  },
+  "hem-giat": {
+   "file": "hem-giat.png",
+   "w": 44,
+   "h": 192
+  },
+  "hem-cuoi": {
+   "file": "hem-cuoi.png",
+   "w": 44,
+   "h": 192
   },
   "o-do": {
    "file": "o-do.png",

@@ -80,6 +80,17 @@ export function fence(): Px {
   return px;
 }
 
+/** Tường hông ở hai đầu sân, nhìn dọc theo tường: gờ ngói chạy từ tường sau ra trước, tận cùng là trụ. */
+export const SIDE_WALL_W = 14, SIDE_WALL_H = 192;
+export function sideWall(): Px {
+  const px = finePx(SIDE_WALL_W, SIDE_WALL_H), tile = R.roofTile, w = SIDE_WALL_W, face = SIDE_WALL_H - 60;
+  px.part(line(tile), (p) => p.rect(1.5, 0, w - 3, face, (x, y) => { const lap = (y + (x > w / 2 ? 5 : 0)) % 10; return Math.abs(x - w / 2) < 1.6 ? (x < w / 2 ? lift(tile[0], 0.15) : tile[0]) : lap < 0.6 ? mixHex(tile[2], tile[3], 0.5) : x > w / 2 ? tile[2] : tile[1]; }));
+  px.part(edge, (p) => p.rect(2, face, w - 4, 60, (x, y) => { const h = SIDE_WALL_H - y, k = x < 3.6 ? 0 : x > w - 4.4 ? 2 : 1; return h < 16 ? ([0xc4e2cb, 0x8dbb9f, 0x6f9d85] as const)[k]! : mixHex(CAP[k]!, SHADE, y < face + 7 ? 0.2 : 0); }));
+  px.part(line(tile), (p) => p.slab(0, face - 5, w, 7, 1.4, (_, y) => (y < face - 3 ? tile[0] : y > face ? tile[3] : tile[1]), undefined, 1, true));
+  px.part(edge, (p) => p.rect(0.5, SIDE_WALL_H - 5, w - 1, 5, (_, y) => (y < SIDE_WALL_H - 4 ? CAP[0] : CAP[2])));
+  return px;
+}
+
 /** Cổng sắt mở hai cánh. Tên khu trọ do game viết vào `GATE_SIGN`. Chân cổng ở mép dưới. */
 export const GATE_W = 176, GATE_H = 122;
 export const GATE_SIGN = { x: 20, y: 11, w: 136, h: 20 } as const;
