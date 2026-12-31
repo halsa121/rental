@@ -25,7 +25,7 @@ export function sheet(w, h, background = 0) {
       if (src[from + 3] && x + i >= 0 && x + i < w && y + j >= 0 && y + j < h) png.data.set(src.subarray(from, from + 4), to);
     }
   };
-  return { put, save: (url) => writeFileSync(url, indexed(png) ?? PNG.sync.write(png, { deflateLevel: 9 })) };
+  return { w, h, put, save: (url) => writeFileSync(url, indexed(png) ?? PNG.sync.write(png, { deflateLevel: 9 })) };
 }
 
 /** Ảnh không quá 256 màu thì ghi theo bảng màu, nhẹ hơn nhiều mà không mất gì. Nhiều màu hơn thì trả về null. */

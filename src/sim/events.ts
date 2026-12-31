@@ -62,9 +62,11 @@ export function targetsOf(state: GameState, property: Property, event: GameEvent
   return [{ side: null, roomId: null, personId: null }];
 }
 
-/** Mỗi tuần nhiều nhất một sự kiện mỗi khu trọ. Người chơi đã dặn cách xử lý thì làm luôn, chưa dặn thì chờ quyết định. */
-export function rollEvents(state: GameState, property: Property): void {
-  if (state.week < economy.events.quietWeeks) return;
+/** Mỗi tuần xét một khu trọ, và chỉ xét khi đã qua khoảng nghỉ sau sự kiện trước. Người chơi đã dặn cách xử lý thì làm luôn, chưa dặn thì chờ quyết định. */
+export function rollEvents(state: GameState, property: Property, restWeeks = 0): void {
+  const { quietWeeks } = economy.events, gapWeeks = Math.max(economy.events.gapWeeks, restWeeks), { properties, week } = state;
+  if (week < quietWeeks || properties[week % properties.length] !== property) return;
+  if (properties.some(({ eventWeeks }) => Object.values(eventWeeks).some((last) => week - last < gapWeeks))) return;
   const start = Math.floor(events.length * (state.week % 7) / 7);
   for (let i = 0; i < events.length; i++) {
     // Không bắt đầu mãi ở một chỗ, để sự kiện xếp sau trong file không bị lép vế

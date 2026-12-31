@@ -20,6 +20,10 @@ const positiveInt = z.number().int().positive();
 const timeSchema = z.strictObject({
   secondsPerWeek: z.number().positive(),
   speeds: z.array(positiveInt).min(1),
+  /** Hai sự kiện cách nhau ít nhất bấy nhiêu giây thật, kể cả khi tua nhanh. */
+  eventRestSeconds: z.number().min(0),
+  /** Vừa tự dừng xong thì trong bấy nhiêu giây thật, khách tới hỏi phòng chỉ báo tin chứ không dừng nữa. */
+  visitorRestSeconds: z.number().min(0),
   weeksPerMonth: positiveInt,
   monthsPerYear: positiveInt,
 });
@@ -133,7 +137,8 @@ const economySchema = z.strictObject({
   bankruptcy: z.strictObject({ negativeMonths: positiveInt, debtMonths: positiveInt, debtFloor: money }),
   familyLoan: z.strictObject({ amount: positiveInt, months: positiveInt }),
   /** Mấy tuần đầu chưa có sự kiện để người chơi làm quen. */
-  events: z.strictObject({ quietWeeks: money }),
+  /** Chưa tới `quietWeeks` thì yên ắng. Hai sự kiện cách nhau ít nhất `gapWeeks` tuần, tính chung mọi khu trọ. */
+  events: z.strictObject({ quietWeeks: money, gapWeeks: money }),
 });
 
 const weights = z.record(z.string(), z.number().nonnegative());

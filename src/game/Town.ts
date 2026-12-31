@@ -35,6 +35,11 @@ const TRAFFIC = [
   { y: YARD_FRONT + 50, speed: -46, every: [12_000, 30_000], cars: ['xe-dap-nu-sinh'] },
 ] as const;
 
+/** Người trong xóm đi lại, sinh hoạt nhanh gấp mấy lần ở mỗi tốc độ game: x1 là 1,4 lần, x4 gần 5 lần, x16 là 17 lần. */
+export const paceOf = (speed: number): number => 1.4 * speed ** 0.9;
+/** Xe cộ, khách qua đường không nhanh hơn mức này, nếu không thì chỉ còn là vệt nhoè. */
+const STREET_PACE = 6;
+
 const { Between } = Phaser.Math;
 /** Số ngẫu nhiên để ngắm, không dính tới mô phỏng. Phaser chỉ tạo bộ này khi game khởi động nên phải đọc lúc cần. */
 const chance = (p: number): boolean => Phaser.Math.RND.frac() < p;
@@ -133,11 +138,11 @@ export class Town {
     for (const [i, x] of [330, 880].entries()) this.drive(this.lanes[i]!, x);
   }
 
-  /** `speed` là tốc độ của game; người đi lại thong thả như thường, chỉ chuyện dọn đồ là vội theo. */
+  /** `speed` là tốc độ của game: người, xe và chuyện dọn đồ đều nhanh theo, xem `paceOf`. */
   update(ms: number, speed: number): void {
-    const hurry = 1.8 * Math.sqrt(speed);
+    const pace = paceOf(speed), hurry = pace * 1.3, street = Math.min(pace, STREET_PACE);
     for (const [key, local] of this.locals) {
-      local.walker.hurry(local.errand ? hurry * 1.2 : 1);
+      local.walker.hurry(local.errand ? hurry * 1.2 : pace);
       local.walker.update(ms);
       if (local.riding) {
         // Ngồi trong xe: đứng đợi ngoài tầm nhìn tới khi xe về
@@ -157,17 +162,18 @@ export class Town {
       } else this.stroll(local);
     }
     for (const passer of this.passers) {
-      for (const walker of passer.walkers) walker.update(ms);
+      for (const walker of passer.walkers) { walker.hurry(street); walker.update(ms); }
       if (passer.walkers.every((walker) => walker.free)) this.next(passer);
     }
     for (const { walker, y } of this.rovers) {
+      walker.hurry(street);
       walker.update(ms);
       if (!walker.free) continue;
       const { left, right } = streetEnds(this.property);
       walker.go([{ x: Between(left - 140, right + 60), y, zone: 'street' }]);
       walker.waitMs = Between(4000, 9000);
     }
-    for (const lane of this.lanes) this.flow(lane, ms);
+    for (const lane of this.lanes) this.flow(lane, ms * street);
     this.haulage.update(ms, hurry);
   }
 
@@ -179,6 +185,11 @@ export class Town {
   /** Đồ của con đã được khuân vào phòng. */
   visible(room: RoomRef, goods: Goods[]): Goods[] {
     return this.haulage.visible(room, goods);
+  }
+
+  /** Số đợt đồ đã khuân vào phòng đang dọn; null là không dọn gì. */
+  loads(room: RoomRef): number | null {
+    return this.haulage.loads(room);
   }
 
   /**
@@ -249,7 +260,7 @@ export class Town {
         tenantsOf(state, room.contract).forEach((person, i) => all.set(`${person.id}`, { ...about(person), home: { at: 'room', side, level: floor.level, slot, dx: [0, -8, 8][i % 3]! } }));
       });
     }
-    for (const { people } of applicants.slice(0, WAITING_AT_ONCE)) for (const person of people) all.set(`${person.id}`, { ...about(person), home: null });
+    for (const { people } of applicants.slice(0, WAITING_AT_ONCE)) for (const person of people) if (ageOf(person.birthWeek, state.week) >= TODDLER) all.set(`${person.id}`, { ...about(person), home: null });
     return all;
   }
 
@@ -348,7 +359,7 @@ export class Town {
   private homeStep(local: Local, home: Home): Step | null {
     const all = this.spots(home.side, home.level, home.slot), { age } = local, room = local.bedroom === null ? null : `con-${local.bedroom}`;
     // Phòng riêng của con thì chỉ đứa đó dùng. Đồ chưa chở tới thì vẫn ngủ chung với bố mẹ
-    const spots = all, mine = all.some((spot) => spot.goods === room), open = (spot: Spot) => (spot.goods?.startsWith('con-') ? spot.goods === room : !(mine && spot.do === 'sleep'));
+    const spots = all, mine = all.some((spot) => spot.goods === room), open = (spot: Spot) => !spot.waiting && (spot.goods?.startsWith('con-') ? spot.goods === room : !(mine && spot.do === 'sleep'));
     const free = (what: Spot['do'], spare = false) => spots.filter((spot) => spot.do === what && open(spot) && !!spot.spare === spare && !this.taken(local, home, spots.indexOf(spot)));
     const use = (spot: Spot | undefined, pose: string, ms: number): Step | null => (spot ? this.useSpot(home, spots.indexOf(spot), spot, pose, ms) : null);
     if (this.night() && age < CRIB_AGE && !this.babies(home).length && free('crib')[0]) return use(free('crib')[0], 'lie', 60_000);
@@ -371,7 +382,9 @@ export class Town {
 
   /** Em bé nằm trong nôi. Chưa có nôi, hoặc nôi đã có em nằm, thì nằm trên giường bố mẹ. */
   private cradle(local: Local, home: Home): Step {
-    const spots = this.spots(home.side, home.level, home.slot), beds = spots.filter((spot) => spot.do === 'baby').sort((a, b) => Number(!!b.goods) - Number(!!a.goods));
+    const spots = this.spots(home.side, home.level, home.slot), beds = spots.filter((spot) => spot.do === 'baby' && !spot.waiting).sort((a, b) => Number(!!b.goods) - Number(!!a.goods));
+    // Giường chưa khuân tới thì bố mẹ bế, không thấy bé trong cảnh
+    local.walker.conceal(!beds.length);
     if (!beds.length) return { place: home };
     const twin = Math.max(0, this.babies(home).indexOf(local)), n = Math.min(twin, beds.length - 1), bed = beds[n]!, [x, y] = bed.at;
     return this.useSpot(home, spots.indexOf(bed), { ...bed, at: [x + (twin - n) * 7, y] }, this.night() ? 'lie' : 'idle', 8000);

@@ -20,7 +20,7 @@ export interface Act {
   then?: () => void;
 }
 /** Món đồ bê theo khi đi. */
-export type Load = 'gio-do' | 'thung-do' | 'do-nem' | 'do-noi' | 'do-giuong' | 'do-tu' | 'do-quat' | 'do-trang-tri';
+export type Load = 'gio-do' | 'thung-do' | 'do-nem' | 'do-noi' | 'do-giuong' | 'do-tu' | 'do-ban' | 'do-quat' | 'do-trang-tri';
 /** Món cao hơn mức này thì ôm lệch sang bên khi đi xuống và ló ra sau lưng khi đi lên. */
 const BULKY = 24;
 
@@ -29,6 +29,9 @@ const WALK_SPEED = 27;
 const STAIR_SPEED = 21;
 /** Thang máy qua một tầng mất chừng hai giây. */
 const LIFT_SPEED = 100;
+
+/** Hoạt ảnh không chạy nhanh quá mấy lần bình thường, vì hơn nữa thì chân nhảy loạn. */
+const MAX_STRIDE = 3.5;
 
 const UMBRELLAS = ['o-do', 'o-xanh', 'o-vang'] as const;
 
@@ -106,11 +109,11 @@ export class Walker {
 
   /** Điểm (x, y) có trúng người không. Ai đang trong thang máy thì không bấm được. */
   hit(x: number, y: number): boolean {
-    if (!this.sprite.visible) return false;
+    if (!this.sprite.visible || !this.sprite.alpha) return false;
     const { x: fx, y: fy } = this.sprite;
     if (this.act?.turn && this.resting) return x > fx - 37 && x < fx + 1 && Math.abs(y - fy) < 11;
     const low = this.act?.crop && this.resting ? 19 : 0;
-    return Math.abs(x - fx) < 10 && y > fy - 45 && y < fy - low + 1;
+    return Math.abs(x - fx) < 10 && y > fy - this.head - 4 && y < fy - low + 1;
   }
 
   /** Đổi sang người khác, dùng khi đã ra khỏi màn hình. */
@@ -193,6 +196,12 @@ export class Walker {
     this.ripple?.destroy();
   }
 
+  /** Không hiện trong cảnh, ví dụ em bé đang được bế. */
+  conceal(hidden: boolean): void {
+    this.sprite.setAlpha(hidden ? 0 : 1);
+    this.shadow?.setAlpha(hidden ? 0 : 1);
+  }
+
   flip(left: boolean): this {
     this.sprite.setFlipX(left);
     return this;
@@ -205,10 +214,10 @@ export class Walker {
     this.sprite.play({ key: `${this.key}:${next}`, startFrame: anyFrame ? Phaser.Math.Between(0, this.poses.get(next)! - 1) : 0 });
   }
 
-  /** Vội thì chân cũng bước nhanh theo. */
+  /** Vội thì chân cũng bước nhanh theo, nhưng chỉ tới mức mắt còn nhìn kịp. */
   hurry(times: number): void {
     this.rush = times;
-    this.sprite.anims.timeScale = times;
+    this.sprite.anims.timeScale = Math.min(times, MAX_STRIDE);
   }
 
   update(ms: number): void {

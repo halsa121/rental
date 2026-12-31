@@ -9,6 +9,8 @@ export interface SpriteInfo {
   lamp?: [number, number];
   /** Góc trên trái của miếng hình đặt chồng lên hình phòng. */
   at?: [number, number];
+  /** Bốn đợt đồ khuân vào phòng: chỗ đặt trong hình phòng (đơn vị cảnh) và khung trong hình gộp (điểm ảnh). Khung thứ n tên là `${n}`. */
+  loads?: { at: [number, number]; frame: [number, number, number, number] }[];
   /** Giữa lối ra vào của hình phòng. */
   door?: number;
   /** Chỗ khách nấu ăn, học, ngủ… trong phòng, hoặc chỗ giặt phơi ở khu chung. */
@@ -29,6 +31,8 @@ export interface Spot {
   spare?: boolean;
   /** Chỗ này thuộc món đồ sắm cho con, xem `Goods` trong Haulage.ts. */
   goods?: string;
+  /** Đồ chưa khuân tới nên chưa dùng được. */
+  waiting?: boolean;
 }
 
 type Anims = Record<string, { from: number; frames: number; fps: number }>;
@@ -87,6 +91,11 @@ export function preloadAll(scene: Phaser.Scene, manifest: Manifest): void {
   const { frameW: frameWidth, frameH: frameHeight, people } = manifest.character;
   for (const [name, file] of Object.entries(people)) scene.load.spritesheet(personKey(name), assetUrl(file), { frameWidth, frameHeight });
   for (const [name, mover] of Object.entries(manifest.movers)) scene.load.spritesheet(personKey(name), assetUrl(mover.file), { frameWidth: mover.frameW, frameHeight: mover.frameH });
+}
+
+/** Cắt các hình gộp thành từng khung. */
+export function cutLoads(scene: Phaser.Scene, manifest: Manifest): void {
+  for (const [key, { loads = [] }] of Object.entries(manifest.sprites)) loads.forEach(({ frame: [x, y, w, h] }, i) => scene.textures.get(key).add(`${i}`, 0, x, y, w, h));
 }
 
 export const personKey = (name: string): string => `nguoi:${name}`;

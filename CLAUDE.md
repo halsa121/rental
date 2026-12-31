@@ -30,6 +30,7 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - `state.people` giữ cả người đã đi và đã mất, tra bằng `findPerson`; người đang ở lấy từ `residents`. Quan hệ luôn ghi hai chiều, đổi tình trạng qua các hàm ở `sim/people.ts`.
 - Tin có `stop` làm game tự dừng: `money` và `event` luôn dừng, `visitors` thì người chơi tắt được.
 - Sự kiện chỉ khai báo ở `data/events.json`; có `room` thì mới dùng được {phong}, {ten}. Thêm sự kiện thì `tests/events.test.ts` tự chạy đủ mọi lựa chọn; nếu điều kiện lạ thì thêm cách dựng cảnh vào `stage()`.
+- Khoảng nghỉ giữa hai sự kiện nằm ở `events.gapWeeks` (`data/economy.json`) và `eventRestSeconds` (`data/time.json`, giờ thật, `session.ts` đổi ra tuần theo tốc độ).
 - Còn `state.pending` thì `tick` không làm gì. Vòng lặp `tick` trong test phải dùng `live()` ở `tests/giup.ts`, nếu không ván sẽ đứng yên mà test không báo.
 - Thêm quy tắc dữ liệu mới thì thêm kiểm tra vào `sim/invariants.ts`.
 - Mục tiêu khai báo ở `data/goals.json`; `kind` mới thì thêm cách đo vào `MEASURES` (`sim/goals.ts`) và chữ tiến độ vào `TEXTS` (`ui/goals.ts`). Thưởng ghi dòng `goalReward`, là của chung nên không nằm trong phần của khu trọ nào.
@@ -49,8 +50,9 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - Hình có 2 điểm ảnh mỗi đơn vị, nên chỉ zoom 1, 2, 4. Ở zoom 1 phải lọc LINEAR, nếu không nét mảnh bị rụng.
 - Đừng xoá cả thư mục `public/assets/` khi `npm run dev` đang chạy: Vite sẽ trả về trang HTML thay cho hình.
 - Đồ của con là miếng hình đặt chồng lên hình phòng (`noi-*`, `phong-con-*`), cắt bằng `patches` ở `art/ve/phong-cap.ts`, có toạ độ `at` và `spots` riêng trong manifest. Hình phòng gốc đổi thì chạy lại `npm run art` là khớp.
-- Cảnh xe chở đồ và thợ khuân ở `src/game/Haulage.ts` chỉ hoãn lúc đồ hiện hình. Đông quá, chờ lâu, bão, ngập, đào đường thì bỏ cảnh và đồ hiện ngay.
+- Cảnh xe chở đồ và thợ khuân ở `src/game/Haulage.ts` chỉ hoãn lúc đồ hiện hình: `loads(room)` là phòng đã có mấy đợt đồ (0-4), chỗ nằm ngồi của đồ chưa tới thì mang `waiting`. Đông quá, chờ lâu, bão, ngập, đào đường thì bỏ cảnh và đồ hiện ngay.
 - Kịch bản thử hoạt ảnh thì đọc `khuTro.scene.town.locals`: `walker.pose`, `walker.load`, `plan`.
+- Tốc độ đi của người theo `paceOf(speed)` ở `Town.ts`; thêm tốc độ game thì xem lại hàm này và `MAX_STRIDE` ở `Walker.ts`.
 - `Phaser.Math.RND` chỉ có sau khi game khởi tạo, nên đọc lúc cần, đừng gán ở đầu file.
 - `src/debug.ts` chỉ được gọi sau `import.meta.env.DEV`.
 - Chữ trong canvas phải qua `createPixelText`; điểm của VT323 không vuông nên cần kéo ngang 1,25 lần.
@@ -68,7 +70,7 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - Tầng mới được giao 2 phòng, các ô còn lại xây dần. Không đổi loại sàn sau khi xây. Mỗi toà tối đa 8 tầng ở.
 - Sofa quay lưng ra ngoài, mặt vào tivi.
 - Người lớn tối đa phụ thuộc cả hạng lẫn cấp phòng: dùng `maxAdults(size, level)`.
-- Một tuần là 6 giây ở x1. Một ngày đêm trên màn hình là một tháng trong game, chỉ để ngắm.
+- Tốc độ game x1, x2, x4, x8, x16. Một tuần là 6 giây ở x1. Một ngày đêm trên màn hình là một tháng trong game, chỉ để ngắm.
 - Phá sản: tiền âm 3 lần chốt tháng liên tiếp, hoặc nợ quá 3 tháng doanh thu. Vay gia đình một lần để cứu.
 - Tiền thuê đất trả cố định mỗi tháng theo khu vực, để phòng trống thì lỗ thật.
 - Tiền cọc giữ riêng, không tiêu được. Giá mới chỉ áp dụng khi ký mới hoặc gia hạn.
@@ -77,4 +79,6 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - Mỗi khu vực mở được một khu trọ, khu sau đắt hơn 60%. Tiền và sổ dùng chung; khách, danh tiếng, thời tiết, tiện ích, quản lý thì riêng.
 - 5 tiện ích, 3 cấp. Quán ăn, tạp hoá, giặt ủi là nhà riêng ngoài hàng rào bên trái cổng; tầng trệt chỉ để xe và giữ xe, không đặt quán; sân chơi trong sân. Quản lý ký theo giá niêm yết, việc đã giao thì game không dừng lại hỏi.
 - Sau khoảng năm 22, mở đủ ba khu trọ thì hết chỗ tiêu tiền. Tu sửa định kỳ chưa làm, hỏi chủ dự án trước khi thêm.
+- Nhân vật theo bảng mẫu của chủ dự án (tóc nâu đậm, mi mắt đậm, đồng phục), cỡ người theo sáu lứa tuổi, xem `ASSETS.md`. Quần áo mới thêm vào `COSTUMES` ở `art/ve/trang-phuc.ts`.
+- Phòng trống không có đồ của khách; khách dọn tới thì đồ hiện dần theo từng chuyến khuân.
 - PNG tự xuất từ `art/ve/`. Không dùng pixelart.studio nữa.

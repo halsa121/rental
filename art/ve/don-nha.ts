@@ -79,6 +79,16 @@ export const CARRIED: Record<string, () => Px> = {
     px.part(line(c), (p) => p.slab(1, 1, 18, 24, 1, (i, j) => (j < 3 ? lift(c[0], 0.35) : (j - 3) % 7.3 < 0.9 ? c[3] : i < 3 ? c[0] : i > 16.5 ? c[2] : c[1]), undefined, 1, true));
     for (const j of [6.4, 13.7, 21]) px.slab(8.4, j, 3.2, 1.2, 0.5, R.gold[2]);
   }),
+  // Bàn gấp chân, hai ghế đẩu xếp trên mặt bàn
+  'do-ban': small(28, 25, (px) => {
+    const c = R.wood as unknown as Five;
+    for (const [x, tint] of [[5, R.blue], [15, R.red]] as const) {
+      px.part(line(IRON), (p) => { for (const i of [x + 1, x + 6]) p.slab(i, 1, 1.4, 6, 0.4, IRON[1]); });
+      px.part(line(tint), (p) => p.slab(x, 6, 8.4, 3, 1, (i) => (i < x + 2 ? lift(tint[0]!, 0.3) : tint[0]!), undefined, 1, true));
+    }
+    px.part(line(IRON), (p) => { for (const i of [4, 21.6]) p.slab(i, 14, 2.2, 10, 0.6, (u) => (u < i + 1 ? IRON[0] : IRON[2])); });
+    px.part(line(c), (p) => p.slab(1, 9.5, 26, 5, 1, (i, j) => (j < 11 ? lift(c[0], 0.3) : j > 13.2 ? c[3] : (i + j) % 7 < 0.8 ? c[2] : c[1]), undefined, 1, true));
+  }),
   'do-quat': small(16, 28, (px) => {
     const c = PLASTIC;
     px.part(line(IRON), (p) => { p.slab(7, 13, 2, 11, 0.6, c[1]); p.ellipse(8, 25.4, 5.6, 1.8, IRON[1]); });

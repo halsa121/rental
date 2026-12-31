@@ -1,6 +1,8 @@
 {
   "secondsPerWeek": 6,
-  "speeds": [1, 2, 4],
+  "speeds": [1, 2, 4, 8, 16],
+  "eventRestSeconds": 12,
+  "visitorRestSeconds": 5,
   "weeksPerMonth": 4,
   "monthsPerYear": 12
 }

@@ -26,10 +26,13 @@ export const PLAIN: Look = { floor: 'gach-tau', upper: [0xfbf0d8, 0xf5e4c2, 0xe9
 
 /** Người đứng trong phòng: `x` là giữa hai bàn chân, `depth` là khoảng cách tới tường sau. */
 export interface Guest { who: Figure; x: number; depth: number; flip?: boolean }
-/** Người trong phòng; `null` là phòng đang trống, chỉ còn đồ gắn liền. */
-export type Guests = readonly Guest[] | null;
-/** `when` là chỉ vẽ khi phòng có khách (đồ khách mang tới) hoặc chỉ khi trống. */
-export interface Item { base: number; when?: 'co-khach' | 'trong'; draw: (px: Px) => void }
+/** Đồ khách chở tới, khuân vào theo bốn đợt: 1 giường nệm, 2 tủ và bàn làm việc, 3 bàn ghế phòng khách, 4 đồ lặt vặt. */
+export const ALL_IN = 4;
+/** Người trong phòng đã đủ đồ; một số là đang dọn, mới khuân xong bấy nhiêu đợt; `null` là phòng trống treo biển cho thuê. */
+export type Guests = readonly Guest[] | number | null;
+export const loadsIn = (guests: Guests): number => (guests === null ? 0 : typeof guests === 'number' ? guests : ALL_IN);
+/** `part` là đợt khuân vào; không có là đồ gắn liền với phòng, lúc nào cũng thấy. `sign` là chỉ có khi phòng treo biển cho thuê. */
+export interface Item { base: number; part?: number; sign?: true; draw: (px: Px) => void }
 
 /** Sàn gỗ: ván dài so le; `go-xuong-ca` là ván lát xương cá của phòng cao cấp. */
 function plankTone(kind: Finish, x: number, v: number): Hex {
@@ -140,23 +143,26 @@ function bathWalls(px: Px, b: Bath, look: Look): void {
   px.part(line(R.gold), (p) => p.ellipse(gx - 5.6, foot - 2.4, 0.7, 0.7, R.gold[0]));
 }
 
-export function compose(w: number, look: Look, door: number, bath: Bath, wall: (px: Px, empty: boolean) => void, items: Item[], guests: Guests, sign: Item = rentSignAt(Math.min(door + 29, w - 34))): Px {
-  const empty = guests === null;
+export function compose(w: number, look: Look, door: number, bath: Bath, wall: (px: Px, empty: boolean, loads: number) => void, items: Item[], guests: Guests, sign: Item = rentSignAt(Math.min(door + 29, w - 34))): Px {
+  const loads = loadsIn(guests), empty = loads < ALL_IN;
   const px = finePx(w, ROOM_H);
   shell(px, w, look);
-  wall(px, empty);
+  wall(px, empty, loads);
   bathInside(px, bath);
   const all: Item[] = [...items, sign, { base: WALL + bath.depth, draw: (p) => bathWalls(p, bath, look) },
-    ...(guests ?? []).map((g): Item => ({ base: WALL + g.depth, draw: (p) => { const { image, footX, footY, scale } = g.who; shadow(p, g.x, WALL + g.depth - 0.5, 10 * scale, 2.8 * scale, 0.42); p.blit(image, g.x - (g.flip ? image.w - footX : footX), WALL + g.depth - footY, g.flip); } }))];
-  all.filter(({ when }) => !when || when === (empty ? 'trong' : 'co-khach')).sort((a, b) => a.base - b.base).forEach((i) => i.draw(px));
+    ...(Array.isArray(guests) ? (guests as readonly Guest[]) : []).map((g): Item => ({ base: WALL + g.depth, draw: (p) => { const { image, footX, footY, scale } = g.who; shadow(p, g.x, WALL + g.depth - 0.5, 10 * scale, 2.8 * scale, 0.42); p.blit(image, g.x - (g.flip ? image.w - footX : footX), WALL + g.depth - footY, g.flip); } }))];
+  all.filter(({ part = 0, sign }) => part <= loads && (!sign || guests === null)).sort((a, b) => a.base - b.base).forEach((i) => i.draw(px));
   frame(px, w, door);
   return px;
 }
 export const at = (depth: number, draw: (px: Px, base: number) => void): Item => ({ base: WALL + depth, draw: (px) => draw(px, WALL + depth) });
-export const own = (depth: number, draw: (px: Px, base: number) => void): Item => ({ ...at(depth, draw), when: 'co-khach' });
+/** Đồ khuân vào ở đợt `part`. */
+export const bring = (part: number, depth: number, draw: (px: Px, base: number) => void): Item => ({ ...at(depth, draw), part });
+/** Đồ lặt vặt của khách, vào sau cùng. */
+export const own = (depth: number, draw: (px: Px, base: number) => void): Item => bring(ALL_IN, depth, draw);
 /** Phòng trống có biển cho thuê dựng cạnh cửa và cây chổi tựa tường. */
-export const rentSignAt = (x: number, depth = 88): Item => ({ ...at(depth, (px, y) => rentSign(px, x, y)), when: 'trong' });
-export const broomAt = (x: number): Item => ({ ...at(4, (px, y) => broom(px, x, y)), when: 'trong' });
+export const rentSignAt = (x: number, depth = 88): Item => ({ ...at(depth, (px, y) => rentSign(px, x, y)), sign: true });
+export const broomAt = (x: number): Item => ({ ...at(4, (px, y) => broom(px, x, y)), sign: true });
 /** Vệt nắng từ cửa sổ rơi xuống sàn. */
 export const sun = (px: Px, x: number, w: number, depth: number): void => { for (const [s, a] of [[0, 0.12], [2, 0.12]] as const) px.tintPoly([[x + 6 + s, WALL + depth + s], [x + w + 6 - s, WALL + depth + s], [x + w + 18 - s, WALL + depth + 26 - s], [x + 18 + s, WALL + depth + 26 - s]], 0xfff3c4, a); };
 
@@ -175,12 +181,12 @@ export function smallLevel1(guests: Guests = [], sleepers: readonly Figure[] = [
     sun(px, 4, 24, 34);
   }, [
     broomAt(44),
-    own(32, (px, y) => floorMattress(px, 5, y, 45, 29, sleepers[0])),
+    bring(1, 32, (px, y) => floorMattress(px, 5, y, 45, 29, sleepers[0])),
     own(51, (px, y) => boxFan(px, 6, y)),
-    own(76, (px, y) => lowTable(px, 6, y)),
+    bring(3, 76, (px, y) => lowTable(px, 6, y)),
     ...cribItem(baby, 1),
     own(53, (px, y) => laundryBasket(px, 63, y)),
-    own(80, (px, y) => suitcase(px, 74, y)),
+    bring(2, 80, (px, y) => suitcase(px, 74, y)),
     own(84, (px, y) => { doormat(px, 32, y + 1, 20, R.flame); slippers(px, 56, y + 1, R.blue[1]); }),
   ], guests);
 }
@@ -191,13 +197,13 @@ export function smallLevel5(guests: Guests = [], sleepers: readonly Figure[] = [
     tubeLight(px, 60, 8, 26); wallFan(px, 85, 20); if (!empty) wallShelf(px, 57, 27, 18); windowBars(px, 20, 5, 26, 18, R.pinkCloth);
     sun(px, 24, 24, 52);
   }, [
-    own(28, (px, y) => { px.tintPoly([[3, WALL - 4], [53, WALL - 4], [53, WALL + 34], [3, WALL + 34]], SHADE, 0.13); studyDesk(px, 18, y, 32); }),
-    own(40, (px, y) => deskChair(px, 33, y, R.leafCool)),
+    bring(2, 28, (px, y) => { px.tintPoly([[3, WALL - 4], [53, WALL - 4], [53, WALL + 34], [3, WALL + 34]], SHADE, 0.13); studyDesk(px, 18, y, 32); }),
+    bring(3, 40, (px, y) => deskChair(px, 33, y, R.leafCool)),
     ...cribItem(baby, 5),
-    { base: WALL + 41, draw: (px) => loft(px, 3, 53, WALL, 41, 47, sleepers) },
+    { base: WALL + 41, draw: (px) => loft(px, 3, 53, WALL, 41, 47, sleepers, loadsIn(guests) > 0) },
     at(66, (px, y) => ladder(px, 5, y, WALL + 41 - 47)),
     at(54, (px, y) => kitchen(px, 52, y, 24, { sink: true })),
-    own(91, (px, y) => clothWardrobe(px, 5, y, 16, 27, R.purple)),
+    bring(2, 91, (px, y) => clothWardrobe(px, 5, y, 16, 27, R.purple)),
     own(89, (px, y) => shoeRack(px, 77, y)),
     own(66, (px, y) => laundryBasket(px, 84, y, R.blue)),
     own(54, (px, y) => waterJug(px, 46, y)),

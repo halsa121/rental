@@ -6,7 +6,7 @@ import {
   BRASS, CREAM, WALNUT, airCon, awning, bookcase, coffeeTable, dryingRack, floorLamp, fridge, glassWindow, hangingPlant, ironCot, kitchenSet, ledPanel, ledStrip, officeChair, pendant, picture, purifier,
   rattanBasket, router, rug, sconce, shoeCabinet, sideChair, slats, sofa, tallPlant, television, tvStand, wardrobe, washer, waterCooler, woodBed, workDesk, type KitchenItem,
 } from './noi-that';
-import { CHIN, EDGE, FRESH, LOW, QUILT_CUT, WALL, at, broomAt, compose, floorTone, glazed, marble, own, rentSignAt, sun, wetFloor, type Finish, type Guests, type Item, type Look, type Spot } from './phong';
+import { ALL_IN, CHIN, EDGE, FRESH, LOW, QUILT_CUT, WALL, at, bring, broomAt, compose, loadsIn, floorTone, glazed, marble, own, rentSignAt, sun, wetFloor, type Finish, type Guests, type Item, type Look, type Spot } from './phong';
 import { CRIB_RAIL, KID_STYLES, crib, kidBed, kidRug, kidWall, teddy, toyShelf, type KidStyle } from './phong-con';
 import { hash2, mixHex, smoothNoise, type Px } from './px';
 import { R } from './ramps';
@@ -148,9 +148,9 @@ function washCorner(px: Px, a: number, b: number, L: number, { from }: Flat, emp
   } else { tap(px, a + 8, WALL - 13); if (!empty) { basin(px, a + 11, WALL + 14, R.red, true); basin(px, a + 20, WALL + 32, R.blue, false); } }
 }
 
-/** Vẽ một căn ở cấp `L`. Đồ chủ trọ sắm dùng `at`, đồ khách mang tới dùng `own`. */
+/** Vẽ một căn ở cấp `L`. Đồ gắn liền dùng `at`, đồ khuân vào khi có khách dùng `bring`, đồ lặt vặt dùng `own`. */
 export function paintFlat(size: FlatSize, L: number, guests: Guests, { crib: baby = false, kid }: Extras = {}): Px {
-  const flat = FLATS[size], { w, from, main, bath, spares, wash } = flat, full = guests !== null, small = size === 'nho', wide = flat.dining;
+  const flat = FLATS[size], { w, from, main, bath, spares, wash } = flat, full = loadsIn(guests) === ALL_IN, small = size === 'nho', wide = flat.dining;
   const has = (what: keyof Flat['from']) => L >= from[what];
   const wood = L >= 7, lux = L === 10, stone = has('stone'), cozy = has('cozy'), timber = lux ? WALNUT : PINE, desk = lux ? WALNUT : OAK;
   const look: Look = { floor: lux ? 'go-xuong-ca' : wood ? 'san-go' : 'gach-men', upper: lux ? LUX : wood ? ROSE : FRESH.upper, lower: null, worn: false };
@@ -164,7 +164,7 @@ export function paintFlat(size: FlatSize, L: number, guests: Guests, { crib: bab
   const inMain = main - EDGE;
   return compose(w, look, flat.door, {
     x0: bath.x0, x1: w - EDGE, depth: bath.depth, gap: bath.gap, tiled: stone ? 50 : 34, fresh: L >= 3 || size === 'lon', mirror: true, towel: L >= 2, heater: has('air'), led: stone, glass: stone && w > 200, stone, trim: lux,
-  }, (px, empty) => {
+  }, (px, empty, loads) => {
     paint(px, EDGE, main, lux ? LUX : wood ? SKY : SAGE, look.floor);
     for (const [i, [a, b]] of spares.entries()) {
       if (i !== kid?.room) { bareRoom(px, a, b); continue; }
@@ -184,7 +184,7 @@ export function paintFlat(size: FlatSize, L: number, guests: Guests, { crib: bab
     const broad = right - left > 80;
     if (wood) ledPanel(px, mid - (broad ? 34 : 9), 5, 16); else tubeLight(px, mid - 15, 6, 30);
     if (broad) { if (wood) glassWindow(px, left + 8, 12, 32, 21, drape, 3); else windowBars(px, left + 8, 12, 30, 24, drape); }
-    if (small && has('tv')) television(px, left + 6, 22, 26, 15);
+    if (small && has('tv') && loads > 2) television(px, left + 6, 22, 26, 15);
     else if (wood) picture(px, broad ? left + 47 : left + 6, 14, 22, 14, timber);
     else if (!empty) { if (small && L < 3) hooks(px, left + 6, 22); else wallShelf(px, broad ? left + 52 : left + 8, 28, 20); }
     if (wood && !small) router(px, right - 14, 27);
@@ -198,29 +198,29 @@ export function paintFlat(size: FlatSize, L: number, guests: Guests, { crib: bab
     ...(kid ? kidItems(spares[kid.room]!, KID_STYLES[kid.style]!, timber) : []),
     ...(baby ? [at(CRIB.base, (px, y) => crib(px, CRIBS[size].x, y, CRIB.w, timber))] : []),
     // Phòng ngủ chính: nệm hoặc giường sắt, rồi giường gỗ
-    has('bed') ? at(52, (px, y) => woodBed(px, bx, y, bw, small ? 38 : 40, { wood: timber, quilt: lux ? LINEN : cozy ? TERRA : wood ? MOSS : DUSK, thick: lux ? 2 : 0, padded: stone, trim: lux }))
-      : spares.length ? at(52, (px, y) => doubleBed(px, bx, y, bw, 40))
-      : L >= 4 ? at(48, (px, y) => ironCot(px, 5, y, 45, 29)) : own(48, (px, y) => floorMattress(px, 5, y, small || baby ? 45 : 52, 29)),
-    ...(baby && !CRIBS[size].closet ? [at(91, (px, y) => shoeCabinet(px, 24, y, 12, timber))] : [has('bed') || spares.length ? at(15, (px, y) => wardrobe(px, cx, y, cw, small ? 38 : 42, { wood: timber, mirror: L >= 3, glass: lux && !small, trim: lux })) : at(15, (px, y) => clothWardrobe(px, cx, y, cw, small ? 36 : 40, full ? (L >= 2 ? R.blue : R.purple) : R.floorGrey))]),
+    has('bed') ? bring(1, 52, (px, y) => woodBed(px, bx, y, bw, small ? 38 : 40, { wood: timber, quilt: lux ? LINEN : cozy ? TERRA : wood ? MOSS : DUSK, thick: lux ? 2 : 0, padded: stone, trim: lux }))
+      : spares.length ? bring(1, 52, (px, y) => doubleBed(px, bx, y, bw, 40))
+      : L >= 4 ? bring(1, 48, (px, y) => ironCot(px, 5, y, 45, 29)) : bring(1, 48, (px, y) => floorMattress(px, 5, y, small || baby ? 45 : 52, 29)),
+    ...(baby && !CRIBS[size].closet ? [bring(2, 91, (px, y) => shoeCabinet(px, 24, y, 12, timber))] : [has('bed') || spares.length ? bring(2, 15, (px, y) => wardrobe(px, cx, y, cw, small ? 38 : 42, { wood: timber, mirror: L >= 3, glass: lux && !small, trim: lux })) : bring(2, 15, (px, y) => clothWardrobe(px, cx, y, cw, small ? 36 : 40, full ? (L >= 2 ? R.blue : R.purple) : R.floorGrey))]),
     // Lối đi trước phòng ngủ: bàn làm việc, hoặc đồ lặt vặt
-    ...(has('desk') ? [at(80, (px, y) => workDesk(px, 10, y, size === 'nhoRong' ? 36 : Math.min(44, flat.mainDoor - 22), { full, wood: desk, monitor: wood, trim: lux })), at(91, (px, y) => (wood ? officeChair(px, 28, y, stone) : deskChair(px, 26, y, R.leafCool)))]
+    ...(has('desk') ? [bring(2, 80, (px, y) => workDesk(px, 10, y, size === 'nhoRong' ? 36 : Math.min(44, flat.mainDoor - 22), { full, wood: desk, monitor: wood, trim: lux })), bring(2, 91, (px, y) => (wood ? officeChair(px, 28, y, stone) : deskChair(px, 26, y, R.leafCool)))]
       : small ? [L >= 6 ? own(88, (px, y) => shoeRack(px, 8, y)) : own(84, (px, y) => boxFan(px, 8, y))] : [own(84, (px, y) => boxFan(px, 12, y))]),
     ...(!small && !has('air') ? [own(spares.length ? 82 : 34, (px, y) => standFan(px, spares.length ? flat.door - 14 : right - 8, y))] : []),
-    ...(cozy && !small ? [at(84, (px, y) => floorLamp(px, main + 6, y))] : []),
-    ...(spares.length > 0 && L >= 2 ? [at(90, (px, y) => shoeCabinet(px, main + (cozy ? 18 : 10), y, 22, timber))] : []),
-    ...(spares.length > 1 && L >= 5 ? [at(91, (px, y) => bookcase(px, main + 60, y, 26, 26, timber))] : []),
-    ...(size === 'nhoRong' && cozy ? [at(91, (px, y) => bookcase(px, 162, y, 18, 26, timber))] : []),
+    ...(cozy && !small ? [own(84, (px, y) => floorLamp(px, main + 6, y))] : []),
+    ...(spares.length > 0 && L >= 2 ? [own(90, (px, y) => shoeCabinet(px, main + (cozy ? 18 : 10), y, 22, timber))] : []),
+    ...(spares.length > 1 && L >= 5 ? [bring(2, 91, (px, y) => bookcase(px, main + 60, y, 26, 26, timber))] : []),
+    ...(size === 'nhoRong' && cozy ? [bring(2, 91, (px, y) => bookcase(px, 162, y, 18, 26, timber))] : []),
     // Phòng khách: bàn ăn, rồi sofa và tivi
     ...(has('fridge') ? [at(16, (px, y) => fridge(px, fx, y, fw, small ? 32 : 40, lux ? CREAM : undefined))] : []),
     ...(has('sofa') ? [
-      ...(wood || L >= from.tv ? [at(0.5, (px) => rug(px, sx - 5, WALL + (small ? 20 : 26), Math.min(sw + 11, right - sx + 4), small ? 40 : 42, lux ? LINEN : wood ? TERRA : five(R.pinkCloth)))] : []),
-      at(small ? 32 : 36, (px, y) => coffeeTable(px, sx + sw / 2 - (small ? 10 : 12), y, small ? 19 : 24, timber, full, lux)), at(small ? 55 : 62, (px, y) => sofa(px, sx, y, sw, lux ? MOSS : cozy ? MOSS : wood ? DUSK : TERRA)),
-    ] : small ? [own(38, (px, y) => lowTable(px, tx, y, tw, 14)), own(20, (px, y) => stool(px, tx + 12, y, R.blue))]
-      : [at(44, (px, y) => diningTable(px, tx, y, tw, 16, full)), at(24, (px, y) => stool(px, tx + 9, y, R.red)), at(24, (px, y) => stool(px, tx + tw - 9, y, R.blue))]),
-    ...(has('tv') && !small ? [at(16, (px, y) => tvStand(px, vx, y, vw, Math.min(34, vw - 6), timber, stone, lux))] : []),
-    ...(wide && has('sofa') ? [at(88, (px, y) => diningTable(px, wide[0], y, wide[1], 17, full)), at(82, (px, y) => sideChair(px, wide[0] - 7, y, 1, R.leafCool, timber)), at(85, (px, y) => sideChair(px, wide[0] + wide[1] + 6, y, -1, R.leafCool, timber))] : []),
-    ...(cozy ? [at(wash ? 62 : 91, (px, y) => tallPlant(px, wash ? right - 5 : small ? 116 : 191, y, small || size === 'vua' ? 0.62 : 0.75))] : []),
-    ...(wash && L >= 9 ? [at(40, (px, y) => purifier(px, right - 4, y))] : []),
+      ...(wood || L >= from.tv ? [bring(3, 0.5, (px) => rug(px, sx - 5, WALL + (small ? 20 : 26), Math.min(sw + 11, right - sx + 4), small ? 40 : 42, lux ? LINEN : wood ? TERRA : five(R.pinkCloth)))] : []),
+      bring(3, small ? 32 : 36, (px, y) => coffeeTable(px, sx + sw / 2 - (small ? 10 : 12), y, small ? 19 : 24, timber, full, lux)), bring(3, small ? 55 : 62, (px, y) => sofa(px, sx, y, sw, lux ? MOSS : cozy ? MOSS : wood ? DUSK : TERRA)),
+    ] : small ? [bring(3, 38, (px, y) => lowTable(px, tx, y, tw, 14)), bring(3, 20, (px, y) => stool(px, tx + 12, y, R.blue))]
+      : [bring(3, 44, (px, y) => diningTable(px, tx, y, tw, 16, full)), bring(3, 24, (px, y) => stool(px, tx + 9, y, R.red)), bring(3, 24, (px, y) => stool(px, tx + tw - 9, y, R.blue))]),
+    ...(has('tv') && !small ? [bring(3, 16, (px, y) => tvStand(px, vx, y, vw, Math.min(34, vw - 6), timber, stone, lux))] : []),
+    ...(wide && has('sofa') ? [bring(3, 88, (px, y) => diningTable(px, wide[0], y, wide[1], 17, full)), bring(3, 82, (px, y) => sideChair(px, wide[0] - 7, y, 1, R.leafCool, timber)), bring(3, 85, (px, y) => sideChair(px, wide[0] + wide[1] + 6, y, -1, R.leafCool, timber))] : []),
+    ...(cozy ? [own(wash ? 62 : 91, (px, y) => tallPlant(px, wash ? right - 5 : small ? 116 : 191, y, small || size === 'vua' ? 0.62 : 0.75))] : []),
+    ...(wash && L >= 9 ? [own(40, (px, y) => purifier(px, right - 4, y))] : []),
     // Bếp và cửa ra vào
     at(bath.depth + (small ? 16 : 14), (px, y) => kitchenSet(px, kx, y, kw, full || L >= 3 ? food : kw < 36 ? ['sink', 'gap'] : ['sink', 'gap', 'gap'], has('cabinet') ? { front: lux ? 'wood' : 'cream', rack: 'cabinet', hood: kw > 38, trim: lux } : has('rack') ? { front: 'tile', rack: 'shelf' } : { front: 'tile' })),
     ...(wash && wood ? [own(wide ? 16 : 88, (px, y) => waterCooler(px, wide ? fx - 8 : wash + 10, y))] : small ? [] : [own(86, (px, y) => waterJug(px, w - 11, y))]),
@@ -252,7 +252,7 @@ export function flatSpots(size: FlatSize, L: number): Spot[] {
 }
 
 /** Chỗ ngủ và chơi của con khi đã sắm đồ, xem `Spot`. `CRIB_TOP`: đỉnh đầu người nằm nôi cao hơn chân nôi bấy nhiêu. */
-const CRIB_TOP = 24, BABY = { top: 34.5, tall: 19.9 }, CHILD = { top: 19, tall: 35.4 };
+const CRIB_TOP = 24, BABY = { top: 39, tall: 15.4 }, CHILD = { top: 25, tall: 29.4 };
 /** `x` là mép trái nôi, `base` là độ sâu của chân nôi. */
 export function cribSpots(x: number, base: number, via: readonly [number, number]): Spot[] {
   const mid = x + CRIB.w / 2, seen = CRIB_TOP - CRIB_RAIL;

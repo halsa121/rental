@@ -12,9 +12,9 @@ export function rows(pairs: readonly (readonly [string, string | Node])[]): HTML
   return el('dl', {}, ...pairs.flatMap(([term, value]) => [el('dt', {}, term), el('dd', {}, value)]));
 }
 
-/** Nửa người trên, cắt từ khung hình đầu của nhân vật. Trẻ em thấp hơn nên lấy khung thấp hơn. */
+/** Nửa người trên, cắt từ khung hình đầu của nhân vật. Trẻ em thấp hơn nên lấy khung thấp hơn, dưới 7 tuổi thì phóng to gấp đôi. */
 export function portrait(person: Person, age: number): HTMLElement {
-  const box = el('span', { className: age < 13 ? 'portrait low' : 'portrait', role: 'img', aria: { label: `Hình ${person.name}` } });
+  const box = el('span', { className: `portrait ${age < 2 ? 'big baby' : age < 4 ? 'big toddler' : age < 7 ? 'big' : age < 13 ? 'kid' : age < 18 ? 'teen' : ''}`.trim(), role: 'img', aria: { label: `Hình ${person.name}` } });
   box.style.backgroundImage = `url("${assetUrl(`nguoi/${person.look}.png`)}")`;
   return box;
 }

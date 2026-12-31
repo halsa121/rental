@@ -1,8 +1,9 @@
 import type Phaser from 'phaser';
+import { floors } from '../data';
 import { hasCrib } from '../sim/home';
-import { roomsOf, tenantsOf, type Contract, type GameState, type Property, type Side } from '../sim/state';
+import { roomsOf, tenantsOf, type Contract, type GameState, type Property, type Room, type Side } from '../sim/state';
 import { stripOf, type Manifest } from './assets';
-import { DEPTH, GATE_WAY } from './layout';
+import { ALL_IN, DEPTH, GATE_WAY } from './layout';
 import type { Place, Waypoint } from './routes';
 import type { Outdoors } from './Weather';
 import { Walker, type Load } from './Walker';
@@ -50,6 +51,8 @@ interface Job {
   contractId: number;
   goods: string[];
   items: Load[];
+  /** Đã khuân xong mấy món. */
+  done: number;
   /** Đã chờ, hoặc đã làm, bao lâu. */
   ms: number;
 }
@@ -64,8 +67,11 @@ const PORTERS = ['anhKhuan', 'chuKhuan'];
 /** Đơn vị cảnh mỗi giây. */
 const TRUCK_SPEED = 150;
 /** Mỗi lúc một xe. Chờ quá lâu hoặc quá đông thì khỏi diễn, đồ hiện ngay; mua đồ cho con là chuyện hiếm nên đợi lâu hơn. */
-const QUEUE = 3, PATIENCE_MS: Record<Kind, number> = { in: 80_000, out: 80_000, buy: 400_000 }, BUYER_MS = 200_000, TOO_LONG_MS = 700_000, SHOPPING_MS = 3500, BREAK_MS = 2500;
-const BOXES: readonly Load[] = ['do-tu', 'do-nem', 'do-quat', 'thung-do'];
+const QUEUE = 3, PATIENCE_MS: Record<Kind, number> = { in: 160_000, out: 160_000, buy: 400_000 }, BUYER_MS = 200_000, TOO_LONG_MS = 700_000, SHOPPING_MS = 3500, BREAK_MS = 2500;
+const belongings = ({ size, level }: Room, trips: number): Load[] => {
+  const bed = floors.roomSizes[size].spareBedrooms || level > 3 ? 'do-giuong' : 'do-nem';
+  return trips > 1 ? [bed, 'do-tu', 'do-ban', 'thung-do'] : [bed, 'do-ban'];
+};
 const ITEMS: Record<string, readonly Load[]> = { noi: ['do-noi', 'thung-do'], con: ['do-giuong', 'do-nem', 'do-tu', 'thung-do'] };
 
 const keyOf = ({ side, level, slot }: RoomRef): string => `${side}:${level}:${slot}`;
@@ -93,6 +99,14 @@ export class Haulage {
     return goods.filter(({ id }) => !this.hidden.has(`${keyOf(room)}/${id}`));
   }
 
+  /** Phòng đang dọn thì đã có mấy đợt đồ trong phòng; null là không dọn gì. */
+  loads(room: RoomRef): number | null {
+    const job = [this.job, ...this.queue].find((other) => other && other.kind !== 'buy' && keyOf(other.room) === keyOf(room));
+    if (!job) return null;
+    const moved = Math.floor((job.done / job.items.length) * ALL_IN);
+    return job.kind === 'in' ? moved : ALL_IN - moved;
+  }
+
   /** So với lần trước xem phòng nào có người dọn vào, dọn đi hay sắm thêm đồ. `settled` là chỉ ghi nhớ, không diễn. */
   watch(state: GameState, property: Property, settled: boolean): void {
     const before = this.known;
@@ -109,22 +123,22 @@ export class Haulage {
         this.queue = this.queue.filter((job) => job.kind === 'out' || keyOf(job.room) !== key);
         // Đang chở đồ tới mà khách đã dọn đi thì thôi, cho xe đi
         if (this.job && this.job.kind !== 'out' && keyOf(this.job.room) === key) { this.finish(); this.leave(); }
-        if (was) this.add('out', ref, was.contractId, []);
-        if (contract) this.add('in', ref, contract.id, goods.map(({ id }) => id));
+        if (was) this.add('out', ref, room, was.contractId, []);
+        if (contract) this.add('in', ref, room, contract.id, goods.map(({ id }) => id));
       } else if (contract) {
         const fresh = goods.filter(({ art }) => !was!.arts.has(art));
-        if (fresh.length) this.add('buy', ref, contract.id, fresh.map(({ id }) => id));
+        if (fresh.length) this.add('buy', ref, room, contract.id, fresh.map(({ id }) => id));
       }
     }
   }
 
-  private add(kind: Kind, room: RoomRef, contractId: number, goods: string[]): void {
+  private add(kind: Kind, room: RoomRef, kindOf: Room, contractId: number, goods: string[]): void {
     const { storm, flood, roadwork } = this.host.outdoors;
     if (storm || flood || roadwork) return;
     // Lầu cao thì mỗi người chỉ khuân một lượt
     const bought = goods.flatMap((id) => ITEMS[id.split('-')[0]!] ?? []), trips = room.level > 3 ? 1 : 2;
-    const items = (kind === 'buy' ? bought : [...bought.slice(0, 1), ...BOXES]).slice(0, trips * PORTERS.length);
-    const job: Job = { kind, room, contractId, goods, items, ms: 0 };
+    const items = kind === 'buy' ? bought.slice(0, trips * PORTERS.length) : belongings(kindOf, trips);
+    const job: Job = { kind, room, contractId, goods, items, done: 0, ms: 0 };
     for (const id of goods) this.hidden.add(`${keyOf(room)}/${id}`);
     // Mua đồ là chuyện hiếm nên được đi trước
     if (kind === 'buy') this.queue.unshift(job);
@@ -133,8 +147,8 @@ export class Haulage {
   }
 
   /** Cho đồ của một chuyến hiện ra. */
-  private reveal({ room, goods }: Job): boolean {
-    return goods.map((id) => this.hidden.delete(`${keyOf(room)}/${id}`)).includes(true);
+  private reveal({ room, goods }: Job): void {
+    for (const id of goods) this.hidden.delete(`${keyOf(room)}/${id}`);
   }
 
   private reset(): void {
@@ -165,7 +179,8 @@ export class Haulage {
       job.ms += ms;
       if (job.ms <= PATIENCE_MS[job.kind] && !storm && !flood) continue;
       this.queue.splice(this.queue.indexOf(job), 1);
-      shown = this.reveal(job) || shown;
+      this.reveal(job);
+      shown = true;
     }
     this.roll(ms);
     for (const porter of this.porters) {
@@ -176,7 +191,7 @@ export class Haulage {
     const { job } = this;
     if (job) {
       job.ms += ms;
-      if (job.ms > TOO_LONG_MS) { shown = this.reveal(job) || shown; this.finish(); this.leave(); }
+      if (job.ms > TOO_LONG_MS) { this.reveal(job); this.finish(); this.leave(); shown = true; }
       else if (this.wait?.done()) { const { next } = this.wait; this.wait = null; next(); }
     } else if (this.queue.length && !this.truck && (this.restMs -= ms) <= 0) this.start(this.queue.shift()!);
     if (shown) this.host.changed();
@@ -187,7 +202,7 @@ export class Haulage {
   private start(job: Job): void {
     this.job = job;
     job.ms = 0;
-    if (this.known.get(keyOf(job.room))?.contractId !== job.contractId && job.kind !== 'out') { if (this.reveal(job)) this.host.changed(); return this.finish(); }
+    if (this.known.get(keyOf(job.room))?.contractId !== job.contractId && job.kind !== 'out') { this.reveal(job); this.finish(); return this.host.changed(); }
     if (job.kind !== 'buy') return this.deliver(job);
     let ready = false;
     this.buyer = this.host.buyer(job.room, TAIL(0), () => { ready = true; });
@@ -216,6 +231,8 @@ export class Haulage {
     // Lấy món cuối thì thùng xe trống, chất xong món cuối thì thùng đầy
     let left = job.items.length;
     const moved = () => { if (!--left) this.dress(out); };
+    // Dọn đến thì đặt món nào hiện món đó, dọn đi thì bê món nào mất món đó. Đồ mua cho con hiện ngay từ món đầu
+    const carried = () => { job.done++; if (job.kind === 'buy') this.reveal(job); this.host.changed(); };
     this.come(!out, () => {
       this.buyer?.back(CAB);
       this.buyer = null;
@@ -225,13 +242,13 @@ export class Haulage {
         // Người thứ hai chậm hơn vài bước để không đi trùng nhau
         const pause = i ? 1700 : 600, plan: Stop[] = [{ place: tail, ms: pause, ...(out || !mine.length ? {} : { then: moved }) }];
         for (const [k, load] of door ? mine.entries() : []) {
-          if (out) plan.push({ place: door!, ms: 1300 }, { place: tail, load, ms: 700, then: moved });
-          else plan.push({ place: door!, load, ms: 1100, then: () => { if (this.reveal(job)) this.host.changed(); } }, { place: tail, ms: 700, ...(k < mine.length - 1 ? { then: moved } : {}) });
+          if (out) plan.push({ place: door!, ms: 1300, then: carried }, { place: tail, load, ms: 700, then: moved });
+          else plan.push({ place: door!, load, ms: 1100, then: carried }, { place: tail, ms: 700, ...(k < mine.length - 1 ? { then: moved } : {}) });
         }
         plan.push({ place: CAB, ms: 100 });
         return { walker, place: CAB, plan };
       });
-      this.wait = { done: () => this.porters.length === 0, next: () => { if (this.reveal(job)) this.host.changed(); this.finish(); this.leave(); } };
+      this.wait = { done: () => this.porters.length === 0, next: () => { this.reveal(job); this.finish(); this.leave(); this.host.changed(); } };
     });
   }
 

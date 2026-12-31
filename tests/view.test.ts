@@ -1,3 +1,4 @@
+import { PNG } from 'pngjs';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { amenities, floors, looks, type FloorType, type RoomSize } from '../src/data';
@@ -5,7 +6,7 @@ import { withDebugTower } from '../src/debug';
 import type { Manifest } from '../src/game/assets';
 import { daylightAt } from '../src/game/daylight';
 import {
-  ALLEY_W, alleys, amenitySpots, BAY_W, BUILDING_W, BUILDING_X, clampScroll, defaultZoom, ELEVATOR_W, FLOOR_DEPTH, LANE_H, laneY, lotAt, lotSigns, nextZoom, refRect, ROOF_H, ROOM_H, SIDE_WALL_W, SLAB_H, slotAt, slotRect, STAIR_W, streetEnds, UNIT_W, worldBounds, yardEnds,
+  ALL_IN, ALLEY_W, alleys, amenitySpots, BAY_W, BUILDING_W, BUILDING_X, clampScroll, defaultZoom, ELEVATOR_W, FLOOR_DEPTH, LANE_H, laneY, lotAt, lotSigns, nextZoom, refRect, ROOF_H, ROOM_H, SIDE_WALL_W, SLAB_H, slotAt, slotRect, STAIR_W, streetEnds, UNIT_W, worldBounds, yardEnds,
 } from '../src/game/layout';
 import { formatDate, formatMoney } from '../src/ui/format';
 import { findProblems } from '../src/sim/invariants';
@@ -98,6 +99,34 @@ describe('hình đã xuất', () => {
       for (const { at: [x, y], via } of spots) for (const [i, j] of [[x, y], via ?? [x, y]] as const) expect(i > 6 && i < w && j < FLOOR_DEPTH && (j > 20 || via !== undefined), `${name}: ${i}, ${j}`).toBe(true);
       expect(manifest.sprites[`phong-trong-${size}-${level}`]!.spots).toBeUndefined();
     }
+  });
+
+  it('đồ khuân vào phòng đủ bốn đợt, đặt gọn trong phòng, hình gộp vừa khít', () => {
+    for (const [id, { width }] of Object.entries(floors.roomSizes)) for (let level = 1; level <= floors.maxRoomLevel; level++) {
+      const name = `do-dac-${id}-${level}`, { w, h, loads = [] } = manifest.sprites[name]!;
+      expect(loads.length, name).toBe(ALL_IN);
+      expect(loads.at(-1)!.frame[1] + loads.at(-1)!.frame[3], name).toBe(h * manifest.density);
+      for (const { at: [x, y], frame: [, , fw, fh] } of loads) {
+        expect(fw, name).toBeGreaterThan(0);
+        expect(fw, name).toBeLessThanOrEqual(w * manifest.density);
+        expect(x >= 0 && y >= 0 && x + fw / manifest.density <= width * UNIT_W && y + fh / manifest.density <= ROOM_H, name).toBe(true);
+      }
+      expect(manifest.sprites[`cho-thue-${id}-${level}`]!.at, name).toBeDefined();
+    }
+  });
+
+  it('người càng lớn tuổi càng cao, em bé chỉ bằng một phần ba người lớn', () => {
+    const { frameW, frameH, people } = manifest.character;
+    const tall = (id: string) => {
+      const { data, width } = PNG.sync.read(readFileSync(`public/assets/${people[id]}`)), rows = Array.from({ length: frameH }, (_, y) => y).filter((y) => Array.from({ length: frameW }, (_, x) => data[(y * width + x) * 4 + 3]).some(Boolean));
+      return rows.at(-1)! - rows[0]! + 1;
+    };
+    // Lứa tuổi theo tuổi bắt đầu trong data/looks.json
+    const mean = (from: number, to: number) => { const all = looks.filter(({ ages }) => ages[0] >= from && ages[0] <= to).map(({ id }) => tall(id)); return all.reduce((a, b) => a + b, 0) / all.length; };
+    const ages = [mean(0, 1), mean(2, 3), mean(4, 6), mean(7, 12), mean(13, 17), mean(18, 50)];
+    ages.slice(1).forEach((height, i) => expect(height, `lứa ${i + 1}`).toBeGreaterThan(ages[i]!));
+    expect(ages[0]! / ages[5]!).toBeLessThan(0.45);
+    expect(ages[1]! / ages[5]!).toBeLessThan(0.55);
   });
 
   it('khung nhà khớp bố cục', () => {

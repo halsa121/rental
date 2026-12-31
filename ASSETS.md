@@ -36,7 +36,7 @@ Nguồn vẽ nằm trong `art/ve/`, viết bằng code. `npm run art` xuất ra 
 | `khu-giat.ts` | khu giặt phơi chung mọi cấp |
 | `khung-nha.ts` | hành lang, lan can, cầu thang, thang máy, sảnh, tầng trệt, mái, ô chưa xây |
 | `canh.ts`, `cay.ts`, `xe.ts` | sân, đường, cổng, cây, xe |
-| `nguoi.ts`, `phu-kien.ts`, `mau-nguoi.ts` | nhân vật, nón mũ và đồ đeo, danh sách người |
+| `nguoi.ts`, `trang-phuc.ts`, `phu-kien.ts`, `mau-nguoi.ts` | nhân vật, 25 bộ quần áo, nón mũ và đồ đeo, danh sách người |
 | `hang-rong.ts` | xe máy và xe đạp có người, gánh tàu hũ, xe trái cây, quán trà đá |
 | `tien-ich.ts` | quán ăn, tạp hoá, giặt ủi, bãi xe, sân chơi, mỗi thứ ba cấp |
 | `thoi-tiet.ts` | ô che mưa, rào chắn, hố đào, chậu mai đào quất, lồng đèn, mèo, dấu chấm than |
@@ -48,7 +48,12 @@ Tên hình là `phong-<hạng>-<cấp>`, hạng là `ratNho`, `nho`, `nhoRong`, 
 
 Các hình trong `APPROVED` là mẫu đã duyệt, sửa bộ đồ dùng chung thì các hình này phải giữ nguyên từng byte.
 
-Mỗi hình phòng có thêm bản trống `phong-trong-<hạng>-<cấp>`, vẽ từ cùng một hàm. Trong mã vẽ, đồ khách mang tới khai báo bằng `own(...)`, đồ gắn liền bằng `at(...)`; phòng trống bỏ hết `own` và thêm chổi, biển "Cho thuê".
+Phòng trống và đồ của khách vẽ từ cùng một hàm, để dọn tới đâu hiện tới đó:
+
+- Đồ gắn liền (bếp, nhà vệ sinh, máy lạnh, tủ lạnh, máy giặt) khai báo bằng `at(...)`, lúc nào cũng có.
+- Đồ khách mang tới khai báo bằng `bring(đợt, ...)`: 1 là giường nệm, 2 là tủ và bàn làm việc, 3 là bàn ghế phòng khách, 4 là đồ lặt vặt (`own(...)` là đợt 4).
+- `phong-trong-<hạng>-<cấp>` là phòng chưa có món nào; `cho-thue-<hạng>-<cấp>` là chổi và biển "Cho thuê" đặt chồng lên.
+- `do-dac-<hạng>-<cấp>` gộp bốn miếng của bốn đợt, chỗ cắt và chỗ đặt nằm ở `loads` trong manifest.
 
 - Nhà vệ sinh nằm ở góc sau phải, vách lửng cao ngang ngực.
 - Rất Nhỏ, Nhỏ và Nhỏ+ chỉ có giỏ đồ bẩn. Từ Phòng Vừa có góc giặt phơi riêng.
@@ -61,7 +66,20 @@ Tên hình là `tien-ich-<mã>-<cấp>`, mã lấy từ `data/amenities.json`; c
 
 ## Nhân vật
 
-Vẽ gốc ở khung 44 × 70, thu còn 80% (`fitPerson`, cao khoảng 38) để hai người nằm vừa giường đôi. Mỗi người 68 khung hình, xếp lưới 17 cột, nhìn chếch sang phải, quay trái bằng cách lật hình. Thứ tự và tốc độ từng tư thế nằm ở `character.anims` trong manifest.
+Dáng người, khuôn mặt, tóc và quần áo theo bảng mẫu của chủ dự án: tóc nâu đậm, mi mắt đậm, má hồng, đồng phục xanh. Quần áo chọn bằng `wear(bộ, giới tính, chỗ muốn đổi)` ở `trang-phuc.ts`.
+
+Vẽ gốc ở khung 44 × 70 rồi thu nhỏ theo lứa tuổi (`fitPerson`), để hai người lớn nằm vừa giường đôi:
+
+| Lứa | `size` | Thu còn | Cao khoảng |
+|---|---|---|---|
+| Em bé dưới 2 tuổi | vẽ riêng, quấn khăn | | 16 |
+| 2-3 tuổi | `be` | 48% | 19 |
+| 4-6 tuổi | `mau-giao` | 57% | 22 |
+| 7-12 tuổi | `tieu-hoc` | 66% | 27 |
+| 13-17 tuổi | `thieu-nien` | 72% | 35 |
+| Người lớn | | 76% | 40 |
+
+Khung hình và chỗ bàn chân của mọi lứa bằng nhau, nên đổi lứa không phải đổi chỗ đứng. Mỗi người 68 khung hình, xếp lưới 17 cột, nhìn chếch sang phải, quay trái bằng cách lật hình. Thứ tự và tốc độ từng tư thế nằm ở `character.anims` trong manifest.
 
 | Tư thế | Dùng khi |
 |---|---|
@@ -74,7 +92,7 @@ Vẽ gốc ở khung 44 × 70, thu còn 80% (`fitPerson`, cao khoảng 38) để
 | `talk` | trò chuyện |
 | `lie` | ngủ, có sẵn gối và chăn |
 
-Có 62 người trong `EVERYONE`: 4 mẫu đã duyệt, người trong xóm và khách qua đường, khách thuê đủ lứa tuổi, 3 người bán, 2 thợ khuân đồ. Đổi bộ vẽ thì 4 mẫu này phải giữ nguyên từng điểm ảnh. `data/looks.json` ghi ai dùng cho tuổi, giới tính và màu da nào; tuổi nào cũng phải có hình, test sẽ báo nếu thiếu.
+Có 77 người trong `EVERYONE`: 4 mẫu, người trong xóm và khách qua đường, khách thuê đủ lứa tuổi, 3 người bán, 2 thợ khuân đồ. Mã người nằm trong file lưu, nên đổi hình thì được nhưng đừng bỏ hay đổi mã. `data/looks.json` ghi ai dùng cho tuổi, giới tính và màu da nào; tuổi nào cũng phải có hình, test sẽ báo nếu thiếu.
 
 Người đi cùng xe hoặc gánh hàng (`ON_THE_MOVE`) vẽ liền một hình với xe, mỗi loại một dải riêng, khai báo ở `movers()` trong `hang-rong.ts` và ở mục `movers` của manifest.
 

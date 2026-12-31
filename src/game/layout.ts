@@ -8,6 +8,8 @@ import { SIDES, type Building, type Floor, type Property, type Side } from '../s
  */
 export const UNIT_W = 96;
 export const ROOM_H = 166;
+/** Đồ khuân vào theo bốn đợt, khớp với `bring` trong art/ve/phong.ts: giường nệm, tủ, bàn ghế, đồ lặt vặt. */
+export const ALL_IN = 4;
 export const LANE_H = 32;
 /** Sàn phòng sâu bấy nhiêu, từ chân tường sau tới mép hành lang. */
 export const FLOOR_DEPTH = 96;

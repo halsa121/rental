@@ -21,7 +21,7 @@ Nút **i** có cách chơi, công dụng từng nút và chỗ bật lại hư�
 | Phóng to, thu nhỏ | lăn chuột, hoặc phím `+` `-` |
 | Chạy, dừng | phím cách |
 | Xử lý sự kiện | hộp thoại tự mở và game dừng; bấm **Để sau** thì mở lại bằng nút **Cần quyết định** ở góc phải |
-| Tốc độ x1, x2, x4 | phím `1` `2` `3` |
+| Tốc độ x1, x2, x4, x8, x16 | phím `1` tới `5` |
 | Tắt, bật tiếng | phím `M` |
 | Xem phòng, khách thuê, đổi giá | bấm vào phòng, `Esc` để đóng |
 | Chuyển khu trọ | nút `‹` `›` cạnh tên khu, hoặc **Khu trọ** |

@@ -21,7 +21,7 @@ if (isMainThread) {
 }
 
 function exportAll() { return withArt(async (load) => {
-  const [canh, khung, { paintRoom, doorOf, spotsOf, patches }, { DOOR_W }, giat, nguoi, { EVERYONE, ON_THE_MOVE }, rong, troi, tienIch, donNha, { R }] = await Promise.all(['canh', 'khung-nha', 'phong-cap', 'phong', 'khu-giat', 'nguoi', 'mau-nguoi', 'hang-rong', 'thoi-tiet', 'tien-ich', 'don-nha', 'ramps'].map(load));
+  const [canh, khung, { paintRoom, doorOf, spotsOf, patches, moving }, { DOOR_W }, giat, nguoi, { EVERYONE, ON_THE_MOVE }, rong, troi, tienIch, donNha, { R }] = await Promise.all(['canh', 'khung-nha', 'phong-cap', 'phong', 'khu-giat', 'nguoi', 'mau-nguoi', 'hang-rong', 'thoi-tiet', 'tien-ich', 'don-nha', 'ramps'].map(load));
 
   const names = Object.keys(EVERYONE);
 
@@ -34,13 +34,25 @@ function exportAll() { return withArt(async (load) => {
     sprites[key] = { file: `${key}.png`, w: px.w, h: px.h, ...extra };
   };
 
+  /** Hình gộp nhiều miếng, mỗi miếng khai báo riêng trong `extra`. */
+  const saveSheet = (key, file, extra) => {
+    file.save(new URL(`${key}.png`, OUT));
+    sprites[key] = { file: `${key}.png`, w: file.w / 2, h: file.h / 2, ...extra };
+  };
+
   const SIZES = ['ratNho', 'nho', 'nhoRong', 'vua', 'toVua', 'lon'];
-  // Phòng: phong-<hạng>-<cấp>, thêm bản phong-trong-… khi chưa có người thuê. Khu giặt chung: giat-phoi-<cấp>.
+  // Phòng: phong-<hạng>-<cấp> đủ đồ, phong-trong-… chỉ có đồ gắn liền. do-dac-…: bốn đợt đồ khuân vào, xếp chồng dọc trong một hình (`loads`). cho-thue-…: tấm biển.
+  // Khu giặt chung: giat-phoi-<cấp>.
   for (let level = 1; level <= 10; level++) {
     for (const size of SIZES) {
       const door = doorOf(size, level) + DOOR_W / 2;
       save(`phong-${size}-${level}`, paintRoom(size, level), { door, spots: spotsOf(size, level) });
-      save(`phong-trong-${size}-${level}`, paintRoom(size, level, null), { door });
+      const { bare, sign, loads } = moving(size, level), stack = sheet(Math.max(...loads.map(({ px }) => px.pw)), loads.reduce((sum, { px }) => sum + px.ph, 0));
+      save(`phong-trong-${size}-${level}`, bare, { door });
+      save(`cho-thue-${size}-${level}`, sign.px, { at: [sign.x, sign.y] });
+      let top = 0;
+      const parts = loads.map(({ px, x, y }) => { stack.put(px, 0, top); top += px.ph; return { at: [x, y], frame: [0, top - px.ph, px.pw, px.ph] }; });
+      saveSheet(`do-dac-${size}-${level}`, stack, { loads: parts });
     }
     save(`giat-phoi-${level}`, giat.paintLaundry(level), { spots: giat.laundrySpots(level) });
   }

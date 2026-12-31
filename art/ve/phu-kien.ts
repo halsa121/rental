@@ -1,11 +1,16 @@
+import { accent, bow } from './hair';
 import { cloth, tone } from './materials';
 import { mixHex, type Hex, type Px } from './px';
 
 /** Đồ đội, đeo thêm trên người. Nét vẽ nón mũ lấy từ repo halsa121/school. */
-export type WornId = 'non_la' | 'mu_luoi_trai' | 'mu_vanh' | 'mu_bao_hiem' | 'khau_trang' | 'ba_lo' | 'tui_vai' | 'tui_bao_tu' | 'tap_de' | 'khan_quang';
+export type WornId = 'non_la' | 'mu_luoi_trai' | 'mu_vanh' | 'mu_bao_hiem' | 'khau_trang' | 'ba_lo' | 'tui_vai' | 'tui_bao_tu' | 'tap_de' | 'khan_quang'
+  | 'no_co' | 'ca_vat' | 'tai_nghe' | 'bang_do' | 'huy_hieu' | 'the_deo' | 'bang_ten' | 'ao_chong_nang' | 'quat_nhua' | 'kep_tam' | 'kep_toc' | 'bom' | 'no_cai' | 'khan_len' | 'mu_len';
+/** Ở nhà vẫn mang: tạp dề, khăn quàng, đồ cài tóc. Còn lại vào phòng thì cất. */
+export const INDOOR: ReadonlySet<WornId> = new Set(['tap_de', 'khan_quang', 'kep_tam', 'kep_toc', 'bom', 'no_cai', 'no_co']);
 /** Món đồ, kèm màu nếu muốn khác màu mặc định. */
 export type Worn = WornId | readonly [WornId, Hex];
 export interface Anchor { headX: number; headY: number; hx: number; neckY: number; hipY: number; back: boolean }
+export const wornId = (w: Worn): WornId => (typeof w === 'string' ? w : w[0]);
 const split = (w: Worn): readonly [WornId, Hex | undefined] => (typeof w === 'string' ? [w, undefined] : w);
 
 /** Phần nằm sau thân người khi nhìn từ phía trước. */
@@ -88,6 +93,65 @@ export function wearOver(px: Px, worn: Worn, { headX: x, headY: head, hx, neckY,
       const c = cloth(dye ?? 0xd8453c);
       if (back) { px.poly([[hx - 4, neckY], [hx + 5, neckY], [hx, neckY + 4]], c[4] as Hex); break; }
       px.poly([[hx - 2, neckY], [hx + 4, neckY], [hx + 1, neckY + 3]], c[4] as Hex); px.path([[hx, neckY + 3], [hx - 1, neckY + 7]], c[4] as Hex, 2); px.path([[hx + 2, neckY + 3], [hx + 3, neckY + 6]], c[2] as Hex, 1);
+      break;
+    }
+    // ---- Phụ kiện theo bảng mẫu ----
+    case 'no_co': if (!back) bow(px, hx + 1, neckY + 2, dye ?? 0xd9584a); break;
+    case 'ca_vat': {
+      const c = dye ?? 0xb4483e;
+      if (!back) { px.rect(hx + 1, neckY + 1, 1, 9, c); px.dot(hx + 1, neckY + 1, mixHex(c, 0xfaf7f0, 0.3)); px.rect(hx + 1, neckY + 8, 2, 2, mixHex(c, 0x2a2140, 0.3)); }
+      break;
+    }
+    case 'tai_nghe': {
+      const c = cloth(dye ?? 0xe0685c);
+      px.path([[x - 9, head - 2], [x - 8, head - 7], [x - 4, head - 11], [x + 2, head - 12], [x + 6, head - 9]], 0x4a4a55);
+      px.part(c[0] as Hex, (p) => p.rect(x - 9, head - 1, 3, 5, (i, j) => tone(c, i < x - 8 || j > head + 2 ? 2.6 : 4.4)));
+      break;
+    }
+    case 'bang_do': px.path([[x - 8, head - 4], [x - 4, head - 6], [x + 3, head - 6], [x + 7, head - 4]], dye ?? 0xd9584a, 2); break;
+    case 'huy_hieu': if (!back) { px.rect(hx + 3, neckY + 4, 2, 2, 0xf4f6f8); px.dot(hx + 3, neckY + 4, 0xd9483e); px.dot(hx + 4, neckY + 5, 0x3f7cc0); } break;
+    case 'bang_ten': if (!back) { px.rect(hx - 4, neckY + 5, 4, 2, 0x3f6fb4); px.rect(hx - 4, neckY + 5, 4, 1, 0xf6f8fa); } break;
+    case 'the_deo': {
+      const c = dye ?? 0x3f7cc0;
+      if (back) break;
+      px.path([[hx - 2, neckY], [hx + 1, neckY + 8]], c); px.path([[hx + 4, neckY], [hx + 1, neckY + 8]], mixHex(c, 0xfaf7f0, 0.25));
+      px.box(hx - 1, neckY + 8, 5, 5, 0xfbfcfd, 0x6f8fb8); px.rect(hx, neckY + 9, 1, 2, 0xe6a273); px.dot(hx + 2, neckY + 10, 0x9ea5b4);
+      break;
+    }
+    // Áo chống nắng khoác ngoài, mũ trùm gập sau gáy. Tay áo dùng `sleeveColor` cùng màu
+    case 'ao_chong_nang': {
+      const c = cloth(dye ?? 0xa9cfd8), x0 = hx - 5, x1 = hx + 6;
+      px.part(c[0] as Hex, (p) => p.poly([[x0, neckY], [x1, neckY], [x1 + 1, neckY + 3], [x1 + 1, hipY + 2], [x0 - 1, hipY + 2], [x0 - 1, neckY + 3]], (i) => tone(c, i < hx - 3 ? 3.4 : i > hx + 3 ? 5 : 4)));
+      if (back) { px.part(c[0] as Hex, (p) => p.ellipse(hx, neckY + 1, 6, 3.4, (_, j) => tone(c, j > neckY + 1 ? 2.6 : 5))); break; }
+      px.path([[hx + 1, neckY + 2], [hx + 1, hipY + 2]], tone(c, 1.6)); px.path([[hx - 1, neckY + 1], [hx - 1, neckY + 6]], 0xfaf7f0); px.path([[hx + 3, neckY + 1], [hx + 3, neckY + 5]], 0xfaf7f0);
+      px.path([[hx - 4, hipY - 2], [hx - 2, hipY - 4]], tone(c, 2)); px.path([[hx + 6, hipY - 2], [hx + 4, hipY - 4]], tone(c, 2));
+      break;
+    }
+    case 'quat_nhua': {
+      if (back) break;
+      const c = cloth(dye ?? accent(3)), i = hx - 11, j = neckY + 6;
+      px.line(hx - 9, neckY + 13, i, j + 4, 0xf4f1ea); px.part(c[1] as Hex, (p) => p.ellipse(i, j, 4, 3.6, (u, v) => tone(c, (u - i) % 2 === 0 ? 4.4 : 5.6 - (v > j ? 1 : 0)))); px.dot(i, j, 0xfaf7f0);
+      break;
+    }
+    case 'kep_tam': if (!back) for (const d of [0, 2]) { px.line(x - 7, head - 3 - d, x - 4, head - 5 - d, 0x0f0d13); px.dot(x - 5, head - 4 - d, 0xb9bfcb); } break;
+    case 'kep_toc': if (!back) { const c = dye ?? 0x5b95d6; px.rect(x - 7, head - 5, 4, 2, c); px.rect(x - 6, head - 5, 2, 1, mixHex(c, 0xfaf7f0, 0.6)); } break;
+    case 'bom': px.path([[x - 9, head - 3], [x - 7, head - 8], [x - 3, head - 10], [x + 2, head - 10], [x + 6, head - 8], [x + 7, head - 5]], dye ?? 0xd9584a); break;
+    case 'no_cai': bow(px, x - 7, head - 6, dye ?? 0xe3b04b); break;
+    // Khăn quấn cổ, một đầu buông trước ngực
+    case 'khan_len': {
+      const c = cloth(dye ?? 0x8a5f9c), knit = (i: number, j: number): Hex => tone(c, (Math.round(i + j) % 3 === 0 ? 3 : 4.6) - (j > neckY + 1 ? 0.6 : 0));
+      px.part(c[0] as Hex, (p) => { if (!back) p.rect(hx - 3, neckY + 2, 3, 8, knit); p.rect(hx - 4, neckY - 2, 10, 4, knit); p.rect(hx - 5, neckY - 1, 12, 2, knit); });
+      if (!back) { px.rect(hx - 3, neckY + 7, 3, 1, c[6] as Hex); px.path([[hx - 4, neckY], [hx + 1, neckY + 1], [hx + 6, neckY]], c[2] as Hex); }
+      break;
+    }
+    // Quả bông trên đỉnh, gấu mũ lật trước trán
+    case 'mu_len': {
+      const c = cloth(dye ?? 0x8a5f9c);
+      px.part(c[0] as Hex, (p) => {
+        p.ellipse(x - 0.4, head - 5, 9.6, 7.4, (i, j) => (j > head - 5 ? null : tone(c, (Math.round(i - x) % 3 === 0 ? 3 : 4.6) + (i > x + 2 ? 0.5 : 0))));
+        p.rect(x - 10, head - 6, 20, 3, (i) => tone(c, Math.abs(Math.round(i - x)) % 2 ? 5.4 : 4));
+        p.ellipse(x, head - 13.6, 2.6, 2.4, (i, j) => ((i + j) % 2 ? 0xfdf8ee : 0xe6dccb));
+      });
       break;
     }
   }

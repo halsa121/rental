@@ -2,13 +2,14 @@ import Phaser from 'phaser';
 import { time } from '../data';
 import type { Session } from '../session';
 import { BUILDING_NAMES, roomNumber, type Building, type GameState, type Property, type Room, type Side } from '../sim/state';
-import { createPeopleAnims, createPixelText, levelTexture, personKey, pixelTextWidth, preloadAll, stripOf, type Manifest, type Spot } from './assets';
+import { createPeopleAnims, createPixelText, cutLoads, levelTexture, personKey, pixelTextWidth, preloadAll, stripOf, type Manifest, type Spot } from './assets';
 import { mix } from './daylight';
 import {
+  ALL_IN,
   BAY_W, BUILDING_W, BUILDING_X, CURB_Y, DEPTH, ELEVATOR_W, GATE_X, IN_HOUSE, LANE_H, LOT_SIGN_Y, ROOF_H, ROOM_H, SIDE_WALL_W, SLAB_H, SPAN, SPANS, STAIR_W, YARD_BACK, YARD_FRONT,
   alleys, amenityAt, amenitySpots, clampScroll, defaultZoom, depthAt, isShop, laneY, lotAt, lotSigns, nextZoom, refRect, slotAt, slotRect, streetEnds, topOf, worldBounds, yardEnds, type SlotRef,
 } from './layout';
-import { goodsOf, type Goods } from './Haulage';
+import { goodsOf, type Goods, type RoomRef } from './Haulage';
 import { STALL_FEET, Town } from './Town';
 import { Weather } from './Weather';
 
@@ -30,12 +31,16 @@ const PARKED_AT = [0, 3, 7, 12];
 const SHOPKEEPERS: Record<string, string> = { 'quan-an': 'coBaVang', 'tap-hoa': 'coHangXen', 'giat-ui': 'chiCongNhan', 'bai-xe': 'anhXeOm' };
 /** Khách ăn quán, ngồi theo thứ tự ghế. */
 const DINERS = ['chuPolo', 'anhThun', 'coJean', 'namCaro'];
+/** Chỗ nằm, chỗ ngồi chỉ dùng được khi đợt đồ này đã vào phòng, xem `bring` ở art/ve/phong.ts. */
+const SPOT_LOAD: Partial<Record<Spot['do'], number>> = { sleep: 1, baby: 1, desk: 2, study: 3, sofa: 3 };
 const SKY_BANDS = 14;
 const DRAG_THRESHOLD = 6;
 /** Bảng thông tin phòng nằm bên trái, rộng bấy nhiêu điểm màn hình. */
 const CARD_W = 348;
 /** Đèn đường sáng quá mức này là chạng vạng, khách bắt đầu về giường. Đêm chỉ dài vài giây nên phải đi sớm. */
 const NIGHT = 0.35;
+/** Một ngày trên màn hình dài một tháng trong game. Nhanh hơn mức này thì ngày thôi ngắn lại, để trời khỏi chớp tắt liên tục. */
+const FASTEST_DAY = 4;
 
 export interface WorldEvents {
   onSelect(slot: SlotRef | null): void;
@@ -76,6 +81,8 @@ export class WorldScene extends Phaser.Scene {
   private frame?: Phaser.GameObjects.Graphics;
   private selected: SlotRef | null = null;
   private lastSkyTint = -1;
+  /** Giờ trong ngày để chiếu sáng, từ 0 đến 1. */
+  private day = 0;
   private dark = false;
   private lastUpdate = performance.now();
   private center = { x: 0, y: 0 };
@@ -109,6 +116,7 @@ export class WorldScene extends Phaser.Scene {
     this.createPeople();
     this.frame = this.add.graphics().setDepth(DEPTH.select);
     this.syncProperty();
+    this.day = ((this.session.state.week % time.weeksPerMonth) + this.session.weekProgress) / time.weeksPerMonth;
     this.syncDaylight(0);
 
     const camera = this.cameras.main;
@@ -146,13 +154,14 @@ export class WorldScene extends Phaser.Scene {
       if (paused) this.anims.pauseAll();
       else this.anims.resumeAll();
     }
-    const { speed, tint } = this.weather.clouds;
+    const { speed: wind, tint } = this.weather.clouds;
     if (!paused) {
-      const ms = Math.min(delta, 100);
-      this.town.update(ms, this.session.speed);
+      const ms = Math.min(delta, 100), { speed } = this.session;
+      this.town.update(ms, speed);
+      this.day = (this.day + (ms * Math.min(speed, FASTEST_DAY)) / (time.secondsPerWeek * time.weeksPerMonth * 1000)) % 1;
       this.weather.update(ms);
       for (const cloud of this.clouds) {
-        cloud.x += (cloud.getData('speed') as number) * speed * (ms / 1000);
+        cloud.x += (cloud.getData('speed') as number) * wind * (ms / 1000);
         if (cloud.x > 4000) cloud.x = -3000;
       }
     }
@@ -260,6 +269,7 @@ export class WorldScene extends Phaser.Scene {
 
   private createPeople(): void {
     createPeopleAnims(this, this.manifest);
+    cutLoads(this, this.manifest);
     this.createSellers();
     this.town = new Town(this, this.manifest, () => this.session.state, () => this.property, (side, level, slot) => this.doorX(side, level, slot), (side, level, slot) => this.roomSpots(side, level, slot), () => this.dark, [STALLS.bread + 40, STALLS.juice + 36, STALLS.tea + 56], this.weather.outdoors, (side, level, slot, goods) => this.goodsDoor(side, level, slot, goods), () => this.syncProperty());
   }
@@ -271,7 +281,7 @@ export class WorldScene extends Phaser.Scene {
     const room = floor?.slots[slot];
     if (!floor || !room) return null;
     const { x, w } = slotRect(side, floor, slot);
-    return x + (this.info(this.roomTexture(room, w)).door ?? w / 2);
+    return x + (this.info(this.roomArt(room, 'phong')).door ?? w / 2);
   }
 
   /** Mép trái và các chỗ sinh hoạt của một phòng, hoặc của khu giặt chung. */
@@ -281,8 +291,8 @@ export class WorldScene extends Phaser.Scene {
     if (slot === 'bay') return { x: BUILDING_X[side], spots: floor.laundryLevel === null ? [] : this.info(levelTexture(this.manifest, 'giat-phoi', floor.laundryLevel)).spots ?? [] };
     const room = floor.slots[slot];
     if (!room) return null;
-    const { x, w } = slotRect(side, floor, slot);
-    return { x, spots: [...this.info(this.roomTexture(room, w)).spots ?? [], ...this.goods(side, level, slot).flatMap((goods) => (this.info(this.goodsTexture(room, goods)).spots ?? []).map((spot) => ({ ...spot, goods: goods.id })))] };
+    const { x } = slotRect(side, floor, slot), loads = this.town.loads({ side, level, slot }) ?? ALL_IN;
+    return { x, spots: [...(this.info(this.roomArt(room, 'phong')).spots ?? []).map((spot) => (loads < (SPOT_LOAD[spot.do] ?? 0) && !spot.spare ? { ...spot, waiting: true } : spot)), ...this.goods(side, level, slot).flatMap((goods) => (this.info(this.goodsTexture(room, goods)).spots ?? []).map((spot) => ({ ...spot, goods: goods.id })))] };
   }
 
   /** Đồ của con đang thấy trong một phòng. */
@@ -315,7 +325,7 @@ export class WorldScene extends Phaser.Scene {
     if (elsewhere) this.selected = null;
     this.town.watch(settled);
     const key = JSON.stringify([property.id, property.amenities, property.buildings.map(({ side, hasElevator, floors }) =>
-      [side, hasElevator, floors.map((floor) => [floor.level, floor.type, floor.laundryLevel, floor.slots.map((room, i) => room && [room.size, room.level, room.contract !== null, this.goods(side, floor.level, i).map(({ art }) => art)])])])]);
+      [side, hasElevator, floors.map((floor) => [floor.level, floor.type, floor.laundryLevel, floor.slots.map((room, i) => room && [room.size, room.level, room.contract !== null, this.town.loads({ side, level: floor.level, slot: i }), this.goods(side, floor.level, i).map(({ art }) => art)])])])]);
     if (key !== this.builtKey) {
       this.builtKey = key;
       this.drawProperty(property);
@@ -404,7 +414,8 @@ export class WorldScene extends Phaser.Scene {
       put('lan-can', x0, lane + LANE_H - rail.h, IN_HOUSE.rail);
       floor.slots.forEach((room, i) => {
         const r = slotRect(side, floor, i);
-        put(this.roomTexture(room, r.w), r.x, r.y);
+        if (room) this.furnish(room, { side, level: floor.level, slot: i }, r, put);
+        else put(`o-trong-${r.w}`, r.x, r.y);
         if (room) for (const goods of this.goods(side, floor.level, i)) {
           const art = this.goodsTexture(room, goods), [dx, dy] = this.info(art).at ?? [0, 0];
           put(art, r.x + dx, r.y + dy, IN_HOUSE.room + 0.001);
@@ -445,15 +456,25 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  private roomTexture(room: Room | null, w: number): string {
-    return room ? levelTexture(this.manifest, `${room.contract ? 'phong' : 'phong-trong'}-${room.size}`, room.level) : `o-trong-${w}`;
+  private roomArt({ size, level }: Room, prefix: string): string {
+    return levelTexture(this.manifest, `${prefix}-${size}`, level);
+  }
+
+  /** Phòng đủ đồ là một hình. Phòng trống thêm tấm biển, phòng đang dọn thì chồng từng đợt đồ đã khuân vào. */
+  private furnish(room: Room, ref: RoomRef, { x, y }: { x: number; y: number }, put: (key: string, x: number, y: number, layer?: number) => Phaser.GameObjects.Image): void {
+    const moving = this.town.loads(ref), loads = moving ?? (room.contract ? ALL_IN : 0);
+    if (loads === ALL_IN) return void put(this.roomArt(room, 'phong'), x, y);
+    put(this.roomArt(room, 'phong-trong'), x, y);
+    const sign = this.roomArt(room, 'cho-thue'), [dx, dy] = this.info(sign).at ?? [0, 0];
+    if (moving === null) put(sign, x + dx, y + dy, IN_HOUSE.room + 0.0005);
+    const stack = this.roomArt(room, 'do-dac');
+    this.info(stack).loads?.slice(0, loads).forEach(({ at }, i) => put(stack, x + at[0], y + at[1], IN_HOUSE.room + 0.0005 + i * 1e-5).setFrame(`${i}`));
   }
 
   // ---- Ánh sáng -------------------------------------------------------------
 
   private syncDaylight(ms: number): void {
-    const week = this.session.state.week % time.weeksPerMonth;
-    const light = this.weather.light((week + this.session.weekProgress) / time.weeksPerMonth, ms);
+    const light = this.weather.light(this.day, ms);
     this.dark = light.lamp > NIGHT;
     this.night.setFillStyle(light.tint);
     for (const lamp of this.lamps) lamp.setAlpha(light.lamp);

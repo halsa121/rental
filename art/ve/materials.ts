@@ -14,7 +14,7 @@ export function shades(light: Hex, base: Hex, dark: Hex, line: Hex, n: 7 | 8 = 7
 const NATURAL = shades(0x6b728e, 0x3b3e54, 0x26283b, 0x181826, 8);
 export const HAIR: Record<Appearance['hairColor'], Ramp> = {
   den: NATURAL,
-  nau_dam: shades(0x876654, 0x573e35, 0x3b2826, 0x241718, 8),
+  nau_dam: shades(0x7d5a48, 0x52362d, 0x37221e, 0x1f1214, 8),
   nau_sang: shades(0xab7d5e, 0x734c3a, 0x4e3029, 0x2f1b1b, 8),
   // Tóc người đứng tuổi: hạt dẻ, điểm bạc hai bên, muối tiêu, bạc trắng.
   hat_de: shades(0xc08d64, 0x84553a, 0x5a3526, 0x331b18, 8),
@@ -27,12 +27,12 @@ export const HAIR: Record<Appearance['hairColor'], Ramp> = {
   xanh_than: shades(0x7f8fb4, 0x455275, 0x2c3654, 0x171c30, 8),
 };
 export interface Skin { line: Hex; deep: Hex; shade: Hex; base: Hex; light: Hex; blush: Hex; lid: Hex; mouth: Hex }
-const BLUSH = 0xe8928c;
+const BLUSH = 0xf5917e;
 const skinOf = (light: Hex, base: Hex, shade: Hex, line: Hex): Skin => ({ line, deep: mixHex(shade, line, 0.35), shade, base, light, blush: mixHex(base, BLUSH, 0.8), lid: mixHex(base, shade, 0.45), mouth: mixHex(line, BLUSH, 0.35) });
 export const SKIN: Record<Appearance['skin'], Skin> = {
-  sang: skinOf(0xfce3c9, 0xf0c19c, 0xcf9374, 0x784a3c),
-  vang: skinOf(0xf5d2b0, 0xe2ae85, 0xbc8263, 0x6b4234),
-  ngam: skinOf(0xecc29b, 0xd49e72, 0xa87053, 0x5e3a2d),
+  sang: skinOf(0xfde0c4, 0xf0b98f, 0xd08a63, 0x86493a),
+  vang: skinOf(0xfad2ae, 0xe6a474, 0xc27a50, 0x86492f),
+  ngam: skinOf(0xe9b98e, 0xcf9466, 0xa06544, 0x66392a),
 };
 /** Mắt hạt đậu và chấm sáng trong mắt. */
 export const EYE = 0x1f2033, GLINT = 0xfaf7f0;

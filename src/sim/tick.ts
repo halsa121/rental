@@ -19,7 +19,8 @@ const isBankrupt = (state: GameState): boolean => state.finance.status === 'bank
  * Còn sự kiện chờ quyết định thì đứng yên.
  * Sửa trực tiếp `state`. Không đọc giờ thật, không dùng Math.random.
  */
-export function tick(state: GameState): void {
+/** `restWeeks` là hai sự kiện phải cách nhau ít nhất bấy nhiêu tuần, dùng khi tua nhanh để sự kiện không dồn dập. */
+export function tick(state: GameState, restWeeks = 0): void {
   if (isBankrupt(state) || state.pending.length > 0) return;
   // 1. Tuần vừa qua: điện nước, hài lòng, khách bỏ đi, danh tiếng
   for (const property of state.properties) {
@@ -57,7 +58,7 @@ export function tick(state: GameState): void {
     if (isBankrupt(state)) continue;
     updateApplicants(state, property);
     manage(state, property);
-    rollEvents(state, property);
+    rollEvents(state, property, restWeeks);
   }
   if (!isBankrupt(state)) checkGoals(state);
 }

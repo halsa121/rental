@@ -45,7 +45,7 @@ const HELP: readonly (readonly [string, readonly string[]])[] = [
   ]],
 ];
 
-const KEYS: readonly (readonly [string, string])[] = [['Chạy, dừng', 'Phím cách'], ['Tốc độ x1, x2, x4', '1, 2, 3'], ['Phóng to, thu nhỏ', '+ và -, hoặc lăn chuột'], ['Di chuyển', 'Kéo chuột'], ['Bật, tắt tiếng', 'M'], ['Đóng thẻ, đóng bảng', 'Esc']];
+const KEYS: readonly (readonly [string, string])[] = [['Chạy, dừng', 'Phím cách'], ['Tốc độ x1, x2, x4, x8, x16', '1, 2, 3, 4, 5'], ['Phóng to, thu nhỏ', '+ và -, hoặc lăn chuột'], ['Di chuyển', 'Kéo chuột'], ['Bật, tắt tiếng', 'M'], ['Đóng thẻ, đóng bảng', 'Esc']];
 
 const TABS = [['now', 'Lúc này'], ['play', 'Cách chơi'], ['keys', 'Các nút']] as const;
 type Tab = (typeof TABS)[number][0];

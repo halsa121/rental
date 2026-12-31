@@ -74,5 +74,5 @@
   "reputation": { "start": 50, "weeklyShift": 0.03 },
   "bankruptcy": { "negativeMonths": 3, "debtMonths": 3, "debtFloor": 20000000 },
   "familyLoan": { "amount": 30000000, "months": 12 },
-  "events": { "quietWeeks": 8 }
+  "events": { "quietWeeks": 8, "gapWeeks": 8 }
 }

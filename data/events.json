@@ -96,7 +96,7 @@
     ]
   },
   {
-    "id": "tre-tien", "group": "khach-thue", "title": "Trễ tiền nhà", "text": "{ten} phòng {phong} còn nợ tiền nhà và xin khất thêm ít hôm.", "weeklyChance": 0.2, "cooldownWeeks": 6, "room": {"debt": true},
+    "id": "tre-tien", "group": "khach-thue", "title": "Trễ tiền nhà", "text": "{ten} phòng {phong} còn nợ tiền nhà và xin khất thêm ít hôm.", "weeklyChance": 0.2, "cooldownWeeks": 16, "room": {"debt": true},
     "choices": [
       {"label": "Cho khất tới tháng sau", "result": "{ten} cảm ơn rối rít.", "effects": [{"type": "joy", "scope": "room", "value": 6}]},
       {"label": "Thu trước một nửa", "result": "Phòng {phong} trả được một nửa số nợ.", "effects": [{"type": "collectDebt", "share": 0.5}]},

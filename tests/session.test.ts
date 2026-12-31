@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { BUILDERS, play as playBot } from '../scripts/bot';
 import { Session } from '../src/session';
 import { newGame } from '../src/sim/state';
 
@@ -22,6 +23,28 @@ describe('phiên chơi', () => {
     s.setSpeed(4);
     play(s, 6_000);
     expect(s.state.week).toBe(5);
+  });
+
+  it('có tới x16, càng nhanh thì hai sự kiện càng cách nhau nhiều tuần', () => {
+    const grown = create().state;
+    playBot(grown, BUILDERS.find(({ name }) => name === 'Pha trộn')!, 144);
+    const gaps = (speed: number) => {
+      const s = create(), weeks: number[] = [];
+      s.replaceState(structuredClone(grown));
+      s.onNews((news) => { if (news.some(({ stop }) => stop === 'event')) weeks.push(s.state.week); });
+      for (let i = 0; i < 40_000 && s.state.week < 144 + 480; i++) {
+        s.state.pending = [];
+        s.state.cash = Math.max(s.state.cash, 50_000_000);
+        if (!s.speed) s.setSpeed(speed);
+        s.update(200);
+      }
+      return weeks.slice(1).map((week, i) => week - weeks[i]!);
+    };
+    const slow = gaps(4), fast = gaps(16);
+    expect(fast.length).toBeGreaterThan(2);
+    expect(slow.length).toBeGreaterThan(fast.length);
+    expect(Math.min(...slow)).toBeGreaterThanOrEqual(8);
+    expect(Math.min(...fast)).toBeGreaterThanOrEqual(32);
   });
 
   it('tab bị treo lâu không làm game nhảy cóc', () => {

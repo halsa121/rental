@@ -69,7 +69,7 @@ Khu trọ có tối đa 3 toà. Toà A ở giữa có sẵn, mua lô đất bên
 | Giới hạn số con | Áp dụng cho cả khách mới lẫn việc sinh con. Con vẫn tính vào suất "con" tới lúc rời nhà, muộn nhất 25 tuổi. |
 | Tiền cọc | Giữ riêng, không tiêu được. Trả lại khi hết hạn, mất khi khách phá hợp đồng. |
 | Giá mới | Mỗi phòng có "giá niêm yết", hợp đồng chụp lại giá lúc ký. Sửa giá niêm yết không đụng hợp đồng đang chạy. |
-| Ngày đêm | Chỉ để ngắm: mỗi **tháng** trong game hiện thành một ngày trên màn hình, đêm xuống đúng tuần thu tiền. Bản duyệt đầu ghi mỗi tuần một ngày, nhưng ở x4 trời sẽ sáng tối mỗi 1,5 giây, rất chói mắt. |
+| Ngày đêm | Chỉ để ngắm: mỗi **tháng** trong game hiện thành một ngày trên màn hình, đêm xuống đúng tuần thu tiền. Bản duyệt đầu ghi mỗi tuần một ngày, nhưng ở x4 trời sẽ sáng tối mỗi 1,5 giây, rất chói mắt. Ở x8, x16 bầu trời vẫn chỉ đổi nhanh như x4. |
 | Cái chết | Không bao giờ xảy ra với trẻ em. Người mất được báo bằng một dòng tưởng nhớ. |
 | Miền Trung | Đề bài chỉ nêu mùa của Bắc và Nam. Đà Nẵng dùng mùa khô và mùa mưa bão. |
 | Danh sách tỉnh | Vẫn 34 đơn vị. Đồng Nai thành thành phố trực thuộc trung ương từ 30/4/2026, nên danh sách là 7 thành phố và 27 tỉnh. |
@@ -263,22 +263,22 @@ Kết quả `npm run sim -- --xay --years 20 --runs 6`: người chơi máy đ�
 
 | Cách xây | Tầng ở thứ hai | Toà thứ hai | Đủ 8 tầng | Mọi thứ cấp 10 | Lãi tháng năm 20 | Tiền cuối |
 |---|---|---|---|---|---|---|
-| Toàn sàn 9 phòng | năm 2,6 |  | chưa, 4,3 tầng |  | 80 triệu | 6,8 tỷ |
-| Toàn sàn 6 phòng | năm 2,7 |  | năm 9,6 | năm 13,0 | 185 triệu | 14,9 tỷ |
-| Toàn sàn 4 phòng | năm 3,4 |  | năm 9,4 | năm 12,6 | 205 triệu | 18,2 tỷ |
-| Toàn sàn 3A | năm 3,6 |  | năm 10,9 | năm 13,2 | 217 triệu | 18,0 tỷ |
-| Toàn sàn 3B | năm 3,7 |  | năm 11,3 | năm 13,3 | 222 triệu | 17,7 tỷ |
-| Toàn sàn 2 phòng | năm 3,9 |  | năm 11,8 | năm 13,5 | 229 triệu | 17,8 tỷ |
-| Pha trộn, một toà | năm 2,7 |  | năm 10,5 | năm 12,7 | 211 triệu | 19,2 tỷ |
-| Pha trộn, mở cả ba toà | năm 2,7 | năm 5,1 | năm 17,9 | năm 18,6 | 482 triệu | 15,8 tỷ |
+| Toàn sàn 9 phòng | năm 2,8 |  | chưa, 4,8 tầng |  | 89 triệu | 7,9 tỷ |
+| Toàn sàn 6 phòng | năm 2,9 |  | năm 9,4 | năm 12,9 | 192 triệu | 15,9 tỷ |
+| Toàn sàn 4 phòng | năm 3,6 |  | năm 9,4 | năm 12,5 | 208 triệu | 18,4 tỷ |
+| Toàn sàn 3A | năm 4,0 |  | năm 10,8 | năm 13,2 | 218 triệu | 17,6 tỷ |
+| Toàn sàn 3B | năm 4,1 |  | năm 11,1 | năm 13,1 | 223 triệu | 18,3 tỷ |
+| Toàn sàn 2 phòng | năm 4,5 |  | năm 11,7 | năm 13,3 | 231 triệu | 18,6 tỷ |
+| Pha trộn, một toà | năm 2,9 |  | năm 10,5 | năm 12,6 | 219 triệu | 19,3 tỷ |
+| Pha trộn, mở cả ba toà | năm 2,9 | năm 5,2 | năm 16,5 | năm 17,3 | 529 triệu | 17,2 tỷ |
 
-Không kiểu nào tốt nhất ở mọi mặt: sàn 9 phòng lên tầng sớm nhất, sàn 4 phòng đủ tầng sớm nhất, sàn 2 phòng và 3B lãi cuối cao nhất trong một toà. Xây toàn một cỡ phòng thì khách cỡ đó cạn dần: sàn 9 phòng kín 82%, sàn 6 phòng 87%, các kiểu khác 96-97%. Vì vậy sàn 9 phòng hợp để khởi đầu ít vốn, không hợp để xây cả toà.
+Không kiểu nào tốt nhất ở mọi mặt: sàn 9 phòng lên tầng sớm nhất, sàn 4 và 6 phòng đủ tầng sớm nhất, sàn 2 phòng và 3B lãi cuối cao nhất trong một toà. Xây toàn một cỡ phòng thì khách cỡ đó cạn dần: sàn 9 phòng kín 83%, sàn 6 phòng 89%, các kiểu khác 97%. Vì vậy sàn 9 phòng hợp để khởi đầu ít vốn, không hợp để xây cả toà.
 
-Ba toà lãi hơn gấp đôi một toà, và phải tới khoảng năm 19 mới xây hết.
+Ba toà lãi hơn gấp đôi một toà, và phải tới khoảng năm 17 mới xây hết.
 
-Từ giai đoạn 6 có thêm hai cách chơi: mở đủ tiện ích thì năm 20 lãi khoảng 610 triệu mỗi tháng, mở ba khu trọ thì khoảng 980 triệu với 9 toà và vẫn còn chỗ để xây. Vì vậy có khu trọ mới thì năm 20 chưa hết việc.
+Từ giai đoạn 6 có thêm hai cách chơi: mở đủ tiện ích thì năm 20 lãi khoảng 670 triệu mỗi tháng, mở ba khu trọ thì khoảng 1 tỷ với 9 toà và vẫn còn chỗ để xây. Vì vậy có khu trọ mới thì năm 20 chưa hết việc.
 
-Bảng trên đo lại sau giai đoạn 7, khi ván bắt đầu bằng 3 phòng Rất Nhỏ và khách biết chê đắt bỏ đi. Ở giai đoạn 7 chạy 50 năm (`--years 50 --runs 2`) thì không ván nào sai dữ liệu hay phá sản, nhưng cách mở ba khu trọ xây xong mọi thứ ở khoảng năm 22. Từ đó tiền chỉ tăng thêm, người chơi còn mục tiêu kỷ niệm và chuyện của xóm để theo dõi.
+Bảng trên đo lại sau khi giãn sự kiện (mục 8), ván bắt đầu bằng 3 phòng Rất Nhỏ và khách biết chê đắt bỏ đi. Ở giai đoạn 7 chạy 50 năm (`--years 50 --runs 2`) thì không ván nào sai dữ liệu hay phá sản, nhưng cách mở ba khu trọ xây xong mọi thứ ở khoảng năm 22. Từ đó tiền chỉ tăng thêm, người chơi còn mục tiêu kỷ niệm và chuyện của xóm để theo dõi.
 
 ### 5.6 Mức hài lòng (0-100)
 
@@ -319,11 +319,11 @@ Kết quả `npm run sim -- --years 3 --runs 50`, từ 3 phòng Rất Nhỏ tr�
 
 | Người chơi máy | Giá thuê | Phá sản | Lãi mỗi tháng | Kín phòng |
 |---|---|---|---|---|
-| Thận trọng | 95% | 0% | 1,3 triệu | 94% |
-| Đúng giá | 100% | 0% | 1,4 triệu | 95% |
-| Hơi cao | 112% | 0% | 0,9 triệu | 81% |
+| Thận trọng | 95% | 0% | 1,4 triệu | 95% |
+| Đúng giá | 100% | 0% | 1,5 triệu | 95% |
+| Hơi cao | 112% | 0% | 1,1 triệu | 81% |
 | Tham lam | 150% | 100%, khoảng năm thứ 2 | −3,6 triệu | 0% |
-| Phá giá | 40% | 0% | −1,0 triệu | 96% |
+| Phá giá | 40% | 0% | −0,9 triệu | 96% |
 | Bỏ mặc phòng trống | | 100%, khoảng năm thứ 3 | −2,2 triệu | 0% |
 
 Khởi đầu toàn phòng Rất Nhỏ nên đòi cao hơn mặt bằng thì khách bỏ đi, phòng trống nhiều hơn và lãi kém giá đúng.
@@ -335,7 +335,7 @@ Khu vực khác nhau ở giá nền, nhu cầu, tỉ lệ từng nhóm khách, t
 - **Cạnh tranh** làm khách nhạy với giá hơn: phần chênh lệch so với giá hợp lý được nhân lên trước khi tính xác suất thuê.
 - **Mở khu trọ mới** = tiền đất + 60 triệu giấy tờ và xây tầng đầu, khu sau đắt hơn khu trước 60%. Mỗi khu vực mở được một khu trọ, có sẵn một tầng với 3 phòng Rất Nhỏ. Tiền dùng chung; khách, danh tiếng, thời tiết, tiện ích thì riêng.
 
-Kết quả `npm run sim -- --khu-vuc --years 3 --runs 30`, đặt đúng giá từ 3 phòng Rất Nhỏ: cả chín khu lãi 0,9-1,5 triệu mỗi tháng và không ván nào phá sản, nên chọn khu nào để bắt đầu cũng được.
+Kết quả `npm run sim -- --khu-vuc --years 3 --runs 30`, đặt đúng giá từ 3 phòng Rất Nhỏ: cả chín khu lãi 0,9-1,6 triệu mỗi tháng và không ván nào phá sản, nên chọn khu nào để bắt đầu cũng được.
 
 ### 5.10 Tiện ích và người quản lý
 
@@ -441,7 +441,8 @@ Mỗi sự kiện là một mục trong `data/events.json`, thêm mới không p
 - **Điều kiện:** tháng, tuần trong năm, thời tiết, số khách, phòng (đang nợ, tầng trên cùng, dùng khu giặt chung, còn chỗ cho người lớn...), toà nhà có thang máy, giá điện.
 - **Hậu quả:** tiền (một lần, hoặc nhân theo số phòng, số người, số tầng, số toà, tiền nhà của phòng đó), vui buồn ngay, vui buồn kéo dài mấy tuần, uy tín, lượng khách hỏi, nợ, trả phòng, thêm người ở, việc làm, may rủi.
 - Số tiền tính theo quy mô khu trọ, nên khu lớn thì sự cố cũng tốn hơn.
-- Mỗi tuần nhiều nhất một sự kiện ở một khu trọ, 8 tuần đầu chưa có. Cách nào không đủ tiền thì không chọn được, và luôn có ít nhất một cách không phải bỏ tiền ngay.
+- Hai sự kiện cách nhau ít nhất 8 tuần, tính chung mọi khu trọ, 8 tuần đầu chưa có. Chạy nhanh thì nghỉ lâu hơn: ít nhất 12 giây thật giữa hai sự kiện, tức 32 tuần ở x16.
+- Vừa tự dừng xong thì trong 5 giây thật, khách tới hỏi phòng chỉ báo tin, không dừng thêm lần nữa. Cách nào không đủ tiền thì không chọn được, và luôn có ít nhất một cách không phải bỏ tiền ngay.
 - Còn sự kiện chưa quyết định thì thời gian đứng yên. Người chơi có thể dặn "lần sau tự làm như vậy", muốn đổi thì vào bảng Tin tức. Không đủ tiền làm theo lời dặn thì game hỏi lại.
 - Chữ trên hộp thoại ghi rõ được mất của từng cách, cách may rủi ghi cả tỉ lệ.
 
@@ -454,7 +455,7 @@ Danh sách 34 sự kiện:
 - **Chính quyền (4):** kiểm tra phòng cháy chữa cháy, kiểm tra tạm trú, kiểm tra giá điện, làm đường trước cổng.
 - **Xóm trọ (6):** liên hoan cuối năm, về quê ăn Tết, mèo hoang vào xóm, xe hàng rong, đám cưới trong xóm, bóng đá đêm chung kết.
 
-Đo bằng người chơi máy: 1,0 đến 1,7 sự kiện mỗi tháng, khu càng đông càng nhiều. Rét đậm và nồm ẩm chỉ có ở miền Bắc. Tin nhỏ chỉ hiện ở góc phải màn hình, không dừng game.
+Đo bằng người chơi máy: 4 đến 5 sự kiện mỗi năm (trước khi giãn là 11 đến 16). Rét đậm và nồm ẩm chỉ có ở miền Bắc. Tin nhỏ chỉ hiện ở góc phải màn hình, không dừng game.
 
 ### Mùa và thời tiết
 

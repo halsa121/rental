@@ -19,6 +19,8 @@ export class Session {
   private lastSpeed: Speed;
   private stoppedByNews = false;
   private elapsedMs = 0;
+  /** Đã chạy liền bao lâu (giờ thật) từ lần tự dừng trước. */
+  private runMs = Infinity;
   private listeners = new Set<() => void>();
   private commandListeners = new Set<(command: Command, result: CommandResult) => void>();
   private newsListeners = new Set<(news: News[]) => void>();
@@ -54,18 +56,21 @@ export class Session {
     if (this.speed === 0) return;
     const weekMs = time.secondsPerWeek * 1000;
     this.elapsedMs += Math.min(realMs, MAX_FRAME_MS) * this.speed;
+    this.runMs += Math.min(realMs, MAX_FRAME_MS);
     let changed = false;
     const fresh: News[] = [];
     while (this.elapsedMs >= weekMs) {
       this.elapsedMs -= weekMs;
       const before = this.state.news.at(-1);
-      tick(this.state);
+      // Tua càng nhanh thì khoảng nghỉ giữa hai sự kiện càng nhiều tuần, để người chơi vẫn có chừng ấy giây được yên
+      tick(this.state, Math.ceil((time.eventRestSeconds * this.speed) / time.secondsPerWeek));
       changed = true;
       const news = this.state.news.slice(before ? this.state.news.indexOf(before) + 1 : 0);
       fresh.push(...news);
-      if (news.some((item) => item.stop === 'money' || item.stop === 'event' || (item.stop === 'visitors' && this.pauseForVisitors))) {
+      if (news.some((item) => item.stop === 'money' || item.stop === 'event' || (item.stop === 'visitors' && this.pauseForVisitors && this.runMs >= time.visitorRestSeconds * 1000))) {
         this.speed = 0;
         this.stoppedByNews = true;
+        this.runMs = 0;
         break;
       }
     }
@@ -108,6 +113,7 @@ export class Session {
     this.state = state;
     this.viewedId = null;
     this.elapsedMs = 0;
+    this.runMs = Infinity;
     this.speed = 0;
     this.stoppedByNews = false;
     this.emit();

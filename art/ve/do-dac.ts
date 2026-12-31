@@ -200,7 +200,7 @@ export function doubleBed(px: Px, x: number, base: number, w: number, d: number,
   cover(px, x + 0.6, q, w - 1.2, base - 4, quilt, (i, j) => ((Math.floor((i - x) / 4) + Math.floor((j - y) / 4)) % 2 === 0 ? mixHex(quilt[0], 0xe9f2c8, 0.5) : mixHex(quilt[0], quilt[1], 0.35)), bodies, y + 36, 7.4);
 }
 /** Gác lửng gỗ áp tường trái, đặt nệm và chăn gối. `floor` là chân tường sau. */
-export function loft(px: Px, x0: number, x1: number, floor: number, depth: number, high: number, sleepers: readonly Figure[] = []): void {
+export function loft(px: Px, x0: number, x1: number, floor: number, depth: number, high: number, sleepers: readonly Figure[] = [], bedded = true): void {
   const back = floor - high, front = back + depth, wood = R.woodPale;
   // Bóng của gác phủ xuống khoảng dưới.
   px.tintPoly([[x0, front + 3], [x1, front + 3], [x1, front + 14], [x0, front + 14]], SHADE, 0.16);
@@ -211,12 +211,14 @@ export function loft(px: Px, x0: number, x1: number, floor: number, depth: numbe
     return v < 0.6 ? wood[2] : mixHex(wood[0], wood[1], 0.15 + 0.7 * hash2(Math.floor((j - back) / 6), Math.floor((i + (Math.floor((j - back) / 6) % 2) * 9) / 20), 4));
   }, undefined, 1, true));
   // Đệm đôi, đầu quay vào tường sau.
-  const mx = x0 + 11.5, mw = x1 - mx - 1.5, my = back + 1.6, long = depth - 5, sheet: Five = [0xfaf3e2, 0xeee2ca, 0xd8c6ab, 0xb09a80, 0x7d6a58], blue = R.blue;
-  block(px, mx, my + long + 3, mw, long, 3, sheet, solid(sheet[0]), solid(sheet[1]), 2);
-  const at = [mx + mw * 0.27, mx + mw * 0.74];
-  for (const [n, tint] of [[0, 0xf3b9b9], [1, 0x9ccbe8]] as const) pillow(px, (at[n] as number) - 7.2, my + 1.6, 14.4, 8, tint);
-  const q = sleepers.reduce((low, who, n) => Math.max(low, lay(px, who, at[n] as number, my + 0.6)), my + 13);
-  cover(px, mx - 0.6, q, mw + 1.2, my + long + 1.6, blue, (i, j) => (Math.floor(i - mx) % 6 < 1 || Math.floor(j - my) % 6 < 1 ? lift(blue[0], 0.35) : mixHex(blue[0], blue[1], 0.4)), sleepers.map((_, n) => at[n] as number), my + long - 2.6, 7.2);
+  if (bedded) {
+    const mx = x0 + 11.5, mw = x1 - mx - 1.5, my = back + 1.6, long = depth - 5, sheet: Five = [0xfaf3e2, 0xeee2ca, 0xd8c6ab, 0xb09a80, 0x7d6a58], blue = R.blue;
+    block(px, mx, my + long + 3, mw, long, 3, sheet, solid(sheet[0]), solid(sheet[1]), 2);
+    const at = [mx + mw * 0.27, mx + mw * 0.74];
+    for (const [n, tint] of [[0, 0xf3b9b9], [1, 0x9ccbe8]] as const) pillow(px, (at[n] as number) - 7.2, my + 1.6, 14.4, 8, tint);
+    const q = sleepers.reduce((low, who, n) => Math.max(low, lay(px, who, at[n] as number, my + 0.6)), my + 13);
+    cover(px, mx - 0.6, q, mw + 1.2, my + long + 1.6, blue, (i, j) => (Math.floor(i - mx) % 6 < 1 || Math.floor(j - my) % 6 < 1 ? lift(blue[0], 0.35) : mixHex(blue[0], blue[1], 0.4)), sleepers.map((_, n) => at[n] as number), my + long - 2.6, 7.2);
+  }
   // Lan can mảnh.
   px.part(line(IRON), (p) => { for (let i = 0; i <= 3; i++) p.slab(x0 + 15 + ((x1 - x0 - 17) / 3) * i, front - 8, 1.2, 9, 0.5, IRON[1]); p.slab(x0 + 14.5, front - 8.6, x1 - x0 - 15, 1.6, 0.7, (_, j) => (j < front - 8 ? IRON[0] : IRON[2]), undefined, 1, true); });
 }

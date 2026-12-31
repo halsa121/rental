@@ -94,8 +94,13 @@ h3 { margin: 16px 0 0; font: 400 22px/1.1 var(--pixel); }
 
 .person { display: flex; gap: 12px; align-items: flex-start; margin-top: 12px; }
 .person > div { flex: 1; min-width: 0; }
-.portrait { flex: none; width: 72px; height: 72px; background: #cfe3e6 0 -26px no-repeat; border: 2px solid var(--line); image-rendering: pixelated; background-origin: content-box; }
-.portrait.low { background-position-y: -40px; }
+.portrait { flex: none; width: 72px; height: 72px; background: #cfe3e6 0 -21px no-repeat; border: 2px solid var(--line); image-rendering: pixelated; background-origin: content-box; }
+.portrait.teen { background-position-y: -31px; }
+.portrait.kid { background-position-y: -46px; }
+/* Tấm hình rộng 17 khung, mỗi khung 72px */
+.portrait.big { background-size: 2448px auto; background-position: -35px -126px; }
+.portrait.toddler { background-position-y: -140px; }
+.portrait.baby { background-position-y: -153px; }
 .name-link { min-height: 0; min-width: 0; padding: 0; border: 0; background: none; font: 600 14px/1.5 var(--prose); text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .name-link:hover { background: none; color: var(--accent); }
 .kin { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
@@ -299,7 +304,8 @@ dialog .volume label { margin: 0; font-weight: 400; }
   .switch:not([hidden]) ~ .names .name { font-size: 17px; line-height: 1; white-space: normal; max-height: 34px; }
   .bar .switch { min-width: 24px; padding: 0; }
   .time { order: 1; flex: 1 0 100%; justify-content: space-between; margin-left: -6px; }
-  .speeds button { min-width: 40px; }
+  .speeds { flex: 1; max-width: 260px; }
+  .speeds button { flex: 1 1 0; min-width: 0; padding: 0; }
   .corner { left: 8px; max-width: none; align-items: stretch; }
   .tools { width: calc(100vw - 12px); justify-content: space-between; padding: 4px 1px 6px; }
   .tools button { padding-inline: 1px; font-size: 14px; }
