@@ -58,8 +58,8 @@ const SOUND_KEY = 'khu-tro:am-thanh';
 export const storeSound = (settings: SoundSettings): void => storePreference(SOUND_KEY, settings);
 export const loadSound = (): SoundSettings => loadPreference(SOUND_KEY, soundSchema, { muted: false, music: 60, ambience: 60, effects: 70 });
 
-const guideSchema = z.strictObject({ on: z.boolean(), seen: z.array(z.string()) });
-/** Hướng dẫn đang bật hay tắt, và những bảng người chơi đã mở theo hướng dẫn. */
+const guideSchema = z.strictObject({ on: z.boolean(), seen: z.array(z.string()), tucked: z.boolean().optional() });
+/** Hướng dẫn đang bật hay tắt, đã thu vào nút i chưa, và những bảng người chơi đã mở theo hướng dẫn. */
 export type GuideState = z.infer<typeof guideSchema>;
 const GUIDE_KEY = 'khu-tro:huong-dan';
 export const storeGuide = (state: GuideState): void => storePreference(GUIDE_KEY, state);

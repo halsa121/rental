@@ -1,4 +1,4 @@
-import { ASSET_DIR } from '../game/assets';
+import { assetUrl } from '../game/assets';
 import { ageOf } from '../sim/clock';
 import type { Person, Prices } from '../sim/state';
 import { findJob, findTrait } from '../data';
@@ -15,7 +15,7 @@ export function rows(pairs: readonly (readonly [string, string | Node])[]): HTML
 /** Nửa người trên, cắt từ khung hình đầu của nhân vật. Trẻ em thấp hơn nên lấy khung thấp hơn. */
 export function portrait(person: Person, age: number): HTMLElement {
   const box = el('span', { className: age < 13 ? 'portrait low' : 'portrait', role: 'img', aria: { label: `Hình ${person.name}` } });
-  box.style.backgroundImage = `url("${ASSET_DIR}nguoi/${person.look}.png")`;
+  box.style.backgroundImage = `url("${assetUrl(`nguoi/${person.look}.png`)}")`;
   return box;
 }
 

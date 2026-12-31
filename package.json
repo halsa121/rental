@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "art": "node scripts/build-art.mjs",
     "mau": "node scripts/mau.mjs",
-    "sim": "node scripts/sim.mjs"
+    "sim": "node scripts/sim.mjs",
+    "artifact": "tsc --noEmit && node scripts/artifact.mjs"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "6.0.1",

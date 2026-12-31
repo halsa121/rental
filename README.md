@@ -11,16 +11,16 @@ npm run dev
 
 Rồi mở địa chỉ hiện ra, thường là http://localhost:5173.
 
-Lần đầu chơi có hướng dẫn từng bước, tắt được bất cứ lúc nào. Bắt đầu: bấm **Quảng cáo** để đăng tin, bấm `x1` cho thời gian chạy, rồi mở **Khách hỏi** khi có người tới. Có tiền thì bấm vào ô trống để xây phòng, bấm vào phòng để nâng cấp, hoặc mở **Xây dựng** để thêm tầng. Bấm biển **Đất trống** ở hai đầu khu trọ để mở toà mới. Bấm mặt bằng trống bên trái cổng để mở quán ăn, tạp hoá, tiệm giặt; bấm vào tầng trệt để mở bãi giữ xe. Nút **Khu trọ** có bảng tổng hợp, thuê quản lý và mở khu trọ ở nơi khác. Nút **Mục tiêu** có 15 việc để theo đuổi, đạt thì có huy hiệu và tiền thưởng.
+Lần đầu chơi có hướng dẫn từng bước, thu gọn được vào nút **i** hoặc tắt hẳn. Bắt đầu: bấm **Quảng cáo** để đăng tin, bấm `x1` cho thời gian chạy, rồi mở **Khách hỏi** khi có người tới. Có tiền thì bấm vào ô trống để xây phòng, bấm vào phòng để nâng cấp, hoặc mở **Xây dựng** để thêm tầng. Bấm biển **Đất trống** ở hai đầu khu trọ để mở toà mới. Bấm mặt bằng trống bên trái cổng để mở quán ăn, tạp hoá, tiệm giặt; bấm vào tầng trệt để mở bãi giữ xe. Nút **Khu trọ** có bảng tổng hợp, thuê quản lý và mở khu trọ ở nơi khác. Nút **Mục tiêu** có 15 việc để theo đuổi, đạt thì có huy hiệu và tiền thưởng.
 
-Cách chơi, âm lượng và các cài đặt khác nằm trong **Mở menu**.
+Nút **i** có hướng dẫn từng bước, cách chơi và công dụng từng nút. Lưu, xuất file, âm lượng và ván mới nằm trong nút ba gạch bên cạnh.
 
 | Thao tác | Cách làm |
 |---|---|
 | Di chuyển | kéo chuột |
 | Phóng to, thu nhỏ | lăn chuột, hoặc phím `+` `-` |
 | Chạy, dừng | phím cách |
-| Xử lý sự kiện | hộp thoại tự mở và game dừng; bấm **Để sau** thì mở lại bằng nút **Cần quyết định** |
+| Xử lý sự kiện | hộp thoại tự mở và game dừng; bấm **Để sau** thì mở lại bằng nút **Cần quyết định** ở góc phải |
 | Tốc độ x1, x2, x4 | phím `1` `2` `3` |
 | Tắt, bật tiếng | phím `M` |
 | Xem phòng, khách thuê, đổi giá | bấm vào phòng, `Esc` để đóng |

@@ -3,7 +3,7 @@ import '@fontsource/be-vietnam-pro/600.css';
 import '@fontsource/vt323/400.css';
 import './ui/style.css';
 import Phaser from 'phaser';
-import { ASSET_DIR, PIXEL_FONT, type Manifest } from './game/assets';
+import { IS_ARTIFACT, loadManifest, PIXEL_FONT } from './game/assets';
 import { WorldScene } from './game/WorldScene';
 import { withDebugTower } from './debug';
 import { Session, type Speed } from './session';
@@ -31,7 +31,8 @@ import { Guide } from './ui/guide';
 import { Hud } from './ui/Hud';
 import { openRegions } from './ui/regions';
 import { openPeople, openProfile } from './ui/profile';
-import { openHelp, openSettings } from './ui/settings';
+import { openInfo } from './ui/info';
+import { openSettings } from './ui/settings';
 import { openAds, openApplicants, openLedger, openNews, openPrices, placeName } from './ui/panels';
 
 /** Khu vực dễ chơi nhất, hiện làm nền khi người chơi chưa chọn. */
@@ -45,12 +46,22 @@ const SAVE_FAILED = 'Trình duyệt không cho lưu. Hãy mở menu và chọn "
 
 const freshGame = (place: { regionId: string; areaId: string; name?: string } = START_AREA): GameState => newGame({ ...place, seed: crypto.getRandomValues(new Uint32Array(1))[0]! });
 
+/** Trang claude.ai chặn tải file kiểu thường, phải nhờ trang đó lưu hộ. */
+interface ClaudeDownloads { save(file: { filename: string; data: string }): Promise<unknown> }
+let claudeDownloads: ClaudeDownloads | null = null;
+if (IS_ARTIFACT) {
+  const { claude } = window as { claude?: { use(name: string): Promise<unknown> } };
+  claude?.use('downloads').then((api) => { claudeDownloads = api as ClaudeDownloads | null; }, () => undefined);
+}
+
+function showLoading(text: string, share: number): void {
+  const box = document.getElementById('loading');
+  if (box) box.textContent = `${text}… ${Math.round(share * 100)}%`;
+}
+
 async function start(): Promise<void> {
   const [manifest] = await Promise.all([
-    fetch(`${ASSET_DIR}manifest.json`).then((r) => {
-      if (!r.ok) throw new Error(`Không tải được hình (${r.status})`);
-      return r.json() as Promise<Manifest>;
-    }),
+    loadManifest((share) => showLoading('Đang chở đồ tới', share)),
     // Canvas chỉ dùng được font đã tải xong, kể cả phần chữ có dấu
     document.fonts.load(`16px ${PIXEL_FONT}`, 'Khu trọ của tôi ướ'),
   ]);
@@ -67,6 +78,7 @@ async function start(): Promise<void> {
 
   const hud = new Hud(document.getElementById('ui')!, session, {
     openMenu: showMenu,
+    openInfo: () => openInfo(session, guide),
     zoomBy: (step) => scene.stepZoom(step),
     stepProperty,
     setSpeed: changeSpeed,
@@ -90,8 +102,8 @@ async function start(): Promise<void> {
     endContract: askEndContract,
   });
   const toast = (message: string) => hud.toast(message);
-  const guide = new Guide(session, (target) => hud.hint(target), () => hud.toast('Xong phần hướng dẫn. Xem lại trong Menu, mục Cách chơi.', 'good'));
-  document.getElementById('ui')!.append(guide.node);
+  const guide = new Guide(session, (target, mark) => { hud.hint(target); hud.setGuideMark(mark); }, () => hud.toast('Xong phần hướng dẫn. Muốn xem lại thì bấm nút i.', 'good'));
+  hud.attachGuide(guide.node);
   guide.render();
   session.onCommand((command, result) => {
     const name = result.ok ? (result.refusal ? 'refuse' : COMMAND_SOUNDS[command.type]) : 'error';
@@ -119,7 +131,7 @@ async function start(): Promise<void> {
     onPerson: (id) => openProfile(session, id),
     onLot: (side) => openBuild(session, build, side),
     onAmenity: () => openBuild(session, build, 'tien-ich'),
-    onLoading: (share) => { const box = document.getElementById('loading'); if (box) box.textContent = `Đang dọn dẹp khu trọ… ${Math.round(share * 100)}%`; },
+    onLoading: (share) => showLoading('Đang dọn dẹp khu trọ', share),
     onReady: () => {
       document.getElementById('loading')?.remove();
       const listen = () => sound.setScene({ night: scene.isNight, rain: weatherOf(session.property).rain });
@@ -296,11 +308,10 @@ async function start(): Promise<void> {
   function showMenu(): void {
     session.setSpeed(0);
     openMenu('Menu', `Game tự lưu mỗi tháng và khi bạn rời trang. Mã ván: ${session.state.seed}`, [
-      { label: 'Cách chơi', run: () => openHelp(session, () => guide.toggle(true)) },
-      { label: 'Âm thanh, cài đặt', run: () => openSettings(session, { sound: soundSettings, setSound, guideOn: () => guide.on, setGuide: (on) => guide.toggle(on) }) },
+      { label: 'Âm thanh, cài đặt', run: () => openSettings(session, { sound: soundSettings, setSound }) },
       { label: 'Lưu ngay', run: () => { if (save()) hud.toast('Đã lưu ván chơi.'); } },
       { label: 'Đổi tên khu trọ', run: rename },
-      { label: 'Xuất file lưu', run: exportFile },
+      ...(IS_ARTIFACT && !claudeDownloads ? [] : [{ label: 'Xuất file lưu', run: exportFile }]),
       { label: 'Nhập file lưu', run: importFile },
       {
         label: 'Bắt đầu ván mới',
@@ -329,8 +340,10 @@ async function start(): Promise<void> {
 
   function exportFile(): void {
     const { year, month } = dateOf(session.state.week);
-    const url = URL.createObjectURL(new Blob([toJson(session.state)], { type: 'application/json' }));
-    el('a', { href: url, download: `khu-tro-nam${year}-thang${month}.json` }).click();
+    const filename = `khu-tro-nam${year}-thang${month}.json`, data = toJson(session.state);
+    if (claudeDownloads) return void claudeDownloads.save({ filename, data }).then(() => hud.toast('Đã xuất file lưu.'), () => hud.toast('Chưa xuất được file lưu.'));
+    const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+    el('a', { href: url, download: filename }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     hud.toast('Đã xuất file lưu.');
   }

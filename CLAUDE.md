@@ -8,6 +8,7 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - `npm test`: toàn bộ test. `npm run check`: kiểm tra kiểu. `npm run build`: kiểm tra kiểu và đóng gói.
 - `npm run sim -- --years 3 --runs 50`: người chơi máy chơi thử để cân bằng, kiểm tra dữ liệu mỗi tuần. Thêm `--toa` để thử toà 6 tầng, `--xay` để so các cách xây (dùng với `--years 20 --runs 6`), `--khu-vuc` để so các khu vực. Đổi số trong `data/economy.json` thì chạy lại lệnh này.
 - `npm run art`: xuất lại `public/assets/` từ nguồn vẽ trong `art/ve/`. Không sửa tay file đã xuất.
+- `npm run artifact`: đóng gói vào `dist-artifact/` để đăng thành trang claude.ai (hình gộp thành vài file JSON). Bản này nhận biết bằng `IS_ARTIFACT`; địa chỉ hình luôn lấy qua `assetUrl`.
 - `npm run mau`: xuất bảng mẫu để duyệt ra `art/mau/`.
 
 ## Cách làm việc với chủ dự án
@@ -33,6 +34,8 @@ Game tycoon quản lý khu trọ, chạy trên trình duyệt. Thiết kế và 
 - Thêm quy tắc dữ liệu mới thì thêm kiểm tra vào `sim/invariants.ts`.
 - Mục tiêu khai báo ở `data/goals.json`; `kind` mới thì thêm cách đo vào `MEASURES` (`sim/goals.ts`) và chữ tiến độ vào `TEXTS` (`ui/goals.ts`). Thưởng ghi dòng `goalReward`, là của chung nên không nằm trong phần của khu trọ nào.
 - Âm thanh tổng hợp bằng Web Audio ở `src/audio` (`score.ts` là nốt nhạc, `synth.ts` là cách tạo tiếng, `Sound.ts` là máy phát), không có file thu sẵn. Tiếng của lệnh khai báo ở `COMMAND_SOUNDS`, của tin tức ở `NEWS_SOUNDS` trong `main.ts`.
+- Thanh trên: nút có hình 12 x 12 ở `ui/icons.ts`, nhãn và công dụng ở `TOOLS` (`ui/info.ts`). Từ 1240px trở xuống dải nút nằm sát đáy; thẻ nổi đặt theo `--top` và `--bottom`, đừng ghi số cứng.
+- Lời hướng dẫn chung nằm hết trong bảng của nút i (`ui/info.ts`), không rải ở menu hay cài đặt.
 - Bước hướng dẫn (`ui/guide.ts`) tính thẳng từ `state`, chỉ lưu những bảng đã mở. Lựa chọn của người chơi như âm lượng nằm ở `storage.ts`, không thuộc ván.
 - Chữ đưa vào DOM qua `ui/dom.ts` (`el`), không ghép chuỗi HTML.
 

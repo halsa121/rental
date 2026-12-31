@@ -52,14 +52,37 @@ export function stripOf(manifest: Manifest, name: string): { key: string; strip:
   return { key: personKey(name), strip };
 }
 
-export const ASSET_DIR = 'assets/';
+const ASSET_DIR = 'assets/';
+/** Bản đăng lên claude.ai (`npm run artifact`): hình gộp trong vài file, `__ART_PACKS__` là số file. */
+export const IS_ARTIFACT = import.meta.env.MODE === 'artifact';
+declare const __ART_PACKS__: number;
+const packed = new Map<string, string>();
+
+/** Địa chỉ của một hình trong `public/assets/`. */
+export const assetUrl = (file: string): string => packed.get(file) ?? ASSET_DIR + file;
+
+async function fetchJson<T>(url: string): Promise<T> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Không tải được ${url} (${response.status})`);
+  return response.json() as Promise<T>;
+}
+
+/** Tải danh sách hình. `onShare` nhận phần đã tải, từ 0 đến 1. */
+export async function loadManifest(onShare: (share: number) => void): Promise<Manifest> {
+  if (!IS_ARTIFACT) return fetchJson(`${ASSET_DIR}manifest.json`);
+  let done = 0;
+  await Promise.all(Array.from({ length: __ART_PACKS__ }, async (_, i) => {
+    for (const [file, png] of await fetchJson<[string, string][]>(`./hinh-${i + 1}.json`)) packed.set(file, `data:image/png;base64,${png}`);
+    onShare(++done / __ART_PACKS__);
+  }));
+  return fetchJson('./manifest.json');
+}
 
 export function preloadAll(scene: Phaser.Scene, manifest: Manifest): void {
-  scene.load.setPath(ASSET_DIR);
-  for (const [key, info] of Object.entries(manifest.sprites)) scene.load.image(key, info.file);
+  for (const [key, info] of Object.entries(manifest.sprites)) scene.load.image(key, assetUrl(info.file));
   const { frameW: frameWidth, frameH: frameHeight, people } = manifest.character;
-  for (const [name, file] of Object.entries(people)) scene.load.spritesheet(personKey(name), file, { frameWidth, frameHeight });
-  for (const [name, mover] of Object.entries(manifest.movers)) scene.load.spritesheet(personKey(name), mover.file, { frameWidth: mover.frameW, frameHeight: mover.frameH });
+  for (const [name, file] of Object.entries(people)) scene.load.spritesheet(personKey(name), assetUrl(file), { frameWidth, frameHeight });
+  for (const [name, mover] of Object.entries(manifest.movers)) scene.load.spritesheet(personKey(name), assetUrl(mover.file), { frameWidth: mover.frameW, frameHeight: mover.frameH });
 }
 
 export const personKey = (name: string): string => `nguoi:${name}`;
