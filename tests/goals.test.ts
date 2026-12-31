@@ -145,6 +145,12 @@ describe('hướng dẫn', () => {
     expect(at(start)).toBe('Tìm khách');
     property!.ads.push({ channelId: 'to-roi', endWeek: 2, visits: 0 });
     expect(at(state)).toBe('Cho thời gian chạy');
+    const asking = (minLevel: number) => ({ id: takeId(state), channelId: 'to-roi', segmentId: 'van-phong', people: [adult(state)], minLevel, minUnits: 0.7, months: 12, arrivedWeek: 0, leaveWeek: 6, offersLeft: 2 });
+    property!.applicants = [asking(9)];
+    expect(at(state)).toBe('Cho thời gian chạy');
+    property!.applicants = [asking(1)];
+    expect(at(state)).toBe('Ký hợp đồng');
+    property!.applicants = [];
     property!.ads = [];
     expect(at(state)).toBe('Tìm khách');
     moveIn(state, 0, adult(state));

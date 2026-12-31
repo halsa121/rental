@@ -1,6 +1,7 @@
 import { floors } from '../data';
 import type { Session } from '../session';
 import { roomCost } from '../sim/building';
+import { roomBlocker } from '../sim/contracts';
 import { roomsOf, type GameState, type Property } from '../sim/state';
 import { loadGuide, storeGuide, type GuideState } from '../storage';
 import { el } from './dom';
@@ -20,22 +21,24 @@ interface Step {
 
 const START_ROOMS = 2;
 const rented = (property: Property): number => roomsOf(property).filter(({ room }) => room.contract).length;
+/** Có người đang hỏi mà ở được một phòng trống. Khách không hợp phòng nào thì chưa ký được. */
+const hasMatch = (property: Property): boolean => roomsOf(property).some(({ room }) => !room.contract && property.applicants.some((applicant) => roomBlocker(room, applicant) === null));
 const cheapestRoom = (property: Property): number => Math.min(...property.buildings.flatMap(({ floors: built }) => built.flatMap(({ type, slots }) => slots.flatMap((room, i) => (room ? [] : [roomCost(property, floors.floorTypes[type].slots[i]!)])))));
 
 export const STEPS: readonly Step[] = [
   {
     title: 'Tìm khách', target: 'ads',
     text: () => 'Hai phòng đang trống. Mở Quảng cáo và đăng một tin.',
-    done: (_, property) => property.ads.length > 0 || property.applicants.length > 0 || rented(property) > 0,
+    done: (_, property) => property.ads.length > 0 || hasMatch(property) || rented(property) > 0,
   },
   {
     title: 'Cho thời gian chạy', target: 'play',
-    text: () => 'Bấm x1 hoặc phím cách. Có người tới hỏi thì game tự dừng.',
-    done: (_, property) => property.applicants.length > 0 || rented(property) > 0,
+    text: () => 'Bấm x1 hoặc phím cách. Có người hợp với phòng trống thì game tự dừng.',
+    done: (_, property) => hasMatch(property) || rented(property) > 0,
   },
   {
     title: 'Ký hợp đồng', target: 'visitors',
-    text: () => 'Có người muốn thuê. Mở Khách hỏi, xem họ hợp phòng nào rồi mời ký. Giá cao quá thì họ từ chối.',
+    text: () => 'Có người hợp với phòng trống. Mở Khách hỏi rồi mời họ ký. Giá cao quá thì họ từ chối.',
     done: (_, property) => rented(property) > 0,
   },
   {
